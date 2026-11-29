@@ -67,6 +67,12 @@ export function GiftGuideContent() {
               " in Munich you'll find lovely ideas. Ella offers discreet, stylish advice, and there's a suitable selection online too."
             )}
           </p>
+          <p className="mt-3">
+            {tr(
+              "Eine Marke, die ich besonders gern mag, ist Noir Handmade — mit ihren Outfits aus Wetlook, Lack und Latex machst du mir eine große Freude.",
+              "One brand I especially love is Noir Handmade — their wetlook, vinyl and latex outfits would make me very happy."
+            )}
+          </p>
         </GiftCard>
 
         <GiftCard title={tr("Schuhe", "Shoes")}>
