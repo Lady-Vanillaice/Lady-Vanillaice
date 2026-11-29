@@ -136,6 +136,9 @@ function LangzeiterziehungPage() {
             <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="btn-gold w-full justify-center">
               {tr("Per WhatsApp bewerben", "Apply via WhatsApp")}
             </a>
+            <p className="mt-4 text-center text-xs text-vanilla/50">
+              {tr("Alles wird im Voraus bezahlt.", "Everything is paid in advance.")}
+            </p>
           </div>
         </div>
       </section>
