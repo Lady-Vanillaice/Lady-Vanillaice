@@ -1,6 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { realLocation } from "@/lib/slot-location";
 import { timingSafeEqual } from "node:crypto";
+import { parseSessionType } from "@/lib/session-type";
+
+const OPTIONAL_DUO_PREFIX = "OPTIONAL_DUO::";
+const SINGLE_COLOR = "#D0021B"; // rot
+const DUO_COLOR = "#F5A623"; // orange
+
+/**
+ * Single oder Duo pro Buchung: zuerst die Session-Art in der Admin-Notiz,
+ * dann die Auswahl des Gastes, zuletzt die Tagesart des Zeitfensters.
+ * Ein Tag „Single oder Duo“ macht eine Buchung nicht automatisch zum Duo.
+ */
+function bookingSessionType(
+  b: { admin_note?: string | null; message?: string | null },
+  slot: { is_duo?: boolean | null; duo_partner?: string | null } | null | undefined,
+) {
+  const fromNote = parseSessionType(b.admin_note);
+  if (fromNote) return fromNote;
+  const msg = b.message ?? "";
+  if (/^— Session-Art —\s*Single Session/i.test(msg)) return { isDuo: false, partner: null };
+  const duoMsg = msg.match(/^— Session-Art —\s*Duo Session(?:\s*\(mit ([^)]+)\))?/i);
+  if (duoMsg) return { isDuo: true, partner: duoMsg[1]?.trim() || null };
+  const partner = slot?.duo_partner ?? null;
+  if (slot?.is_duo && !partner?.startsWith(OPTIONAL_DUO_PREFIX)) return { isDuo: true, partner };
+  return { isDuo: false, partner: null };
+}
 
 function safeEq(a: string, b: string) {
   const ab = Buffer.from(a);
@@ -40,7 +65,12 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           (params as Record<string, string>).splat ??
           (params as Record<string, string>).token ??
           "";
-        const token = rawToken.endsWith(".ics") ? rawToken.slice(0, -4) : rawToken;
+        // Varianten: <token>.ics (alle), <token>/single.ics (nur Single), <token>/duo.ics (nur Duo).
+        // Apple Kalender kann Farben nur pro Kalender, deshalb zwei getrennte Abos.
+        const withoutExt = rawToken.endsWith(".ics") ? rawToken.slice(0, -4) : rawToken;
+        const variantMatch = withoutExt.match(/^(.*)\/(single|duo)$/i);
+        const token = variantMatch ? variantMatch[1] : withoutExt;
+        const variant = (variantMatch?.[2]?.toLowerCase() ?? "all") as "all" | "single" | "duo";
         if (!safeEq(token, expected)) {
           return new Response("Not found", { status: 404 });
         }
@@ -67,9 +97,18 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           "PRODID:-//Lady Vanillaice//Bookings//DE",
           "CALSCALE:GREGORIAN",
           "METHOD:PUBLISH",
-          "X-WR-CALNAME:Lady Vanillaice — Buchungen",
+          variant === "single"
+            ? "X-WR-CALNAME:Lady Vanillaice — Single"
+            : variant === "duo"
+            ? "X-WR-CALNAME:Lady Vanillaice — Duo"
+            : "X-WR-CALNAME:Lady Vanillaice — Buchungen",
           "X-WR-TIMEZONE:Europe/Berlin",
         ];
+        if (variant !== "all") {
+          const color = variant === "single" ? SINGLE_COLOR : DUO_COLOR;
+          lines.push(`X-APPLE-CALENDAR-COLOR:${color}`);
+          lines.push(`COLOR:${variant === "single" ? "red" : "orange"}`);
+        }
 
         for (const b of bookings ?? []) {
           const slot = Array.isArray(b.availability_slots) ? b.availability_slots[0] : b.availability_slots;
@@ -83,8 +122,12 @@ export const Route = createFileRoute("/api/public/calendar/$")({
             : new Date(startDate.getTime() + 60 * 60_000);
 
           const location = realLocation(slot?.location) ?? "";
+          const sessionType = bookingSessionType(b, slot);
+          if (variant === "single" && sessionType.isDuo) continue;
+          if (variant === "duo" && !sessionType.isDuo) continue;
           const tags: string[] = [];
-          if (slot?.is_duo) tags.push(`Duo${slot.duo_partner ? ` mit ${slot.duo_partner}` : ""}`);
+          if (sessionType.isDuo) tags.push(`Duo${sessionType.partner ? ` mit ${sessionType.partner.replace(OPTIONAL_DUO_PREFIX, "")}` : ""}`);
+          else tags.push("Single");
           if (slot?.is_content_shoot) tags.push("Content");
 
           const title = `${b.guest_name ?? "Buchung"}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
@@ -103,6 +146,7 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           lines.push(fold(`SUMMARY:${esc(title)}`));
           if (location) lines.push(fold(`LOCATION:${esc(location)}`));
           if (descParts.length) lines.push(fold(`DESCRIPTION:${esc(descParts.join("\n"))}`));
+          lines.push(`COLOR:${sessionType.isDuo ? "orange" : "red"}`);
           lines.push("STATUS:CONFIRMED");
           lines.push("TRANSP:OPAQUE");
           lines.push("END:VEVENT");

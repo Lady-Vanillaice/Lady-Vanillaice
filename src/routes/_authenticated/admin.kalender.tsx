@@ -1337,6 +1337,34 @@ function CalendarSubscribeButton() {
           <Copy size={13} /> Vollständige URL kopieren
         </button>
       </div>
+      {webcalUrl && (
+        <div className="space-y-2">
+          <div className="text-vanilla/60">
+            Farbig getrennt: Apple Kalender kann Farben nur pro Kalender. Abonniere dafür beide
+            und stelle in Apple Kalender Single auf Rot und Duo auf Orange (Kalender antippen → Farbe).
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = webcalUrl.replace(/\.ics$/, "/single.ics");
+              }}
+              className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]"
+            >
+              <span className="w-2 h-2 rounded-full bg-red-600 inline-block" /> Nur Single abonnieren
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = webcalUrl.replace(/\.ics$/, "/duo.ics");
+              }}
+              className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]"
+            >
+              <span className="w-2 h-2 rounded-full bg-orange-400 inline-block" /> Nur Duo abonnieren
+            </button>
+          </div>
+        </div>
+      )}
       <div>
         <div className="text-champagne mb-1">
           Abo-URL {copied && <span className="text-vanilla/50">· kopiert</span>}
