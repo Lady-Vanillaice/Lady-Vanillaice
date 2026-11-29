@@ -8,50 +8,16 @@ const SINGLE_COLOR = "#D0021B"; // rot
 const DUO_COLOR = "#F5A623"; // orange
 
 /**
- * Single oder Duo pro Buchung: zuerst die Session-Art in der Admin-Notiz,
- * dann die Auswahl des Gastes, zuletzt die Tagesart des Zeitfensters.
- * Ein Tag „Single oder Duo“ macht eine Buchung nicht automatisch zum Duo.
+ * Single oder Duo pro Buchung – genau wie im Terminplan:
+ * zuerst die Session-Art in der Admin-Notiz, sonst die Art des Zeitfensters.
  */
 function bookingSessionType(
-  b: { admin_note?: string | null; message?: string | null },
+  b: { admin_note?: string | null },
   slot: { is_duo?: boolean | null; duo_partner?: string | null } | null | undefined,
 ) {
   const fromNote = parseSessionType(b.admin_note);
   if (fromNote) return fromNote;
-  const msg = b.message ?? "";
-  if (/^— Session-Art —\s*Single Session/i.test(msg)) return { isDuo: false, partner: null };
-  const duoMsg = msg.match(/^— Session-Art —\s*Duo Session(?:\s*\(mit ([^)]+)\))?/i);
-  if (duoMsg) return { isDuo: true, partner: duoMsg[1]?.trim() || null };
-  const partner = slot?.duo_partner ?? null;
-  if (slot?.is_duo && !partner?.startsWith(OPTIONAL_DUO_PREFIX)) return { isDuo: true, partner };
-  return { isDuo: false, partner: null };
-}
-
-function safeEq(a: string, b: string) {
-  const ab = Buffer.from(a);
-  const bb = Buffer.from(b);
-  if (ab.length !== bb.length) return false;
-  return timingSafeEqual(ab, bb);
-}
-
-function fmt(dt: Date) {
-  return dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-}
-
-function esc(s: string) {
-  return s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-}
-
-function fold(line: string) {
-  // RFC5545: lines > 75 octets folded with CRLF + space
-  const out: string[] = [];
-  let s = line;
-  while (s.length > 73) {
-    out.push(s.slice(0, 73));
-    s = s.slice(73);
-  }
-  out.push(s);
-  return out.join("\r\n ");
+  return { isDuo: Boolean(slot?.is_duo), partner: slot?.is_duo ? slot?.duo_partner ?? null : null };
 }
 
 export const Route = createFileRoute("/api/public/calendar/$")({
