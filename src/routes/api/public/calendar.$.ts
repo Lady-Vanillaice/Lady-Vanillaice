@@ -20,6 +20,33 @@ function bookingSessionType(
   return { isDuo: Boolean(slot?.is_duo), partner: slot?.is_duo ? slot?.duo_partner ?? null : null };
 }
 
+function safeEq(a: string, b: string) {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
+
+function fmt(dt: Date) {
+  return dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+function esc(s: string) {
+  return s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+}
+
+function fold(line: string) {
+  // RFC5545: lines > 75 octets folded with CRLF + space
+  const out: string[] = [];
+  let s = line;
+  while (s.length > 73) {
+    out.push(s.slice(0, 73));
+    s = s.slice(73);
+  }
+  out.push(s);
+  return out.join("\r\n ");
+}
+
 export const Route = createFileRoute("/api/public/calendar/$")({
   server: {
     handlers: {
