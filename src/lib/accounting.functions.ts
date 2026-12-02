@@ -86,5 +86,12 @@ export const updateBookingAccounting = createServerFn({ method: "POST" })
     if (studioError) throw new Error(studioError.message);
     if (!studioSaved) throw new Error("Studio-Adresse konnte nicht gespeichert werden.");
 
+    // „Anzahlung fehlt noch“: Mit der Bestätigung jetzt auch im Kalender blockieren.
+    if (bookingStatus === "confirmed" && !booking.slot_id) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { activateDeferredBooking } = await import("./deferred-booking.server");
+      await activateDeferredBooking(supabaseAdmin, data.id, context.userId);
+    }
+
     return { ok: true };
   });

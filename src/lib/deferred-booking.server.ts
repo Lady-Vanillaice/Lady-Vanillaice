@@ -61,9 +61,13 @@ export async function activateDeferredBooking(db: Db, bookingId: string, adminUs
     .eq("id", bookingId)
     .maybeSingle();
   if (bookingErr) throw new Error(bookingErr.message);
-  if (!booking || !isDeferredBooking(booking)) return false;
+  if (!booking || booking.slot_id) return false;
+  if (booking.status !== "waiting_deposit" && booking.status !== "confirmed") return false;
 
   const stored = await readDeferredSlot(db, bookingId);
+  // Schon bestätigt (z. B. über die Buchhaltung gespeichert), aber nie im
+  // Kalender blockiert: nur nachholen, wenn vorgemerkte Kalenderdaten existieren.
+  if (booking.status === "confirmed" && !stored) return false;
   const startsAt = new Date(booking.requested_start ?? stored?.starts_at ?? "");
   const durationMs = booking.duration_minutes
     ? booking.duration_minutes * 60_000
@@ -162,4 +166,32 @@ export async function activateDeferredBooking(db: Db, bookingId: string, adminUs
 
   await deleteDeferredSlot(db, bookingId);
   return true;
+}
+
+/**
+ * Holt Termine nach, deren Anzahlung schon eingetragen ist (oder die schon
+ * bestätigt sind), die aber noch nie im Kalender blockiert wurden – z. B. weil
+ * die Anzahlung über die Buchhaltung statt über „Anzahlung eingegangen“
+ * gespeichert wurde.
+ */
+export async function activatePaidDeferredBookings(db: Db) {
+  const { data: rows, error } = await db
+    .from("bookings")
+    .select("id, status, anzahlung_paid")
+    .is("slot_id", null)
+    .in("status", ["waiting_deposit", "confirmed"])
+    .not("requested_start", "is", null)
+    .gt("requested_start", new Date(Date.now() - 24 * 60 * 60_000).toISOString())
+    .limit(100);
+  if (error) throw new Error(error.message);
+  let activated = 0;
+  for (const row of (rows ?? []) as Array<{ id: string; status: string; anzahlung_paid: boolean | null }>) {
+    if (row.status === "waiting_deposit" && !row.anzahlung_paid) continue;
+    try {
+      if (await activateDeferredBooking(db, row.id, null)) activated += 1;
+    } catch (err) {
+      console.error("Deferred booking activation failed", row.id, err);
+    }
+  }
+  return activated;
 }

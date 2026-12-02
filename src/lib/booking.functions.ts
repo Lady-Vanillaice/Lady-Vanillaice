@@ -351,6 +351,13 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
 
+    // „Anzahlung fehlt noch“: Bestätigt oder Anzahlung eingetragen → jetzt im Kalender blockieren.
+    if (!booking.slot_id && (data.status === "confirmed" || (data.status === "waiting_deposit" && data.anzahlung_paid_at))) {
+      const { supabaseAdmin: deferredDb } = await import("@/integrations/supabase/client.server");
+      const { activateDeferredBooking } = await import("./deferred-booking.server");
+      await activateDeferredBooking(deferredDb, data.id, context.userId);
+    }
+
     // A reserved/confirmed booking blocks only its requested hours via the
     // bookings row. The availability window itself stays open so other hours
     // on the same day remain bookable.
@@ -1248,6 +1255,12 @@ export const updateDepositPaidDate = createServerFn({ method: "POST" })
       .eq("id", data.id);
 
     if (error) throw new Error(error.message);
+
+    {
+      const { supabaseAdmin: deferredDb } = await import("@/integrations/supabase/client.server");
+      const { activateDeferredBooking } = await import("./deferred-booking.server");
+      await activateDeferredBooking(deferredDb, data.id, context.userId);
+    }
 
     return { ok: true };
   });

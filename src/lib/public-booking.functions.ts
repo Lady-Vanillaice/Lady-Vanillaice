@@ -848,6 +848,8 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
   // Kalender nie blockieren.
   try {
     const { supabaseAdmin: syncDb } = await import("@/integrations/supabase/client.server");
+    const { activatePaidDeferredBookings } = await import("./deferred-booking.server");
+    await activatePaidDeferredBookings(syncDb);
     const { syncBookedSlotsToBookings } = await import("./slot-sync.server");
     await syncBookedSlotsToBookings(syncDb);
   } catch (syncError) {
