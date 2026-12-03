@@ -9,6 +9,7 @@ import { template as photoshootingNotificationTemplate } from './photoshooting-n
 import { template as paymentReminderTemplate } from './payment-reminder'
 import { template as personalMessageTemplate } from './personal-message'
 import { template as contentdrehReplyTemplate } from './contentdreh-reply'
+import { template as longtermTaskReminderTemplate } from './longterm-task-reminder'
 import { template as duoPriceConfirmationTemplate } from './duo-price-confirmation'
 
 export interface TemplateEntry {
@@ -31,6 +32,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'payment-reminder': paymentReminderTemplate,
   'personal-message': personalMessageTemplate,
   'contentdreh-reply': contentdrehReplyTemplate,
+  'longterm-task-reminder': longtermTaskReminderTemplate,
   'duo-price-confirmation': duoPriceConfirmationTemplate,
 }
 

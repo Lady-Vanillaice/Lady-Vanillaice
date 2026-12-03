@@ -54,3 +54,100 @@ export async function sendLongtermExpiryReminders(supabaseAdmin: any) {
   }
   return { sent };
 }
+
+/* ---------- Aufgaben-Ideen (privater Speicher) ---------- */
+
+const IDEAS_FILE = "longterm-task-ideas.json";
+export const ideaKey = (kunde: string, date: string) => `${kunde.trim().toLowerCase()}|${date}`;
+
+export async function readTaskIdeas(db: any): Promise<Record<string, string>> {
+  const { privateLocationBucket } = await import("./private-booking-location.server");
+  const bucket = await privateLocationBucket(db);
+  if (!bucket) return {};
+  const { data, error } = await bucket.download(IDEAS_FILE);
+  if (error || !data) return {};
+  try {
+    return JSON.parse(await data.text()) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export async function writeTaskIdea(db: any, kunde: string, date: string, text: string) {
+  const { privateLocationBucket } = await import("./private-booking-location.server");
+  const bucket = await privateLocationBucket(db, true);
+  if (!bucket) throw new Error("Der private Speicher ist nicht verfügbar.");
+  const ideas = await readTaskIdeas(db);
+  const k = ideaKey(kunde, date);
+  if (text.trim()) ideas[k] = text.trim();
+  else delete ideas[k];
+  const { error } = await bucket.upload(IDEAS_FILE, JSON.stringify(ideas), {
+    contentType: "application/json", upsert: true, cacheControl: "0",
+  });
+  if (error) throw new Error("Die Idee konnte nicht gespeichert werden.");
+}
+
+/* ---------- E-Mail am Aufgaben-Tag ---------- */
+
+/**
+ * Schickt einmal pro Tag (ab 8 Uhr Berliner Zeit) eine E-Mail an
+ * info@herzblutmadl.com, wenn heute für Langzeit-Kunden eine Aufgabe ansteht.
+ * Merker in site_content, damit die Mail nur einmal rausgeht.
+ */
+export async function sendLongtermTaskReminders(supabaseAdmin: any) {
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", hour12: false }).format(now));
+  if (hour < 8) return { sent: 0 };
+  const { planLongtermTasks, berlinTodayKey } = await import("./longterm-tasks");
+  const today = berlinTodayKey(now);
+  const markerSlug = `longterm-task-mail:${today}`;
+  const { data: marker } = await supabaseAdmin.from("site_content").select("slug").eq("slug", markerSlug).maybeSingle();
+  if (marker) return { sent: 0 };
+
+  const { data, error } = await supabaseAdmin
+    .from("cash_book_entries")
+    .select("kunde, datum, notiz")
+    .eq("studio", "Langzeiterziehung")
+    .order("datum", { ascending: false })
+    .limit(300);
+  if (error) throw new Error(error.message);
+
+  const addOneMonth = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    const t = new Date(Date.UTC(y, m, d));
+    if (t.getUTCDate() !== d) t.setUTCDate(0);
+    return t.toISOString().slice(0, 10);
+  };
+  const latest = new Map<string, { kunde: string; bis: string; paket: string; bezahltAm: string; notiz: string }>();
+  for (const row of data ?? []) {
+    const note = String(row.notiz ?? "");
+    const m = note.match(/Laufzeit bis\s+(\d{2})\.(\d{2})\.(\d{4})/);
+    const bis = m ? `${m[3]}-${m[2]}-${m[1]}` : addOneMonth(row.datum);
+    const paket = note.match(/Paket\s+([^·\n]+)/)?.[1]?.trim() ?? "Individuell";
+    const kunde = String(row.kunde ?? "").trim();
+    if (!kunde) continue;
+    const key = kunde.toLowerCase();
+    const prev = latest.get(key);
+    if (!prev || bis > prev.bis) latest.set(key, { kunde, bis, paket, bezahltAm: row.datum, notiz: note });
+  }
+
+  const ideas = await readTaskIdeas(supabaseAdmin).catch(() => ({} as Record<string, string>));
+  const due = [...latest.values()]
+    .filter((c) => planLongtermTasks(c, today).dates.includes(today))
+    .map((c) => ({ kunde: c.kunde, paket: c.paket, idee: ideas[ideaKey(c.kunde, today)] ?? "" }));
+  if (!due.length) return { sent: 0 };
+
+  const { enqueueTransactionalEmail } = await import("./email/enqueue.server");
+  const [y, mo, d] = today.split("-");
+  const dateLabel = `${new Intl.DateTimeFormat("de-DE", { weekday: "long", timeZone: "UTC" }).format(new Date(`${today}T12:00:00Z`))}, ${d}.${mo}.${y}`;
+  const result = await enqueueTransactionalEmail({
+    templateName: "longterm-task-reminder",
+    recipientEmail: "info@herzblutmadl.com",
+    templateData: { dateLabel, clients: due },
+    idempotencyKey: markerSlug,
+    metadata: { automation: "longterm-task-reminder" },
+  });
+  if (!result.success) throw new Error(result.reason ?? "E-Mail fehlgeschlagen");
+  await supabaseAdmin.from("site_content").upsert({ slug: markerSlug, body: now.toISOString(), updated_at: now.toISOString() });
+  return { sent: 1 };
+}

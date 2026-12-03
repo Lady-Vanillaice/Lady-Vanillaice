@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { listLongtermClients, updateLongtermEntry, type LongtermClient } from "@/lib/longterm.functions";
+import { listLongtermClients, updateLongtermEntry, listLongtermTaskIdeas, saveLongtermTaskIdea, type LongtermClient } from "@/lib/longterm.functions";
+import { planLongtermTasks, formatTaskDate } from "@/lib/longterm-tasks";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { parseSessionType } from "@/lib/session-type";
 import { currentPartStart, isFreePhase, parsePlan, phaseDisplay, planPhaseTimes } from "@/lib/session-plan";
@@ -629,9 +630,32 @@ function LongtermOverview() {
   // Abgelaufene nur noch 14 Tage lang zeigen, damit man ans Verlängern denkt.
   const rows = (q.data ?? []).filter((c) => daysLeft(c.bis) >= -14);
   if (q.isLoading || rows.length === 0) return null;
+  // Gemeinsame Aufgaben-Tage aller laufenden Kunden (nächste 14 Tage).
+  const horizon = new Date(Date.parse(`${todayKey}T12:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
+  const upcoming = new Map<string, string[]>();
+  for (const c of rows) {
+    for (const d of planLongtermTasks(c, todayKey).dates) {
+      if (d < todayKey || d > horizon) continue;
+      upcoming.set(d, [...(upcoming.get(d) ?? []), c.kunde]);
+    }
+  }
+  const upcomingDays = [...upcoming.entries()].sort(([a], [b]) => a.localeCompare(b));
   return (
     <div className="mb-8 border border-champagne/40 bg-champagne/[0.06] p-4">
       <div className="eyebrow mb-3 text-champagne">Langzeiterziehung</div>
+      {upcomingDays.length > 0 && (
+        <div className="mb-3 border-b border-champagne/20 pb-3">
+          <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-vanilla/50">Nächste Aufgaben-Tage (Erinnerung kommt am Tag per E-Mail)</div>
+          <div className="space-y-0.5 text-sm">
+            {upcomingDays.map(([d, names]) => (
+              <div key={d} className={d === todayKey ? "text-amber-200" : "text-vanilla/80"}>
+                <span className="inline-block w-24 font-medium">{d === todayKey ? "Heute" : formatTaskDate(d)}</span>
+                {names.join(", ")}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="space-y-2">
         {rows.map((c) => {
           const left = daysLeft(c.bis);
@@ -653,10 +677,80 @@ function LongtermOverview() {
                 bis {fmt(c.bis)}
                 {left < 0 ? " · abgelaufen" : left === 0 ? " · endet heute" : ` · noch ${left} ${left === 1 ? "Tag" : "Tage"}`}
               </div>
+              <LongtermTaskDates client={c} todayKey={todayKey} />
               {editingId === c.id && <LongtermEditForm client={c} onDone={() => setEditingId(null)} />}
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+/** Aufgaben-Termine eines Kunden passend zum Paket – Termin antippen = Idee notieren. */
+function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; todayKey: string }) {
+  const ideasFn = useServerFn(listLongtermTaskIdeas);
+  const ideasQ = useQuery({ queryKey: ["longterm-task-ideas"], queryFn: () => ideasFn(), staleTime: 60_000 });
+  const [openDate, setOpenDate] = useState<string | null>(null);
+  const plan = planLongtermTasks(client, todayKey);
+  if (!plan.dates.length && !plan.meta) return null;
+  const ideas = (ideasQ.data ?? {}) as Record<string, string>;
+  const ideaFor = (d: string) => ideas[`${client.kunde.trim().toLowerCase()}|${d}`] ?? "";
+  const next = plan.dates.find((d) => d >= todayKey);
+  return (
+    <details className="w-full text-xs">
+      <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
+        Aufgaben: {plan.done} von {plan.total} erledigt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
+      </summary>
+      <div className="mt-1 text-[0.65rem] text-vanilla/45">Termin antippen, um deine Idee für die Aufgabe zu notieren.</div>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {plan.dates.map((d) => {
+          const has = Boolean(ideaFor(d));
+          return (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setOpenDate(openDate === d ? null : d)}
+              className={`border px-1.5 py-0.5 ${openDate === d ? "bg-champagne/20 " : ""}${d === todayKey ? "border-amber-200 text-amber-200" : d < todayKey ? "border-champagne/10 text-vanilla/35" : "border-champagne/30 text-vanilla/80"}`}
+            >
+              {formatTaskDate(d)}{has ? " ✎" : ""}
+            </button>
+          );
+        })}
+      </div>
+      {openDate && <LongtermIdeaEditor key={openDate} kunde={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} />}
+    </details>
+  );
+}
+
+function LongtermIdeaEditor({ kunde, date, initial, onDone }: { kunde: string; date: string; initial: string; onDone: () => void }) {
+  const qc = useQueryClient();
+  const saveFn = useServerFn(saveLongtermTaskIdea);
+  const [text, setText] = useState(initial);
+  const mut = useMutation({
+    mutationFn: () => saveFn({ data: { kunde, date, text } }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["longterm-task-ideas"] });
+      onDone();
+    },
+  });
+  return (
+    <div className="mt-2 border border-champagne/25 bg-card p-2">
+      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-champagne">Idee für {formatTaskDate(date)} · {kunde}</div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={2000}
+        placeholder="z. B. Foto vom geputzten Bad schicken"
+        className="input-luxe w-full text-sm normal-case tracking-normal"
+      />
+      <div className="mt-1 flex items-center gap-2">
+        <button type="button" disabled={mut.isPending} onClick={() => mut.mutate()} className="btn-outline-gold !py-1.5 !px-3 !text-[0.6rem] disabled:opacity-40">
+          {mut.isPending ? "Speichert…" : "Speichern"}
+        </button>
+        <button type="button" onClick={onDone} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-vanilla">Abbrechen</button>
+        {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
       </div>
     </div>
   );
@@ -671,13 +765,17 @@ function LongtermEditForm({ client, onDone }: { client: LongtermClient; onDone: 
   const [zahlungsart, setZahlungsart] = useState(client.zahlungsart ?? "");
   const [bis, setBis] = useState(client.bis);
   const [notiz, setNotiz] = useState(client.notiz);
+  const startDone = planLongtermTasks(client, new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date())).done;
+  const [erledigt, setErledigt] = useState(String(startDone));
   const mut = useMutation({
     mutationFn: () => {
       const amount = Number(betrag.replace(/\s|€/g, "").replace(",", "."));
       if (!Number.isFinite(amount) || amount < 0) throw new Error("Bitte einen gültigen Betrag eingeben.");
       if (!kunde.trim()) throw new Error("Bitte einen Namen eingeben.");
       if (!bis) throw new Error("Bitte „Laufzeit bis“ eintragen.");
-      return updateFn({ data: { id: client.id, kunde: kunde.trim(), paket, betrag: amount, zahlungsart: zahlungsart || null, bis, notiz } });
+      const done = Number(erledigt);
+      const aufgabenErledigt = Number.isInteger(done) && done >= 0 && done !== startDone ? done : null;
+      return updateFn({ data: { id: client.id, kunde: kunde.trim(), paket, betrag: amount, zahlungsart: zahlungsart || null, bis, notiz, aufgabenErledigt } });
     },
     onSuccess: async () => {
       await Promise.all([
@@ -706,6 +804,7 @@ function LongtermEditForm({ client, onDone }: { client: LongtermClient; onDone: 
         </select>
       </label>
       <label className={field}>Laufzeit bis<input type="date" value={bis} onChange={(e) => setBis(e.target.value)} className="input-luxe w-full mt-1" /></label>
+      <label className={`${field} col-span-2`}>Aufgaben schon erledigt<input inputMode="numeric" value={erledigt} onChange={(e) => setErledigt(e.target.value.replace(/\D/g, ""))} className="input-luxe w-full mt-1" /></label>
       <label className={`${field} col-span-2`}>Notiz<input value={notiz} onChange={(e) => setNotiz(e.target.value)} maxLength={500} className="input-luxe w-full mt-1 normal-case tracking-normal" /></label>
       <div className="col-span-2 flex flex-wrap items-center gap-2">
         <button type="button" disabled={mut.isPending} onClick={() => mut.mutate()} className="btn-outline-gold !py-2 !px-4 !text-[0.65rem] disabled:opacity-40">

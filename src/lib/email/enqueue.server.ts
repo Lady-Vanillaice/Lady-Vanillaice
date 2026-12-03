@@ -54,7 +54,8 @@ export async function enqueueTransactionalEmail({
   const isOwnerNotification =
     normalizedEmail === 'info@herzblutmadl.com' &&
     (templateName === 'booking-notification' ||
-      templateName === 'photoshooting-notification')
+      templateName === 'photoshooting-notification' ||
+      templateName === 'longterm-task-reminder')
 
   // Merge template_data + subject into metadata so the admin UI can re-render
   // the exact preview later, plus any custom metadata (e.g. booking_id).

@@ -130,7 +130,14 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         } catch (reminderError) {
           console.error("Longterm reminder failed", reminderError);
         }
-        return Response.json({ ok: failures.length === 0, scanned: bookings?.length ?? 0, reminders, followups, failures, longtermReminders });
+        let longtermTaskMails = 0;
+        try {
+          const { sendLongtermTaskReminders } = await import("@/lib/longterm-reminder.server");
+          longtermTaskMails = (await sendLongtermTaskReminders(supabaseAdmin)).sent;
+        } catch (taskError) {
+          console.error("Longterm task reminder failed", taskError);
+        }
+        return Response.json({ ok: failures.length === 0, scanned: bookings?.length ?? 0, reminders, followups, failures, longtermReminders, longtermTaskMails });
       },
     },
   },

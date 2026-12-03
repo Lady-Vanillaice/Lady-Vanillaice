@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { parseTaskMeta, taskMetaLine, berlinTodayKey } from "./longterm-tasks";
 
 export type LongtermClient = {
   id: string;
@@ -13,6 +14,8 @@ export type LongtermClient = {
   notiz: string; // freie Notiz ohne Paket/Laufzeit
   /** Alle Zahlungen für dieselbe Laufzeit zusammen (z. B. Basis + Upgrade-Nachzahlung). */
   summe: number;
+  /** Eingetragener Stand: so viele Aufgaben waren am Datum schon erledigt. */
+  meta: { done: number; stand: string } | null;
 };
 
 /** Trennt die sichtbare Notiz von den internen [[LVI_…]]-Zeilen. */
@@ -66,7 +69,7 @@ export const listLongtermClients = createServerFn({ method: "GET" })
       const paket = note.match(/Paket\s+([^·\n]+)/)?.[1]?.trim() ?? "Individuell";
       const bisMatch = note.match(/Laufzeit bis\s+(\d{2})\.(\d{2})\.(\d{4})/);
       const bis = bisMatch ? `${bisMatch[3]}-${bisMatch[2]}-${bisMatch[1]}` : addOneMonth(row.datum);
-      return { id: row.id, kunde: row.kunde ?? "—", paket, betrag: Number(row.gesamt ?? 0), bezahltAm: row.datum, bis, zahlungsart: row.anzahlung_method, notiz: freeNote(note), summe: Number(row.gesamt ?? 0) };
+      return { id: row.id, kunde: row.kunde ?? "—", paket, betrag: Number(row.gesamt ?? 0), bezahltAm: row.datum, bis, zahlungsart: row.anzahlung_method, notiz: freeNote(note), summe: Number(row.gesamt ?? 0), meta: parseTaskMeta(row.notiz) };
     });
     // Pro Kunde nur die neueste Zahlung (spätestes Laufzeit-Ende) zeigen.
     const latest = new Map<string, LongtermClient>();
@@ -96,6 +99,7 @@ export const updateLongtermEntry = createServerFn({ method: "POST" })
       zahlungsart: z.string().trim().max(40).nullable(),
       bis: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       notiz: z.string().max(500),
+      aufgabenErledigt: z.number().int().min(0).max(1000).nullable().optional(),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -109,7 +113,13 @@ export const updateLongtermEntry = createServerFn({ method: "POST" })
     if (!row || row.studio !== "Langzeiterziehung") throw new Error("Eintrag nicht gefunden.");
     const [y, m, d] = data.bis.split("-");
     const human = [`Paket ${data.paket}`, `Laufzeit bis ${d}.${m}.${y}`, data.notiz.trim() || null].filter(Boolean).join(" · ");
-    const { meta } = splitNote(row.notiz);
+    let { meta } = splitNote(row.notiz);
+    if (data.aufgabenErledigt != null) {
+      const prev = parseTaskMeta(row.notiz);
+      if (!prev || prev.done !== data.aufgabenErledigt) {
+        meta = [...meta.filter((l) => !l.trim().startsWith("[[LVI_AUFGABEN:")), taskMetaLine(data.aufgabenErledigt, berlinTodayKey())];
+      }
+    }
     const { error: updErr } = await db
       .from("cash_book_entries")
       .update({
@@ -121,5 +131,31 @@ export const updateLongtermEntry = createServerFn({ method: "POST" })
       })
       .eq("id", data.id);
     if (updErr) throw new Error(updErr.message);
+    return { ok: true };
+  });
+
+
+/** Ideen für einzelne Aufgaben-Termine (privater Speicher). */
+export const listLongtermTaskIdeas = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context);
+    const { readTaskIdeas } = await import("./longterm-reminder.server");
+    return readTaskIdeas(db);
+  });
+
+export const saveLongtermTaskIdea = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      kunde: z.string().trim().min(1).max(120),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      text: z.string().max(2000),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { writeTaskIdea } = await import("./longterm-reminder.server");
+    await writeTaskIdea(db, data.kunde, data.date, data.text);
     return { ok: true };
   });
