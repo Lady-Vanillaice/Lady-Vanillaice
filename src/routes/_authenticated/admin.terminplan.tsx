@@ -3,8 +3,8 @@ import { useState } from "react";
 import { listLongtermClients, updateLongtermEntry, listLongtermTaskIdeas, saveLongtermTaskIdea, type LongtermClient } from "@/lib/longterm.functions";
 import { planLongtermTasks, formatTaskDate } from "@/lib/longterm-tasks";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
-import { listPreparationClients } from "@/lib/preparation.functions";
-import { PREP_PACKAGES, PREP_PRICES_SLUG, parsePrepPrices, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage, type PrepClient } from "@/lib/preparation";
+import { listPreparationClients, listPreparationRequests, setPreparationRequestStatus } from "@/lib/preparation.functions";
+import { PREP_PACKAGES, PREP_PRICES_SLUG, daysBetween, parsePrepPrices, prepPrice, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage, type PrepClient } from "@/lib/preparation";
 import { getSiteContent, upsertSiteContent } from "@/lib/site-content.functions";
 import { parseSessionType } from "@/lib/session-type";
 import { currentPartStart, isFreePhase, parsePlan, phaseDisplay, planPhaseTimes } from "@/lib/session-plan";
@@ -781,9 +781,10 @@ function PreparationOverview() {
   return (
     <div className="mb-8 border border-champagne/40 bg-champagne/[0.06] p-4">
       <div className="eyebrow mb-3 text-champagne">Vorbereitung</div>
+      <PreparationRequests />
       {q.isLoading && <p className="text-xs text-vanilla/50">Lade…</p>}
       {!q.isLoading && rows.length === 0 && (
-        <p className="mb-2 text-xs text-vanilla/50">Gerade hat niemand eine Vorbereitung gebucht. Sie erscheint hier, sobald du eine Buchung mit Vorbereitung bestätigst.</p>
+        <p className="mb-2 text-xs text-vanilla/50">Gerade läuft keine Vorbereitung. Sie erscheint hier, sobald du eine Buchung mit Vorbereitung bestätigst oder eine Anfrage als bezahlt markierst.</p>
       )}
       {upcomingDays.length > 0 && (
         <div className="mb-3 border-b border-champagne/20 pb-3">
@@ -801,7 +802,11 @@ function PreparationOverview() {
       <div className="space-y-2">
         {rows.map((c) => (
           <div key={c.bookingId} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-champagne/15 pb-2 last:border-0">
-            <Link to="/admin/buchung/$id" params={{ id: c.bookingId }} className="font-medium text-vanilla hover:text-champagne">{c.kunde}</Link>
+            {c.source === "anfrage" ? (
+              <span className="font-medium text-vanilla">{c.kunde} <span className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/45">· später gebucht</span></span>
+            ) : (
+              <Link to="/admin/buchung/$id" params={{ id: c.bookingId }} className="font-medium text-vanilla hover:text-champagne">{c.kunde}</Link>
+            )}
             <div className="text-xs text-vanilla/70">
               {c.paket} · {prepMessagesLabel(prepPackage(c.paket).perWeek)}{c.preis ? ` · ${c.preis} €` : ""}
             </div>
@@ -850,6 +855,115 @@ function PreparationDates({ client, todayKey }: { client: PrepClient; todayKey: 
         <LongtermIdeaEditor key={openDate} kunde={ideaKunde} label={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} />
       )}
     </details>
+  );
+}
+
+/** Spätere Anfragen über die Seite /vorbereitung: erst nach Zahlung startet die Vorbereitung. */
+function PreparationRequests() {
+  const listFn = useServerFn(listPreparationRequests);
+  const q = useQuery({ queryKey: ["preparation-requests"], queryFn: () => listFn(), refetchInterval: 5 * 60_000 });
+  const open = (q.data ?? []).filter((r) => r.status === "open");
+  const [payingId, setPayingId] = useState<string | null>(null);
+  if (!open.length) return null;
+  const fmt = (iso: string) => iso.split("-").reverse().join(".");
+  return (
+    <div className="mb-3 border-b border-champagne/20 pb-3">
+      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-amber-200">Neue Anfragen – Zahlung noch offen ({open.length})</div>
+      <div className="space-y-2">
+        {open.map((r) => (
+          <div key={r.id} className="border border-amber-200/30 bg-amber-200/[0.04] p-2 text-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-medium text-vanilla">{r.name}</span>
+              <span className="text-vanilla/70">{r.paket} · {r.preis} € (angefragt)</span>
+            </div>
+            <div className="text-vanilla/60">
+              Session am {fmt(r.sessionDate)} · WhatsApp {r.phone}{r.email ? ` · ${r.email}` : ""}
+            </div>
+            {r.message && <div className="mt-1 whitespace-pre-wrap text-vanilla/55">„{r.message}“</div>}
+            {payingId === r.id ? (
+              <PreparationPaidForm request={r} onDone={() => setPayingId(null)} />
+            ) : (
+              <PreparationRequestActions id={r.id} onPaid={() => setPayingId(r.id)} />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PreparationRequestActions({ id, onPaid }: { id: string; onPaid: () => void }) {
+  const qc = useQueryClient();
+  const setFn = useServerFn(setPreparationRequestStatus);
+  const mut = useMutation({
+    mutationFn: () => setFn({ data: { id, status: "delete" } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["preparation-requests"] }),
+  });
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <button type="button" onClick={onPaid} className="btn-outline-gold !py-1.5 !px-3 !text-[0.6rem]">Bezahlt – Vorbereitung starten</button>
+      <button
+        type="button"
+        disabled={mut.isPending}
+        onClick={() => { if (window.confirm("Anfrage wirklich löschen?")) mut.mutate(); }}
+        className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-bordeaux"
+      >
+        Löschen
+      </button>
+      {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
+    </div>
+  );
+}
+
+function PreparationPaidForm({ request, onDone }: { request: { id: string; name: string; paket: string; preis: number; sessionDate: string }; onDone: () => void }) {
+  const qc = useQueryClient();
+  const createFn = useServerFn(createCashBookEntry);
+  const setFn = useServerFn(setPreparationRequestStatus);
+  const pricesFn = useServerFn(getSiteContent);
+  const pricesQ = useQuery({ queryKey: ["site-content", PREP_PRICES_SLUG], queryFn: () => pricesFn({ data: { slug: PREP_PRICES_SLUG } }) });
+  const [datum, setDatum] = useState(() => berlinDayKey(new Date()));
+  // Preis ab dem Zahlungstag neu berechnen (zahlt er später, wird es günstiger).
+  const suggested = prepPrice(parsePrepPrices(pricesQ.data?.body)[prepPackage(request.paket).key], Math.max(0, daysBetween(datum, request.sessionDate)));
+  const [betrag, setBetrag] = useState<string | null>(null);
+  const [zahlungsart, setZahlungsart] = useState("PayPal");
+  const amountText = betrag ?? String(suggested);
+  const mut = useMutation({
+    mutationFn: async () => {
+      const amount = Number(amountText.replace(/\s|€/g, "").replace(",", "."));
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error("Bitte einen gültigen Betrag eingeben.");
+      if (datum >= request.sessionDate) throw new Error("Das Zahlungsdatum muss vor der Session liegen.");
+      const notiz = `Paket ${request.paket} · Session am ${request.sessionDate.split("-").reverse().join(".")}`;
+      await createFn({ data: { studio: "Vorbereitung", datum, kunde: request.name, anzahlung: amount, anzahlung_method: zahlungsart, anzahlung_datum: datum, bar: 0, restzahlung_method: null, restzahlung_datum: null, notiz } });
+      await setFn({ data: { id: request.id, status: "paid", paidAt: datum, preis: amount } });
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["preparation-requests"] }),
+        qc.invalidateQueries({ queryKey: ["preparation-clients"] }),
+        qc.invalidateQueries({ queryKey: ["cashbook"] }),
+      ]);
+      onDone();
+    },
+  });
+  const field = "text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/55";
+  return (
+    <div className="mt-2 grid grid-cols-3 gap-2">
+      <label className={field}>Bezahlt am<input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} className="input-luxe mt-1 w-full" /></label>
+      <label className={field}>Betrag (€)<input inputMode="decimal" value={amountText} onChange={(e) => setBetrag(e.target.value)} className="input-luxe mt-1 w-full" /></label>
+      <label className={field}>Zahlungsart
+        <select value={zahlungsart} onChange={(e) => setZahlungsart(e.target.value)} className="input-luxe mt-1 w-full">
+          <option>PayPal</option><option>Überweisung</option><option>Bar</option><option>Karte</option><option>Sonstige</option>
+        </select>
+      </label>
+      <div className="col-span-3 text-[0.65rem] text-vanilla/45">Preis ab Zahlungstag: {suggested} € · kommt ins Kassenbuch als „Vorbereitung“, die Nachrichten-Tage starten ab dem Zahlungstag.</div>
+      <div className="col-span-3 flex items-center gap-2">
+        <button type="button" disabled={mut.isPending} onClick={() => mut.mutate()} className="btn-outline-gold !py-1.5 !px-3 !text-[0.6rem] disabled:opacity-40">
+          {mut.isPending ? "Speichert…" : "Zahlung speichern"}
+        </button>
+        <button type="button" onClick={onDone} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-vanilla">Abbrechen</button>
+        {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
+      </div>
+    </div>
   );
 }
 

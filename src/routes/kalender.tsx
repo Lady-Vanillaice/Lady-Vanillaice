@@ -1308,9 +1308,13 @@ function PreparationPicker({
     if (tooShort && value) onChange("");
   }, [tooShort, value, onChange]);
   return (
-    <div className="border border-champagne/20 bg-champagne/[0.03] p-4">
-      <div className="eyebrow text-champagne">{tr("Vorbereitung dazubuchen (optional)", "Add preparation (optional)")}</div>
-      <p className="mt-1 mb-3 text-[0.7rem] leading-relaxed text-vanilla/55">
+    <details className="border border-champagne/20 bg-champagne/[0.03]" open={Boolean(value) || undefined}>
+      <summary className="cursor-pointer px-4 py-3 text-sm text-champagne hover:text-vanilla transition">
+        {tr("+ Vorbereitung dazubuchen (optional)", "+ Add preparation (optional)")}
+        {value ? ` · ${value}` : ""}
+      </summary>
+      <div className="px-4 pb-4">
+      <p className="mb-3 text-[0.7rem] leading-relaxed text-vanilla/55">
         {tr(
           `Bis zur Session bekommst du von mir Bilder oder Sprachnachrichten per WhatsApp. Noch ${days} Tage bis zu deinem Termin.`,
           `Until the session you get pictures or voice messages from me via WhatsApp. ${days} days until your appointment.`,
@@ -1348,7 +1352,8 @@ function PreparationPicker({
           })}
         </div>
       )}
-    </div>
+      </div>
+    </details>
   );
 }
 

@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check } from "lucide-react";
+import { Check, CheckCircle2 } from "lucide-react";
 import { PageHeader } from "../components/site/PageHeader";
 import { useTr, useLang } from "@/i18n";
 import { getSiteContent } from "@/lib/site-content.functions";
-import { PREP_MIN_DAYS, PREP_PACKAGES, PREP_PRICES_SLUG, parsePrepPrices, prepMessagesLabel } from "@/lib/preparation";
+import { PREP_MIN_DAYS, PREP_PACKAGES, PREP_PRICES_SLUG, berlinDateKey, daysBetween, parsePrepPrices, prepDates, prepMessagesLabel, prepPrice, type PrepPaket } from "@/lib/preparation";
+import { submitPreparationRequest } from "@/lib/preparation.functions";
 
 export const Route = createFileRoute("/vorbereitung")({
   head: () => ({
@@ -114,8 +116,134 @@ function VorbereitungPage() {
               {tr("Zum Kalender", "Go to calendar")}
             </Link>
           </div>
+          <LaterRequestForm pricesBody={pricesQ.data?.body ?? ""} />
         </div>
       </section>
     </>
+  );
+}
+
+/** Session schon gebucht? Vorbereitung später anfragen – Zahlung erst nach meiner Antwort. */
+function LaterRequestForm({ pricesBody }: { pricesBody: string }) {
+  const tr = useTr();
+  const { lang } = useLang();
+  const submit = useServerFn(submitPreparationRequest);
+  const [sessionDate, setSessionDate] = useState("");
+  const [paket, setPaket] = useState<PrepPaket | "">("");
+  const [done, setDone] = useState<number | null>(null);
+  const todayKey = berlinDateKey(new Date());
+  const days = sessionDate ? daysBetween(todayKey, sessionDate) : 0;
+  const prices = parsePrepPrices(pricesBody);
+  const tooShort = Boolean(sessionDate) && days < PREP_MIN_DAYS;
+  const mut = useMutation({
+    mutationFn: (fd: FormData) =>
+      submit({
+        data: {
+          name: String(fd.get("name") ?? ""),
+          phone: String(fd.get("phone") ?? ""),
+          email: String(fd.get("email") ?? ""),
+          message: String(fd.get("message") ?? ""),
+          website: String(fd.get("website") ?? ""),
+          sessionDate,
+          paket: paket as PrepPaket,
+        },
+      }),
+    onSuccess: (res) => setDone(res.preis),
+  });
+
+  if (done != null) {
+    return (
+      <div id="anfragen" className="mt-8 border border-champagne/40 bg-card p-6 text-center md:p-10">
+        <CheckCircle2 size={40} className="mx-auto mb-3 text-champagne" strokeWidth={1.2} />
+        <h3 className="font-display text-2xl gold-text mb-2">{tr("Anfrage gesendet", "Request sent")}</h3>
+        <p className="text-sm text-vanilla/70">
+          {tr(
+            "Ich melde mich bei dir per WhatsApp mit den Zahlungsinfos. Sobald die Zahlung da ist, geht deine Vorbereitung los.",
+            "I will contact you via WhatsApp with the payment details. As soon as the payment has arrived, your preparation begins.",
+          )}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <details id="anfragen" className="mt-8 border border-champagne/25 bg-card">
+      <summary className="cursor-pointer px-6 py-4 text-sm text-champagne hover:text-vanilla md:px-10">
+        {tr("Session schon gebucht? Vorbereitung später dazubuchen", "Session already booked? Add the preparation later")}
+      </summary>
+      <form
+        className="space-y-4 border-t border-champagne/15 p-6 md:p-10"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!sessionDate || !paket || tooShort) return;
+          mut.mutate(new FormData(e.currentTarget));
+        }}
+      >
+        <p className="text-xs leading-relaxed text-vanilla/60">
+          {tr(
+            "Gib das Datum deiner Session ein und wähle ein Paket. Du bekommst von mir die Zahlungsinfos – erst nach der Zahlung startet die Vorbereitung. So zahlst du nur für die Zeit, die du wirklich willst.",
+            "Enter the date of your session and choose a package. I will send you the payment details – the preparation only starts after payment. So you only pay for the time you really want.",
+          )}
+        </p>
+        <div>
+          <label className="eyebrow block mb-1.5">{tr("Datum deiner Session", "Date of your session")}</label>
+          <input type="date" required min={todayKey} value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} className="input-luxe" />
+          {tooShort && (
+            <p className="mt-1 text-[0.7rem] text-vanilla/50">{tr(`Buchbar ab ${PREP_MIN_DAYS} Tagen vor der Session.`, `Available from ${PREP_MIN_DAYS} days before the session.`)}</p>
+          )}
+        </div>
+        {sessionDate && !tooShort && (
+          <div className="grid gap-2">
+            <div className="text-[0.7rem] text-vanilla/55">{tr(`Noch ${days} Tage bis zu deiner Session.`, `${days} days until your session.`)}</div>
+            {PREP_PACKAGES.map((p) => {
+              const active = paket === p.key;
+              const count = prepDates(p.key, todayKey, sessionDate).length;
+              return (
+                <label
+                  key={p.key}
+                  className={`flex cursor-pointer items-center gap-3 border p-3 text-xs transition ${
+                    active ? "border-champagne bg-champagne/15 text-vanilla" : "border-champagne/25 text-vanilla/70 hover:border-champagne/50"
+                  }`}
+                >
+                  <input type="radio" name="paket" checked={active} onChange={() => setPaket(p.key)} className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">
+                    <span className="font-medium text-vanilla">{p.key}</span>
+                    <span className="text-vanilla/60"> · {prepMessagesLabel(p.perWeek, lang === "en" ? "en" : "de")}</span>
+                    <span className="block text-[0.65rem] text-vanilla/45">
+                      {tr(`ca. ${count} Nachricht${count === 1 ? "" : "en"} bis zur Session`, `approx. ${count} message${count === 1 ? "" : "s"} until the session`)}
+                    </span>
+                  </span>
+                  <span className="font-display text-lg gold-text whitespace-nowrap">{prepPrice(prices[p.key], days)} €</span>
+                </label>
+              );
+            })}
+            <p className="text-[0.65rem] text-vanilla/45">
+              {tr("Der Preis gilt, wenn du heute bezahlst. Zahlst du später, wird er kleiner – es zählen die Tage ab der Zahlung.", "The price applies if you pay today. If you pay later, it gets lower – the days from payment count.")}
+            </p>
+          </div>
+        )}
+        <div>
+          <label className="eyebrow block mb-1.5">{tr("Name oder Pseudonym", "Name or pseudonym")}</label>
+          <input name="name" required minLength={2} maxLength={100} className="input-luxe" />
+        </div>
+        <div>
+          <label className="eyebrow block mb-1.5">WhatsApp</label>
+          <input name="phone" type="tel" required maxLength={40} className="input-luxe" placeholder="+49 151 23456789" />
+        </div>
+        <div>
+          <label className="eyebrow block mb-1.5">{tr("E-Mail (optional)", "Email (optional)")}</label>
+          <input name="email" type="email" maxLength={200} className="input-luxe" />
+        </div>
+        <div>
+          <label className="eyebrow block mb-1.5">{tr("Nachricht (optional)", "Message (optional)")}</label>
+          <textarea name="message" rows={2} maxLength={500} className="input-luxe resize-y" />
+        </div>
+        <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+        {mut.error && <div className="text-xs text-destructive bg-destructive/10 border border-destructive/30 p-3">{(mut.error as Error).message}</div>}
+        <button type="submit" disabled={mut.isPending || !sessionDate || !paket || tooShort} className="btn-gold w-full justify-center disabled:opacity-40">
+          {mut.isPending ? tr("Wird gesendet…", "Sending…") : tr("Vorbereitung anfragen", "Request preparation")}
+        </button>
+      </form>
+    </details>
   );
 }

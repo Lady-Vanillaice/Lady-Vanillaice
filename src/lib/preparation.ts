@@ -129,6 +129,8 @@ export type PrepClient = {
   ab: string;
   sessionKey: string;
   preis: number | null;
+  /** „anfrage“ = später über die Seite /vorbereitung gebucht (ohne Buchung im Kalender) */
+  source?: "booking" | "anfrage";
 };
 
 /** Ideen-Schlüssel (gleiche Datei wie bei der Langzeiterziehung). */

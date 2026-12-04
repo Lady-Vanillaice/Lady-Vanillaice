@@ -139,7 +139,9 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
   // Vorbereitung (Zusatz zur Session): Nachrichten-Tage bis zum Termin.
   try {
     const { loadPrepClients, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage } = await import("./preparation");
-    for (const c of await loadPrepClients(supabaseAdmin)) {
+    const { loadPrepRequests, paidRequestsAsClients } = await import("./preparation-requests.server");
+    const prepClients = [...(await loadPrepClients(supabaseAdmin)), ...paidRequestsAsClients(await loadPrepRequests(supabaseAdmin))];
+    for (const c of prepClients) {
       if (!prepDates(c.paket, c.ab, c.sessionKey).includes(today)) continue;
       const [sy, sm, sd] = c.sessionKey.split("-");
       due.push({
