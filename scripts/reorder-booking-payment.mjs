@@ -181,6 +181,31 @@ const layout = `            <div data-payment-layout="split" className="space-y-
                       : "Wird automatisch zur Restzahlung addiert."}
                   </p>
                 </div>
+                <div>
+                  <label className="${label}">Vorbereitung (€, optional)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={prepInput}
+                    onChange={(e) => changePrepAmount(e.target.value)}
+                    placeholder="z. B. 100"
+                    className="input-luxe w-full"
+                  />
+                  {(() => {
+                    const booked = parsePrepBlock((detailQ.data?.booking as { message?: string | null } | undefined)?.message);
+                    if (!booked?.preis || parseEuroInput(prepInput) === booked.preis) return null;
+                    return (
+                      <button type="button" onClick={() => changePrepAmount(String(booked.preis))} className="mt-2 text-[0.65rem] text-champagne underline">
+                        {"Gast hat Vorbereitung " + booked.paket + " für " + booked.preis + " € gebucht – übernehmen"}
+                      </button>
+                    );
+                  })()}
+                  <p className="mt-1 text-[0.65rem] text-vanilla/50">
+                    {parseEuroInput(prepInput) > 0
+                      ? "Ist in der Restzahlung enthalten · im Kassenbuch: „+ Vorbereitung " + formatEuro(parseEuroInput(prepInput)) + "“"
+                      : "Wird automatisch zur Restzahlung addiert."}
+                  </p>
+                </div>
               </div>
 
               {total ? (

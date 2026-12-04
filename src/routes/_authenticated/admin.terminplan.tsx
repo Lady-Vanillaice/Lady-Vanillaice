@@ -3,6 +3,9 @@ import { useState } from "react";
 import { listLongtermClients, updateLongtermEntry, listLongtermTaskIdeas, saveLongtermTaskIdea, type LongtermClient } from "@/lib/longterm.functions";
 import { planLongtermTasks, formatTaskDate } from "@/lib/longterm-tasks";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
+import { listPreparationClients } from "@/lib/preparation.functions";
+import { PREP_PACKAGES, PREP_PRICES_SLUG, parsePrepPrices, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage, type PrepClient } from "@/lib/preparation";
+import { getSiteContent, upsertSiteContent } from "@/lib/site-content.functions";
 import { parseSessionType } from "@/lib/session-type";
 import { currentPartStart, isFreePhase, parsePlan, phaseDisplay, planPhaseTimes } from "@/lib/session-plan";
 import { realLocation } from "@/lib/slot-location";
@@ -200,6 +203,7 @@ function TerminplanPage() {
       <section className="py-16">
         <div className="container-luxe max-w-3xl">
           <LongtermOverview />
+          <PreparationOverview />
           <div className="mb-8">
             <Link to="/admin" className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">
               <ArrowLeft size={12} /> Zum Admin-Bereich
@@ -723,7 +727,7 @@ function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; today
   );
 }
 
-function LongtermIdeaEditor({ kunde, date, initial, onDone }: { kunde: string; date: string; initial: string; onDone: () => void }) {
+function LongtermIdeaEditor({ kunde, date, initial, onDone, label }: { kunde: string; date: string; initial: string; onDone: () => void; label?: string }) {
   const qc = useQueryClient();
   const saveFn = useServerFn(saveLongtermTaskIdea);
   const [text, setText] = useState(initial);
@@ -736,7 +740,7 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone }: { kunde: string; d
   });
   return (
     <div className="mt-2 border border-champagne/25 bg-card p-2">
-      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-champagne">Idee für {formatTaskDate(date)} · {kunde}</div>
+      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-champagne">Idee für {formatTaskDate(date)} · {label ?? kunde}</div>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -753,6 +757,152 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone }: { kunde: string; d
         {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
       </div>
     </div>
+  );
+}
+
+/* ---------- Vorbereitung (Zusatz zur Session) ---------- */
+
+function PreparationOverview() {
+  const listFn = useServerFn(listPreparationClients);
+  const q = useQuery({ queryKey: ["preparation-clients"], queryFn: () => listFn(), refetchInterval: 5 * 60_000 });
+  const todayKey = berlinDayKey(new Date());
+  // Nach der Session noch 3 Tage zeigen, dann verschwindet der Eintrag.
+  const rows = (q.data ?? []).filter((c) => c.sessionKey >= new Date(Date.parse(`${todayKey}T12:00:00Z`) - 3 * 86_400_000).toISOString().slice(0, 10));
+  const horizon = new Date(Date.parse(`${todayKey}T12:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
+  const upcoming = new Map<string, string[]>();
+  for (const c of rows) {
+    for (const d of prepDates(c.paket, c.ab, c.sessionKey)) {
+      if (d < todayKey || d > horizon) continue;
+      upcoming.set(d, [...(upcoming.get(d) ?? []), c.kunde]);
+    }
+  }
+  const upcomingDays = [...upcoming.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const fmt = (iso: string) => iso.split("-").reverse().join(".");
+  return (
+    <div className="mb-8 border border-champagne/40 bg-champagne/[0.06] p-4">
+      <div className="eyebrow mb-3 text-champagne">Vorbereitung</div>
+      {q.isLoading && <p className="text-xs text-vanilla/50">Lade…</p>}
+      {!q.isLoading && rows.length === 0 && (
+        <p className="mb-2 text-xs text-vanilla/50">Gerade hat niemand eine Vorbereitung gebucht. Sie erscheint hier, sobald du eine Buchung mit Vorbereitung bestätigst.</p>
+      )}
+      {upcomingDays.length > 0 && (
+        <div className="mb-3 border-b border-champagne/20 pb-3">
+          <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-vanilla/50">Nächste Nachrichten-Tage (Erinnerung kommt am Tag per E-Mail)</div>
+          <div className="space-y-0.5 text-sm">
+            {upcomingDays.map(([d, names]) => (
+              <div key={d} className={d === todayKey ? "text-amber-200" : "text-vanilla/80"}>
+                <span className="inline-block w-24 font-medium">{d === todayKey ? "Heute" : formatTaskDate(d)}</span>
+                {names.join(", ")}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="space-y-2">
+        {rows.map((c) => (
+          <div key={c.bookingId} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-champagne/15 pb-2 last:border-0">
+            <Link to="/admin/buchung/$id" params={{ id: c.bookingId }} className="font-medium text-vanilla hover:text-champagne">{c.kunde}</Link>
+            <div className="text-xs text-vanilla/70">
+              {c.paket} · {prepMessagesLabel(prepPackage(c.paket).perWeek)}{c.preis ? ` · ${c.preis} €` : ""}
+            </div>
+            <div className={`w-full text-xs ${c.sessionKey <= todayKey ? "text-amber-200" : "text-vanilla/60"}`}>
+              Session am {fmt(c.sessionKey)}{c.phone ? ` · WhatsApp ${c.phone}` : ""}
+            </div>
+            <PreparationDates client={c} todayKey={todayKey} />
+          </div>
+        ))}
+      </div>
+      <PreparationPriceForm />
+    </div>
+  );
+}
+
+function PreparationDates({ client, todayKey }: { client: PrepClient; todayKey: string }) {
+  const ideasFn = useServerFn(listLongtermTaskIdeas);
+  const ideasQ = useQuery({ queryKey: ["longterm-task-ideas"], queryFn: () => ideasFn(), staleTime: 60_000 });
+  const [openDate, setOpenDate] = useState<string | null>(null);
+  const dates = prepDates(client.paket, client.ab, client.sessionKey);
+  if (!dates.length) return null;
+  const ideaKunde = prepIdeaKunde(client.bookingId);
+  const ideas = (ideasQ.data ?? {}) as Record<string, string>;
+  const ideaFor = (d: string) => ideas[`${ideaKunde.toLowerCase()}|${d}`] ?? "";
+  const done = dates.filter((d) => d < todayKey).length;
+  const next = dates.find((d) => d >= todayKey);
+  return (
+    <details className="w-full text-xs">
+      <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
+        Nachrichten: {done} von {dates.length} geschickt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
+      </summary>
+      <div className="mt-1 text-[0.65rem] text-vanilla/45">Termin antippen, um deine Idee für die Nachricht zu notieren.</div>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {dates.map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => setOpenDate(openDate === d ? null : d)}
+            className={`border px-1.5 py-0.5 ${openDate === d ? "bg-champagne/20 " : ""}${d === todayKey ? "border-amber-200 text-amber-200" : d < todayKey ? "border-champagne/10 text-vanilla/35" : "border-champagne/30 text-vanilla/80"}`}
+          >
+            {formatTaskDate(d)}{ideaFor(d) ? " ✎" : ""}
+          </button>
+        ))}
+      </div>
+      {openDate && (
+        <LongtermIdeaEditor key={openDate} kunde={ideaKunde} label={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} />
+      )}
+    </details>
+  );
+}
+
+function PreparationPriceForm() {
+  const qc = useQueryClient();
+  const getFn = useServerFn(getSiteContent);
+  const saveFn = useServerFn(upsertSiteContent);
+  const q = useQuery({ queryKey: ["site-content", PREP_PRICES_SLUG], queryFn: () => getFn({ data: { slug: PREP_PRICES_SLUG } }) });
+  const current = parsePrepPrices(q.data?.body);
+  const [draft, setDraft] = useState<Record<string, string> | null>(null);
+  const values = draft ?? Object.fromEntries(PREP_PACKAGES.map((p) => [p.key, String(current[p.key])]));
+  const mut = useMutation({
+    mutationFn: () => {
+      const out: Record<string, number> = {};
+      for (const p of PREP_PACKAGES) {
+        const n = Number(String(values[p.key] ?? "").replace(/\D/g, ""));
+        if (!Number.isFinite(n) || n <= 0) throw new Error(`Bitte einen Preis für ${p.key} eingeben.`);
+        out[p.key] = Math.round(n);
+      }
+      return saveFn({ data: { slug: PREP_PRICES_SLUG, body: JSON.stringify(out) } });
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["site-content", PREP_PRICES_SLUG] });
+      setDraft(null);
+    },
+  });
+  return (
+    <details className="mt-3 border-t border-champagne/20 pt-3 text-xs">
+      <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
+        Preise pro Woche: {PREP_PACKAGES.map((p) => `${p.key} ${current[p.key]} €`).join(" · ")}
+      </summary>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {PREP_PACKAGES.map((p) => (
+          <label key={p.key} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/55">
+            {p.key} (€/Woche)
+            <input
+              inputMode="numeric"
+              value={values[p.key] ?? ""}
+              onChange={(e) => setDraft({ ...values, [p.key]: e.target.value.replace(/\D/g, "") })}
+              className="input-luxe mt-1 w-full"
+            />
+          </label>
+        ))}
+      </div>
+      <div className="mt-1 text-[0.65rem] text-vanilla/45">Im Kalender wird der Preis nach den Tagen bis zum Termin berechnet und auf 5 € gerundet.</div>
+      <div className="mt-2 flex items-center gap-2">
+        <button type="button" disabled={mut.isPending || !draft} onClick={() => mut.mutate()} className="btn-outline-gold !py-1.5 !px-3 !text-[0.6rem] disabled:opacity-40">
+          {mut.isPending ? "Speichert…" : "Preise speichern"}
+        </button>
+        {mut.isSuccess && !draft && <span className="text-champagne">Gespeichert</span>}
+        {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
+      </div>
+    </details>
   );
 }
 

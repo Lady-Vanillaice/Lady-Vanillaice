@@ -36,6 +36,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TabusRouteImport } from './routes/tabus'
 import { Route as UeberMichRouteImport } from './routes/ueber-mich'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
+import { Route as VorbereitungRouteImport } from './routes/vorbereitung'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -204,6 +205,11 @@ const UeberMichRoute = UeberMichRouteImport.update({
 const UnsubscribeRoute = UnsubscribeRouteImport.update({
   id: '/unsubscribe',
   path: '/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VorbereitungRoute = VorbereitungRouteImport.update({
+  id: '/vorbereitung',
+  path: '/vorbereitung',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotmcpChar93ListToolsRoute =
@@ -432,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/tabus': typeof TabusRoute
   '/ueber-mich': typeof UeberMichRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/vorbereitung': typeof VorbereitungRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -495,6 +502,7 @@ export interface FileRoutesByTo {
   '/tabus': typeof TabusRoute
   '/ueber-mich': typeof UeberMichRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/vorbereitung': typeof VorbereitungRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
@@ -559,6 +567,7 @@ export interface FileRoutesById {
   '/tabus': typeof TabusRoute
   '/ueber-mich': typeof UeberMichRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/vorbereitung': typeof VorbereitungRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -624,6 +633,7 @@ export interface FileRouteTypes {
     | '/tabus'
     | '/ueber-mich'
     | '/unsubscribe'
+    | '/vorbereitung'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/admin'
@@ -687,6 +697,7 @@ export interface FileRouteTypes {
     | '/tabus'
     | '/ueber-mich'
     | '/unsubscribe'
+    | '/vorbereitung'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/email/unsubscribe'
@@ -750,6 +761,7 @@ export interface FileRouteTypes {
     | '/tabus'
     | '/ueber-mich'
     | '/unsubscribe'
+    | '/vorbereitung'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
@@ -815,6 +827,7 @@ export interface RootRouteChildren {
   TabusRoute: typeof TabusRoute
   UeberMichRoute: typeof UeberMichRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
+  VorbereitungRoute: typeof VorbereitungRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
@@ -1021,6 +1034,13 @@ declare module '@tanstack/react-router' {
       path: '/unsubscribe'
       fullPath: '/unsubscribe'
       preLoaderRoute: typeof UnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vorbereitung': {
+      id: '/vorbereitung'
+      path: '/vorbereitung'
+      fullPath: '/vorbereitung'
+      preLoaderRoute: typeof VorbereitungRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.mcp/list-tools': {
@@ -1359,6 +1379,7 @@ const rootRouteChildren: RootRouteChildren = {
   TabusRoute: TabusRoute,
   UeberMichRoute: UeberMichRoute,
   UnsubscribeRoute: UnsubscribeRoute,
+  VorbereitungRoute: VorbereitungRoute,
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,

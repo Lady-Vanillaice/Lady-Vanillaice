@@ -121,6 +121,20 @@ export const STATUS_CARDS: StatusCard[] = [
     path: "langzeiterziehung",
   },
   {
+    key: "vorbereitung",
+    eyebrow: "Zusatz zu deiner Session",
+    title: "Vorbereitung",
+    intro: "Deine Session beginnt nicht erst an der Tür. Bis zum Termin bekommst du Bilder und Sprachnachrichten per WhatsApp.",
+    rows: [
+      { label: "Basis", value: "50 €", note: "1 Nachricht pro Woche" },
+      { label: "Plus", value: "85 €", note: "2 Nachrichten pro Woche" },
+      { label: "Intensiv", value: "110 €", note: "3 Nachrichten pro Woche" },
+    ],
+    closing: "Beim Buchen im Kalender ankreuzen. Der Preis richtet sich nach den Tagen bis zu deinem Termin.",
+    note: "pro Woche · im Kalender dazubuchen",
+    path: "vorbereitung",
+  },
+  {
     key: "duo",
     eyebrow: "Zwei Dominas · eine Session",
     title: "Duo-Sessions",

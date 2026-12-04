@@ -3,6 +3,7 @@ import { parseSessionType } from "@/lib/session-type";
 import { SessionPlanEditor } from "@/components/admin/SessionPlanEditor";
 import { berlinMinutesToMs, isFreePhase, parsePlan, phaseDisplay, planBlockingRanges, planPhaseTimes, planToOffsets, planTotalMinutes, setPlanInNote, type PlanPhase } from "@/lib/session-plan";
 import { formatEuro, parseEuroInput, parseLatexSurcharge, setLatexSurchargeInNote } from "@/lib/latex-surcharge";
+import { parsePrepBlock, parsePrepSurcharge, setPrepSurchargeInNote } from "@/lib/preparation";
 import { realLocation } from "@/lib/slot-location";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -152,6 +153,7 @@ const [overrideDate, setOverrideDate] = useState("");
   const [anzahlungMethod, setAnzahlungMethod] = useState<string>("");
   const [barInput, setBarInput] = useState<string>("");
   const [latexInput, setLatexInput] = useState<string>("");
+  const [prepInput, setPrepInput] = useState<string>("");
   const [restPaymentMethod, setRestPaymentMethod] = useState<string>("Bar");
   const [barPaidDate, setBarPaidDate] = useState<string>("");
   const [shortSessionPrice, setShortSessionPrice] = useState<string>("");
@@ -215,6 +217,7 @@ const [overrideDate, setOverrideDate] = useState("");
 };
       setNote(b.admin_note ?? "");
       { const latex = parseLatexSurcharge(b.admin_note); setLatexInput(latex ? String(latex).replace(".", ",") : ""); }
+      { const prep = parsePrepSurcharge(b.admin_note); setPrepInput(prep ? String(prep).replace(".", ",") : ""); }
       setConfirmationNote(b.confirmation_note ?? "");
 setBookingType(
   (parseSessionType(b.admin_note)?.isDuo ?? b.availability_slots?.is_duo) ? "duo" : "single"
@@ -347,6 +350,18 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
   },
 });
 
+  function changePrepAmount(value: string) {
+    const delta = parseEuroInput(value) - parseEuroInput(prepInput);
+    setPrepInput(value);
+    if (delta !== 0) {
+      const bar = Number((barInput || "0").replace(",", ".")) || 0;
+      const nextBar = Math.max(0, Math.round((bar + delta) * 100) / 100);
+      setBarInput(String(nextBar));
+      setPaymentTotalInput(String((Number(anzahlungInput.replace(",", ".")) || 0) + nextBar));
+      setShortSessionPrice("");
+    }
+  }
+
   const paymentMut = useMutation({
     mutationFn: async () => {
       const a = Number((anzahlungInput || "0").replace(",", ".")) || 0;
@@ -355,8 +370,9 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
       await updateOnsitePaymentFn({ data: { id, amount: b, method: b > 0 ? restPaymentMethod.trim() || null : null, paid_at: b > 0 ? barPaidDate || null : null } });
       const latexAmount = parseEuroInput(latexInput);
       const savedNote = (detailQ.data?.booking as { admin_note?: string | null } | undefined)?.admin_note ?? "";
-      if ((parseLatexSurcharge(savedNote) ?? 0) !== latexAmount) {
-        const nextNote = setLatexSurchargeInNote(savedNote, latexAmount);
+      const prepAmount = parseEuroInput(prepInput);
+      if ((parseLatexSurcharge(savedNote) ?? 0) !== latexAmount || (parsePrepSurcharge(savedNote) ?? 0) !== prepAmount) {
+        const nextNote = setPrepSurchargeInNote(setLatexSurchargeInNote(savedNote, latexAmount), prepAmount);
         await saveNote({ data: { id, admin_note: nextNote } });
         setNote(nextNote);
       }
@@ -1852,6 +1868,32 @@ const depositDateMut = useMutation({
                   {parseEuroInput(latexInput) > 0
                     ? `Ist in der Restzahlung enthalten und zählt zur Einnahme · im Kassenbuch: „+ Latex ${formatEuro(parseEuroInput(latexInput))}“`
                     : "Wenn der Gast Latex dazubucht: Betrag eintragen – er wird automatisch zur Restzahlung addiert."}
+                </p>
+              </div><div className="col-span-2 border border-champagne/25 bg-champagne/[0.04] p-3">
+                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
+                  Vorbereitung (€, optional)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={prepInput}
+                  onChange={(e) => changePrepAmount(e.target.value)}
+                  placeholder="z. B. 100"
+                  className="input-luxe w-full"
+                />
+                {(() => {
+                  const booked = parsePrepBlock((detailQ.data?.booking as { message?: string | null } | undefined)?.message);
+                  if (!booked?.preis || parseEuroInput(prepInput) === booked.preis) return null;
+                  return (
+                    <button type="button" onClick={() => changePrepAmount(String(booked.preis))} className="mt-2 text-[0.65rem] text-champagne underline">
+                      Gast hat Vorbereitung {booked.paket} für {booked.preis} € gebucht – übernehmen
+                    </button>
+                  );
+                })()}
+                <p className="mt-1 text-[0.65rem] text-vanilla/50">
+                  {parseEuroInput(prepInput) > 0
+                    ? `Ist in der Restzahlung enthalten und zählt zur Einnahme · im Kassenbuch: „+ Vorbereitung ${formatEuro(parseEuroInput(prepInput))}“`
+                    : "Wenn der Gast eine Vorbereitung dazubucht: Betrag eintragen – er wird automatisch zur Restzahlung addiert."}
                 </p>
               </div><div><label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">Restzahlung Zahlungsart</label><select value={restPaymentMethod} onChange={(e) => setRestPaymentMethod(e.target.value)} className="input-luxe w-full"><option>Bar</option><option>PayPal</option><option>Überweisung</option><option>Karte</option><option>Sonstige</option></select></div><div><label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">Restzahlung erhalten am</label><input type="date" value={barPaidDate} onChange={(e) => setBarPaidDate(e.target.value)} className="input-luxe w-full" /></div>
             </div>

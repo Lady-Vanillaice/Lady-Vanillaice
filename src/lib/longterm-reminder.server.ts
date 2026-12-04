@@ -135,6 +135,22 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
   const due = [...latest.values()]
     .filter((c) => planLongtermTasks(c, today).dates.includes(today))
     .map((c) => ({ kunde: c.kunde, paket: c.paket, idee: ideas[ideaKey(c.kunde, today)] ?? "" }));
+
+  // Vorbereitung (Zusatz zur Session): Nachrichten-Tage bis zum Termin.
+  try {
+    const { loadPrepClients, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage } = await import("./preparation");
+    for (const c of await loadPrepClients(supabaseAdmin)) {
+      if (!prepDates(c.paket, c.ab, c.sessionKey).includes(today)) continue;
+      const [sy, sm, sd] = c.sessionKey.split("-");
+      due.push({
+        kunde: c.kunde,
+        paket: `Vorbereitung ${c.paket} (${prepMessagesLabel(prepPackage(c.paket).perWeek)}) · Session am ${sd}.${sm}.${sy}`,
+        idee: ideas[ideaKey(prepIdeaKunde(c.bookingId), today)] ?? "",
+      });
+    }
+  } catch (prepError) {
+    console.error("Vorbereitung reminder scan failed", prepError);
+  }
   if (!due.length) return { sent: 0 };
 
   const { enqueueTransactionalEmail } = await import("./email/enqueue.server");

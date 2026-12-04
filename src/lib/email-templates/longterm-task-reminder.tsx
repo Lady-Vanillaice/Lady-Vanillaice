@@ -10,16 +10,16 @@ interface Props {
 const Email = ({ dateLabel, clients = [] }: Props) => (
   <Html lang="de" dir="ltr">
     <Head />
-    <Preview>Heute Aufgaben für deine Langzeiterziehung schreiben</Preview>
+    <Preview>Heute Aufgaben / Nachrichten für deine Kunden schreiben</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Heute sind Aufgaben dran</Heading>
+        <Heading style={h1}>Heute bist du dran</Heading>
         <Text style={p}>
-          {dateLabel ? `${dateLabel}: ` : ''}Bitte schreib heute eine neue Aufgabe für:
+          {dateLabel ? `${dateLabel}: ` : ''}Bitte schreib heute eine Aufgabe bzw. Nachricht für:
         </Text>
         <Section style={card}>
-          {clients.map((c) => (
-            <Text key={c.kunde} style={row}>
+          {clients.map((c, i) => (
+            <Text key={`${c.kunde}-${i}`} style={row}>
               <strong style={label}>{c.kunde}</strong> · {c.paket}
               {c.idee ? <><br /><span style={{ whiteSpace: 'pre-wrap', color: '#5a4630' }}>Deine Idee: {c.idee}</span></> : null}
             </Text>
@@ -40,14 +40,15 @@ export const template = {
   to: 'info@herzblutmadl.com',
   subject: (d: Record<string, any>) => {
     const n = Array.isArray(d.clients) ? d.clients.length : 0
-    return `Heute Aufgabe schreiben: ${n === 1 ? d.clients[0].kunde : `${n} Langzeit-Kunden`}`
+    return `Heute schreiben: ${n === 1 ? d.clients[0].kunde : `${n} Kunden`}`
   },
-  displayName: 'Langzeiterziehung Aufgaben-Erinnerung (Admin)',
+  displayName: 'Aufgaben- & Vorbereitungs-Erinnerung (Admin)',
   previewData: {
     dateLabel: 'Montag, 07.12.2026',
     clients: [
       { kunde: 'Sklave A', paket: 'Premium', idee: 'Foto vom geputzten Bad schicken' },
       { kunde: 'Sklave B', paket: 'Basis' },
+      { kunde: 'Gast C', paket: 'Vorbereitung Plus (2 Nachrichten pro Woche) · Session am 18.12.2026', idee: 'Sprachnachricht: Was dich erwartet' },
     ],
   },
 } satisfies TemplateEntry

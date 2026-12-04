@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { parseSessionType } from "@/lib/session-type";
 import { formatEuro, parseLatexSurcharge } from "@/lib/latex-surcharge";
+import { parsePrepSurcharge } from "@/lib/preparation";
 import { realLocation } from "./slot-location";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -171,6 +172,8 @@ export const listCashBookEntries = createServerFn({ method: "GET" })
       if (sessionType && /^(Duo|Single)/.test(common.art)) common.art = common.art.replace(/^(Duo|Single)/, sessionType.isDuo ? "Duo" : "Single");
       const latexSurcharge = parseLatexSurcharge(b.admin_note);
       if (latexSurcharge) common.art = `${common.art} + Latex ${formatEuro(latexSurcharge)}`;
+      const prepSurcharge = parsePrepSurcharge(b.admin_note);
+      if (prepSurcharge) common.art = `${common.art} + Vorbereitung ${formatEuro(prepSurcharge)}`;
       // For the cash book, the dated payment is the source of truth.
       // A rescheduling workflow may leave/reset the legacy boolean flag even
       // though the deposit was actually received. If a payment date exists,

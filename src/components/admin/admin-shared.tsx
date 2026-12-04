@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatMinHours, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { useServerFn } from "@tanstack/react-start";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatEuro, latexSurchargeLine, parseEuroInput } from "@/lib/latex-surcharge";
+import { PREP_PACKAGES, PREP_PRICES_SLUG, berlinDateKey, daysBetween, parsePrepPrices, prepDates, prepMessageBlock, prepMessagesLabel, prepPrice, prepSurchargeLine, type PrepPaket } from "@/lib/preparation";
+import { getSiteContent } from "@/lib/site-content.functions";
 import { Link } from "@tanstack/react-router";
 import {
   Plus,
@@ -661,6 +663,17 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
   const [liegezeitType, setLiegezeitType] = useState<"beaufsichtigt" | "unbeaufsichtigt">("unbeaufsichtigt");
   const [liegezeitSurcharge, setLiegezeitSurcharge] = useState("");
   const [latexSurcharge, setLatexSurcharge] = useState("");
+  const [prepPaket, setPrepPaket] = useState<PrepPaket | "">("");
+  const [prepAmount, setPrepAmount] = useState("");
+  const getContentFn = useServerFn(getSiteContent);
+  const prepPricesQ = useQuery({ queryKey: ["site-content", PREP_PRICES_SLUG], queryFn: () => getContentFn({ data: { slug: PREP_PRICES_SLUG } }), staleTime: 5 * 60_000 });
+  const prepTodayKey = berlinDateKey(new Date());
+  const prepDays = date ? daysBetween(prepTodayKey, date) : 0;
+  // Rechner: Preis nach Tagen bis zum Termin, auf 5 € gerundet (bleibt änderbar).
+  useEffect(() => {
+    if (!prepPaket || !date) { setPrepAmount(""); return; }
+    setPrepAmount(String(prepPrice(parsePrepPrices(prepPricesQ.data?.body)[prepPaket], prepDays)));
+  }, [prepPaket, date, prepDays, prepPricesQ.data?.body]);
   const [depositExemptionReason, setDepositExemptionReason] = useState<ManualBookingValues["deposit_exemption_reason"]>(null);
   const [depositMethod, setDepositMethod] = useState("Überweisung");
   const [depositPaidAt, setDepositPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
@@ -732,7 +745,12 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
       setErr("Bitte beim Latex-Aufpreis einen gültigen Betrag eintragen oder das Feld leer lassen.");
       return;
     }
-    const total = liegezeitOnly ? surcharge : sessionPrice + surcharge + latexAmount;
+    const prepEuro = liegezeitOnly || !prepPaket ? 0 : parseEuroInput(prepAmount);
+    if (prepPaket && !liegezeitOnly && prepDays < 1) {
+      setErr("Für die Vorbereitung muss der Termin in der Zukunft liegen.");
+      return;
+    }
+    const total = liegezeitOnly ? surcharge : sessionPrice + surcharge + latexAmount + prepEuro;
     const deposit = Number(depositAmount.replace(",", "."));
     const liegezeitMinutes = liegezeitOnly || hasLiegezeit ? liegezeitRangeMinutes ?? NaN : Number(liegezeitDuration);
     if (hasLiegezeit && (!Number.isInteger(liegezeitMinutes) || liegezeitMinutes < 15)) {
@@ -790,6 +808,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
           note.trim() || null,
           liegezeitOnly ? `Liegezeit: ${start}–${liegezeitTo} Uhr` : null,
           latexAmount > 0 ? latexSurchargeLine(latexAmount) : null,
+          prepPaket && prepEuro > 0 ? `${prepMessageBlock(prepPaket, prepTodayKey, date, prepEuro)}\n\n${prepSurchargeLine(prepEuro)}` : null,
           hasLiegezeit ? `Liegezeit: ${liegezeitFrom}–${liegezeitTo} Uhr (${liegezeitMinutes} Minuten) · ${liegezeitType} · Aufschlag ${surcharge.toLocaleString("de-DE", { style: "currency", currency: "EUR" })} · Sessionpreis ${sessionPrice.toLocaleString("de-DE", { style: "currency", currency: "EUR" })} · Gesamt ${total.toLocaleString("de-DE", { style: "currency", currency: "EUR" })}` : null,
         ].filter(Boolean).join("\n\n") || null,
         preferences: preferences.trim() || null,
@@ -841,6 +860,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
       setLiegezeitType("unbeaufsichtigt");
       setLiegezeitSurcharge("");
       setLatexSurcharge("");
+      setPrepPaket("");
       setDepositExemptionReason(null);
       setDepositMethod("Überweisung");
       setOnsiteMethod("Bar");
@@ -1210,6 +1230,35 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
               </p>
             </div>
           )}
+          {!liegezeitOnly && (
+            <div className="sm:col-span-2 border border-champagne/20 bg-champagne/[0.03] p-3">
+              <label className="eyebrow block mb-1">Vorbereitung (optional)</label>
+              <select value={prepPaket} onChange={(e) => setPrepPaket(e.target.value as PrepPaket | "")} className="input-luxe !py-2">
+                <option value="">Keine Vorbereitung</option>
+                {PREP_PACKAGES.map((p) => (
+                  <option key={p.key} value={p.key}>{p.key} · {prepMessagesLabel(p.perWeek)}</option>
+                ))}
+              </select>
+              {prepPaket && (
+                <div className="mt-2 grid grid-cols-2 gap-2 items-end">
+                  <div>
+                    <label className="eyebrow block mb-1">Preis (€)</label>
+                    <input inputMode="decimal" value={prepAmount} onChange={(e) => setPrepAmount(e.target.value)} className="input-luxe !py-2" />
+                  </div>
+                  <p className="text-[0.65rem] text-vanilla/50">
+                    {date
+                      ? `${prepDays} Tage bis zum Termin · ca. ${prepDates(prepPaket, prepTodayKey, date).length} Nachrichten`
+                      : "Bitte zuerst das Datum wählen."}
+                  </p>
+                </div>
+              )}
+              <p className="mt-1 text-[0.65rem] text-vanilla/50">
+                {prepPaket && parseEuroInput(prepAmount) > 0
+                  ? `Zählt zur Einnahme (in der Restzahlung) · im Kassenbuch: „+ Vorbereitung ${formatEuro(parseEuroInput(prepAmount))}“ · Nachrichten-Termine erscheinen im Terminplan`
+                  : "Preis wird automatisch nach den Tagen bis zum Termin berechnet (auf 5 € gerundet)."}
+              </p>
+            </div>
+          )}
           {/* LIEGEZEIT_BOOKING_FEATURE */}
       <div className="border border-champagne/25 bg-champagne/[0.03] p-4 space-y-3">
         <label className="flex items-start gap-3 text-xs text-vanilla/75 cursor-pointer">
@@ -1253,7 +1302,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
 
       <div className={depositExemptionReason === "spontaneous" ? "hidden" : ""}><label className="eyebrow block mb-1">Anzahlung Betrag (€)</label><input required={!depositExemptionReason} disabled={Boolean(depositExemptionReason)} inputMode="decimal" value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} placeholder="z. B. 150" className="input-luxe !py-2 disabled:opacity-40" /></div><div className={depositExemptionReason === "spontaneous" || depositPending ? "hidden" : ""}><label className="eyebrow block mb-1">Anzahlungsmethode</label><select disabled={Boolean(depositExemptionReason)} value={depositMethod} onChange={(e) => setDepositMethod(e.target.value)} className="input-luxe !py-2 disabled:opacity-40"><option>Überweisung</option><option>PayPal</option><option>Bar</option><option>Karte</option><option>Sonstige</option></select></div>
           
-          <div className={depositExemptionReason === "spontaneous" || depositPending ? "hidden" : ""}><label className="eyebrow block mb-1">Anzahlung erhalten am</label><input required={!depositExemptionReason && !depositPending} disabled={Boolean(depositExemptionReason)} type="date" value={depositPaidAt} onChange={(e) => setDepositPaidAt(e.target.value)} className="input-luxe !py-2 disabled:opacity-40" /></div><div><label className="eyebrow block mb-1">Restzahlung Betrag (€)</label><div className="input-luxe !py-2 opacity-80">{Math.max(0, (Number(totalAmount.replace(",", ".")) || 0) + (hasLiegezeit ? (Number(liegezeitSurcharge.replace(",", ".")) || 0) : 0) + (liegezeitOnly ? 0 : parseEuroInput(latexSurcharge)) - (depositExemptionReason ? 0 : (Number(depositAmount.replace(",", ".")) || 0))).toLocaleString("de-DE")} €</div></div><div><label className="eyebrow block mb-1">Restzahlung erhalten am</label><input type="date" value={onsitePaidAt} onChange={(e) => setOnsitePaidAt(e.target.value)} className="input-luxe !py-2" /></div><div><label className="eyebrow block mb-1">Restzahlung Zahlungsart</label><select value={onsiteMethod} onChange={(e) => setOnsiteMethod(e.target.value)} className="input-luxe !py-2"><option>Bar</option><option>PayPal</option><option>Überweisung</option><option>Karte</option><option>Sonstige</option></select></div>
+          <div className={depositExemptionReason === "spontaneous" || depositPending ? "hidden" : ""}><label className="eyebrow block mb-1">Anzahlung erhalten am</label><input required={!depositExemptionReason && !depositPending} disabled={Boolean(depositExemptionReason)} type="date" value={depositPaidAt} onChange={(e) => setDepositPaidAt(e.target.value)} className="input-luxe !py-2 disabled:opacity-40" /></div><div><label className="eyebrow block mb-1">Restzahlung Betrag (€)</label><div className="input-luxe !py-2 opacity-80">{Math.max(0, (Number(totalAmount.replace(",", ".")) || 0) + (hasLiegezeit ? (Number(liegezeitSurcharge.replace(",", ".")) || 0) : 0) + (liegezeitOnly ? 0 : parseEuroInput(latexSurcharge)) + (liegezeitOnly || !prepPaket ? 0 : parseEuroInput(prepAmount)) - (depositExemptionReason ? 0 : (Number(depositAmount.replace(",", ".")) || 0))).toLocaleString("de-DE")} €</div></div><div><label className="eyebrow block mb-1">Restzahlung erhalten am</label><input type="date" value={onsitePaidAt} onChange={(e) => setOnsitePaidAt(e.target.value)} className="input-luxe !py-2" /></div><div><label className="eyebrow block mb-1">Restzahlung Zahlungsart</label><select value={onsiteMethod} onChange={(e) => setOnsiteMethod(e.target.value)} className="input-luxe !py-2"><option>Bar</option><option>PayPal</option><option>Überweisung</option><option>Karte</option><option>Sonstige</option></select></div>
         </div>
       </div>
 

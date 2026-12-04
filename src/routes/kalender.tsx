@@ -22,6 +22,8 @@ import { useTr, useLang } from "@/i18n";
 import { getTimelineLabelTicks } from "@/lib/calendar-timeline";
 import { formatSpecialCondition, listCalendarSpecials, type CalendarSpecial } from "@/lib/calendar-special.functions";
 import { joinCalendarWaitlist } from "@/lib/calendar-waitlist.functions";
+import { getSiteContent } from "@/lib/site-content.functions";
+import { PREP_MIN_DAYS, PREP_PACKAGES, PREP_PRICES_SLUG, daysBetween, parsePrepPrices, prepDates, prepMessageBlock, prepMessagesLabel, prepPrice, type PrepPaket } from "@/lib/preparation";
 
 type Slot = {
   id: string;
@@ -724,6 +726,7 @@ function BookingPanel({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [sessionType, setSessionType] = useState<"duo" | "single">("duo");
+  const [prepPaket, setPrepPaket] = useState<PrepPaket | "">("");
   const duoIsOptional = Boolean(slot.duo_partner?.startsWith(OPTIONAL_DUO_PREFIX));
   const duoPartner = duoIsOptional ? slot.duo_partner?.slice(OPTIONAL_DUO_PREFIX.length) || null : slot.duo_partner;
   const applyingProposalRef = useRef(false);
@@ -819,6 +822,14 @@ function BookingPanel({
     onError: (e: Error) => { setProposed(null); setError(e.message); },
   });
 
+  const getContent = useServerFn(getSiteContent);
+  const prepPricesQ = useQuery({
+    queryKey: ["site-content", PREP_PRICES_SLUG],
+    queryFn: () => getContent({ data: { slug: PREP_PRICES_SLUG } }),
+    staleTime: 5 * 60_000,
+  });
+  const prepPricesBody = prepPricesQ.data?.body ?? "";
+
   const submitMut = useMutation({
     mutationFn: (vars: { name: string; email: string; phone: string; message: string; proposedStart: string; marketingConsent: boolean }) => {
       return submit({
@@ -882,7 +893,21 @@ function BookingPanel({
     const withAlt = altParts.length
       ? `${baseMessage}\n\n— Ausweichtermin —\n${altParts.join("\n")}`
       : baseMessage;
-    const fullMessage = `${duoPrefix}${withAlt}`;
+    const prepTodayKey = formatMunichCalendarKey(new Date());
+    const prepSessionKey = formatMunichCalendarKey(slot.starts_at);
+    let prepBlock = "";
+    if (prepPaket) {
+      if (!String(fd.get("phone") ?? "").trim()) {
+        setError(tr("Für die Vorbereitung brauche ich deine WhatsApp-Nummer.", "For the preparation I need your WhatsApp number."));
+        return;
+      }
+      const prices = parsePrepPrices(prepPricesBody);
+      const days = daysBetween(prepTodayKey, prepSessionKey);
+      if (days >= PREP_MIN_DAYS) {
+        prepBlock = prepMessageBlock(prepPaket, prepTodayKey, prepSessionKey, prepPrice(prices[prepPaket], days));
+      }
+    }
+    const fullMessage = `${duoPrefix}${withAlt}${prepBlock ? `\n\n${prepBlock}` : ""}`;
 
     // If no time has been proposed yet, auto-run the proposal so the button
     // never silently "does nothing".
@@ -1110,6 +1135,7 @@ function BookingPanel({
           <label className="eyebrow block mb-1.5">{tr("WhatsApp (optional)", "WhatsApp (optional)")}</label>
           <input name="phone" type="tel" maxLength={40} className="input-luxe" placeholder="+49 151 23456789" />
         </div>
+        <PreparationPicker slotStart={slot.starts_at} pricesBody={prepPricesBody} value={prepPaket} onChange={setPrepPaket} />
         <div className="border border-champagne/20 bg-champagne/[0.03] p-4 space-y-4">
           <div>
             <div className="eyebrow text-champagne">{tr("Vorlieben & Grenzen", "Preferences & boundaries")}</div>
@@ -1256,6 +1282,73 @@ function BookingPanel({
         </button>
       </form>
     </>
+  );
+}
+
+/** Zusatz „Vorbereitung“: Bilder/Sprachnachrichten per WhatsApp bis zum Termin. */
+function PreparationPicker({
+  slotStart,
+  pricesBody,
+  value,
+  onChange,
+}: {
+  slotStart: string;
+  pricesBody: string;
+  value: PrepPaket | "";
+  onChange: (v: PrepPaket | "") => void;
+}) {
+  const tr = useTr();
+  const { lang } = useLang();
+  const todayKey = formatMunichCalendarKey(new Date());
+  const sessionKey = formatMunichCalendarKey(slotStart);
+  const days = daysBetween(todayKey, sessionKey);
+  const prices = parsePrepPrices(pricesBody);
+  const tooShort = days < PREP_MIN_DAYS;
+  useEffect(() => {
+    if (tooShort && value) onChange("");
+  }, [tooShort, value, onChange]);
+  return (
+    <div className="border border-champagne/20 bg-champagne/[0.03] p-4">
+      <div className="eyebrow text-champagne">{tr("Vorbereitung dazubuchen (optional)", "Add preparation (optional)")}</div>
+      <p className="mt-1 mb-3 text-[0.7rem] leading-relaxed text-vanilla/55">
+        {tr(
+          `Bis zur Session bekommst du von mir Bilder oder Sprachnachrichten per WhatsApp. Noch ${days} Tage bis zu deinem Termin.`,
+          `Until the session you get pictures or voice messages from me via WhatsApp. ${days} days until your appointment.`,
+        )}{" "}
+        <Link to="/vorbereitung" className="underline hover:text-champagne">{tr("Mehr dazu", "Learn more")}</Link>
+      </p>
+      {tooShort ? (
+        <p className="text-[0.7rem] text-vanilla/50">
+          {tr(`Buchbar ab ${PREP_MIN_DAYS} Tagen vor dem Termin.`, `Available from ${PREP_MIN_DAYS} days before the appointment.`)}
+        </p>
+      ) : (
+        <div className="grid gap-2">
+          {PREP_PACKAGES.map((p) => {
+            const price = prepPrice(prices[p.key], days);
+            const count = prepDates(p.key, todayKey, sessionKey).length;
+            const active = value === p.key;
+            return (
+              <label
+                key={p.key}
+                className={`flex cursor-pointer items-center gap-3 border p-3 text-xs transition ${
+                  active ? "border-champagne bg-champagne/15 text-vanilla" : "border-champagne/25 text-vanilla/70 hover:border-champagne/50"
+                }`}
+              >
+                <input type="checkbox" checked={active} onChange={() => onChange(active ? "" : p.key)} className="h-4 w-4 shrink-0" />
+                <span className="flex-1">
+                  <span className="font-medium text-vanilla">{p.key}</span>
+                  <span className="text-vanilla/60"> · {prepMessagesLabel(p.perWeek, lang === "en" ? "en" : "de")}</span>
+                  <span className="block text-[0.65rem] text-vanilla/45">
+                    {tr(`ca. ${count} Nachricht${count === 1 ? "" : "en"} bis zum Termin`, `approx. ${count} message${count === 1 ? "" : "s"} until the appointment`)}
+                  </span>
+                </span>
+                <span className="font-display text-lg gold-text whitespace-nowrap">{price} €</span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
