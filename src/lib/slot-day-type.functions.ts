@@ -40,7 +40,6 @@ export const setSlotDayType = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.supabase, context.userId);
-    if (data.mode !== "single" && !data.partner) throw new Error("Bitte den Namen der Kollegin eintragen.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: slot, error } = await supabaseAdmin
       .from("availability_slots")
@@ -66,7 +65,7 @@ export const setSlotDayType = createServerFn({ method: "POST" })
       .from("availability_slots")
       .update({
         is_duo: data.mode !== "single",
-        duo_partner: data.mode === "single" ? null : data.mode === "single_or_duo" ? `${OPTIONAL_DUO_PREFIX}${partner}` : partner,
+        duo_partner: data.mode === "single" ? null : data.mode === "single_or_duo" ? `${OPTIONAL_DUO_PREFIX}${partner ?? ""}` : partner,
       })
       .in("id", ids);
     if (updErr) throw new Error(updErr.message);

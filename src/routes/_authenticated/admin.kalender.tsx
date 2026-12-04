@@ -1426,7 +1426,7 @@ function DayTypeEditor({
         <input
           value={partner}
           onChange={(e) => setPartner(e.target.value)}
-          placeholder="Name der Kollegin"
+          placeholder="Name der Kollegin (optional)"
           maxLength={80}
           className="input-luxe !w-40 !py-1 !px-2 text-xs"
         />
@@ -1434,7 +1434,7 @@ function DayTypeEditor({
       {dirty && (
         <button
           type="button"
-          disabled={mut.isPending || (mode !== "single" && !partner.trim())}
+          disabled={mut.isPending}
           onClick={() => mut.mutate()}
           className="border border-champagne/40 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-champagne hover:bg-champagne/10 disabled:opacity-40"
         >

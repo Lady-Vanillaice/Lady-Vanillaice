@@ -955,7 +955,7 @@ function BookingPanel({
         {slot.is_duo && <span className="mr-2 align-middle text-[0.6rem] uppercase tracking-[0.22em] text-champagne border border-champagne/40 px-2 py-1">{duoIsOptional ? "Flex" : "Duo"}</span>}
         {slot.is_content_shoot && <span className="mr-2 align-middle text-[0.6rem] uppercase tracking-[0.22em] text-champagne border border-champagne/40 px-2 py-1">Content</span>}
         {formatMunichDate(slot.starts_at, lang)}
-        {slot.is_duo && slot.duo_partner && (
+        {slot.is_duo && duoPartner && (
           <span className="block font-script gold-text text-3xl mt-2">
             {tr("mit", "with")} {duoPartner}
           </span>
@@ -995,7 +995,7 @@ function BookingPanel({
                 onChange={() => setSessionType("duo")}
               />
               <div className="eyebrow text-champagne mb-1">Duo</div>
-              <div>{tr(`mit ${duoPartner ?? "Partnerin"} & mir`, `with ${duoPartner ?? "partner"} & me`)}</div>
+              <div>{tr(duoPartner ? `mit ${duoPartner} & mir` : "mit Kollegin & mir", duoPartner ? `with ${duoPartner} & me` : "with a colleague & me")}</div>
             </label>
             <label className={`cursor-pointer border p-3 text-center text-xs transition ${
               sessionType === "single"
