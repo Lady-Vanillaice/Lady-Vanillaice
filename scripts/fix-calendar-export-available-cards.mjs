@@ -146,7 +146,9 @@ source = source.replace(
         const availability = openSlot.is_duo
           ? (openSlot.duo_partner?.startsWith("OPTIONAL_DUO::") ? "Single verfügbar – Duo verfügbar" : "Duo verfügbar")
           : "";
-        const suffix = availability ? " — " + availability : "";
+        // Name der Kollegin nur, wenn er beim Download ausgewählt wurde.
+        const duoName = availability ? imageDuoNameFor(dateParts(openSlot.starts_at).dayKey) : "";
+        const suffix = availability ? " — " + availability + (duoName ? " mit " + duoName : "") : "";
         const line = timeLabel(openSlot.starts_at) + " – " + timeLabel(openSlot.ends_at) + " Uhr" + suffix;
         ctx.fillText(line, cardX + 30, y + 104 + index * 30);
       });

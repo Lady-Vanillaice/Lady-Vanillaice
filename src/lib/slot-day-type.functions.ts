@@ -36,6 +36,8 @@ export const setSlotDayType = createServerFn({ method: "POST" })
       id: z.string().uuid(),
       mode: z.enum(["single", "single_or_duo", "duo"]),
       partner: z.string().trim().max(80).nullable(),
+      // true = Name nur im Admin merken, im öffentlichen Kalender verstecken.
+      hide_partner: z.boolean().optional(),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -60,7 +62,9 @@ export const setSlotDayType = createServerFn({ method: "POST" })
         s.location !== "__URLAUB__" && berlinDayBounds(s.starts_at).key === day.key)
       .map((s: { id: string }) => s.id);
     if (!ids.length) return { ok: true, count: 0 };
-    const partner = data.partner?.trim() || null;
+    const rawPartner = data.partner?.trim() || null;
+    const hide = data.mode !== "single" && Boolean(data.hide_partner) && Boolean(rawPartner);
+    const partner = hide ? null : rawPartner;
     const { error: updErr } = await supabaseAdmin
       .from("availability_slots")
       .update({
@@ -69,5 +73,7 @@ export const setSlotDayType = createServerFn({ method: "POST" })
       })
       .in("id", ids);
     if (updErr) throw new Error(updErr.message);
+    const { saveHiddenDuoName } = await import("./hidden-duo-names.server");
+    await saveHiddenDuoName(day.key, hide ? rawPartner : null);
     return { ok: true, count: ids.length };
   });

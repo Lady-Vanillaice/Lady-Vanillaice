@@ -3,6 +3,7 @@ import { isPrivateLocation } from "@/lib/slot-location";
 import { getSlotAvailability } from "@/lib/public-booking.functions";
 import { listCalendarSpecials, type CalendarSpecial } from "@/lib/calendar-special.functions";
 import { saveCanvasAsPng } from "./core";
+import { imageDuoNameFor } from "./image-duo-names";
 import { listSlotMinDurations, minMinutesForSlotId, type SlotMinDurations } from "@/lib/slot-min-duration.functions";
 
 type SlotRow = {
@@ -494,3 +495,4 @@ async function exportMinTag(daySlots: Array<{ id: string; is_content_shoot?: boo
   return [contentTag, extraTag].filter(Boolean).join(" · ");
 }
 void exportMinTag;
+void imageDuoNameFor;

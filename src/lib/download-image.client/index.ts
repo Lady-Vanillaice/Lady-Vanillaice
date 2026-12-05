@@ -5,3 +5,4 @@ import "./admin-calendar-final-fixes";
 import { installAdminDuoSingleOnlyEditor } from "./admin-duo-single-only-editor";
 
 installAdminDuoSingleOnlyEditor();
+export { setImageDuoNames } from "./image-duo-names";

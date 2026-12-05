@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdminTabBar, AdminTabPanel, useAdminTab } from "@/components/admin/AdminTabs";
 import { setSlotDayType } from "@/lib/slot-day-type.functions";
+import { listHiddenDuoNames } from "@/lib/hidden-duo-names.functions";
 import { formatMinHours, listSlotMinDurations, minMinutesForDay, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { listCalendarSpecials } from "@/lib/calendar-special.functions";
 import { listManualBookedSlotIds, setSlotManualBooked } from "@/lib/slot-manual-booked.functions";
@@ -46,7 +47,7 @@ import {
   Plus,
   Plane,
 } from "lucide-react";
-import { exportCalendarImage, saveCanvasAsPng } from "@/lib/download-image.client";
+import { exportCalendarImage, saveCanvasAsPng, setImageDuoNames } from "@/lib/download-image.client";
 import { listUpcomingSlots } from "@/lib/public-booking.functions";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -75,8 +76,16 @@ export const Route = createFileRoute("/_authenticated/admin/kalender")({
   component: AdminKalenderPage,
 });
 
+// Versteckte Duo-Namen (nur Admin): Tag → Name der Kollegin.
+function useHiddenDuoNames() {
+  const listHiddenFn = useServerFn(listHiddenDuoNames);
+  return useQuery({ queryKey: ["hidden-duo-names"], queryFn: () => listHiddenFn() });
+}
+
 function AdminKalenderPage() {
   const qc = useQueryClient();
+  const hiddenDuoNamesQ = useHiddenDuoNames();
+  const hiddenDuoNames: Record<string, string> = hiddenDuoNamesQ.data ?? {};
   const createSlotFn = useServerFn(createSlot);
   const createVacationFn = useServerFn(createVacation);
   const deleteSlotFn = useServerFn(deleteSlot);
@@ -460,12 +469,14 @@ function AdminKalenderPage() {
                             </select>
                           </label>
                           <DayTypeEditor
-                            key={`${s.id}-${s.is_duo}-${s.duo_partner ?? ""}`}
+                            key={`${s.id}-${s.is_duo}-${s.duo_partner ?? ""}-${hiddenDuoNames[berlinDayKey(s.starts_at)] ?? ""}`}
                             slotId={s.id}
                             isDuo={Boolean(s.is_duo)}
                             duoPartner={s.duo_partner ?? null}
+                            hiddenPartner={hiddenDuoNames[berlinDayKey(s.starts_at)] ?? null}
                             onSaved={() => {
                               qc.invalidateQueries({ queryKey: ["admin-slots"] });
+                              qc.invalidateQueries({ queryKey: ["hidden-duo-names"] });
                               qc.invalidateQueries({ queryKey: ["public-slots"] });
                             }}
                           />
@@ -478,6 +489,7 @@ function AdminKalenderPage() {
                               <span className="text-champagne uppercase tracking-[0.2em]">
                                 {s.duo_partner?.startsWith("OPTIONAL_DUO::") ? "Flex" : "Nur Duo"}
                                 {s.duo_partner?.replace("OPTIONAL_DUO::", "") ? ` · ${s.duo_partner.replace("OPTIONAL_DUO::", "")}` : ""}
+                                {!s.duo_partner?.replace("OPTIONAL_DUO::", "") && hiddenDuoNames[berlinDayKey(s.starts_at)] ? ` · ${hiddenDuoNames[berlinDayKey(s.starts_at)]} (versteckt)` : ""}
                               </span>
                             )}
                             {s.is_content_shoot && (
@@ -837,6 +849,10 @@ function FreeSlotImageExport({
   const [monthKey, setMonthKey] = useState<string>(monthKeys[0] ?? "");
   const [dayKey, setDayKey] = useState<string>(dayKeys[0] ?? "");
   const [exporting, setExporting] = useState(false);
+  // Abfrage vor dem Download: welche Duo-/Flex-Namen sollen aufs Bild?
+  const [nameAsk, setNameAsk] = useState<Array<{ dayKey: string; flex: boolean; name: string; include: boolean; hidden: boolean }> | null>(null);
+  const [visibleNamesForAsk, setVisibleNamesForAsk] = useState<Record<string, string>>({});
+  const hiddenNamesQ = useHiddenDuoNames();
   const listPublicSlots = useServerFn(listUpcomingSlots);
   const publicCalendarQ = useQuery({ queryKey: ["public-slots", "admin-image-export"], queryFn: () => listPublicSlots(), enabled: choice === "calendar" });
   const listMinDurationsForImage = useServerFn(listSlotMinDurations);
@@ -851,7 +867,38 @@ function FreeSlotImageExport({
   const daysForMonth = dayKeys.filter((day) => day.startsWith(`${activeMonth}-`));
   const activeDay = daysForMonth.includes(dayKey) ? dayKey : (daysForMonth[0] ?? "");
 
-  async function downloadCalendarGrid() {
+  // Duo-/Flex-Tage der aktuellen Auswahl (für die Namensfrage).
+  function duoDaysInSelection() {
+    const selected = freeSlots.filter((slot) => {
+      const key = format(new Date(slot.starts_at), "yyyy-MM-dd");
+      if (choice === "day") return key === activeDay;
+      if (choice === "month" || choice === "calendar") return key.startsWith(`${activeMonth}-`);
+      if (choice === "year") return key.startsWith(`${year}-`);
+      return true;
+    });
+    const byDay = new Map<string, { dayKey: string; flex: boolean; name: string; include: boolean; hidden: boolean }>();
+    for (const slot of selected) {
+      if (!slot.is_duo) continue;
+      const dayKey = berlinDayKey(slot.starts_at);
+      const visible = slot.duo_partner?.replace("OPTIONAL_DUO::", "").trim() ?? "";
+      const hiddenName = hiddenNamesQ.data?.[dayKey] ?? "";
+      const existing = byDay.get(dayKey);
+      if (existing) {
+        if (!existing.name && (visible || hiddenName)) Object.assign(existing, { name: visible || hiddenName, hidden: !visible && Boolean(hiddenName) });
+        continue;
+      }
+      byDay.set(dayKey, {
+        dayKey,
+        flex: Boolean(slot.duo_partner?.startsWith("OPTIONAL_DUO::")),
+        name: visible || hiddenName,
+        include: false,
+        hidden: !visible && Boolean(hiddenName),
+      });
+    }
+    return [...byDay.values()].sort((a, b) => a.dayKey.localeCompare(b.dayKey));
+  }
+
+  async function downloadCalendarGrid(gridNames: Record<string, string> = {}) {
     if (!activeMonth) throw new Error("Bitte einen Monat auswählen.");
     const [selectedYear, selectedMonth] = activeMonth.split("-").map(Number);
     const firstWeekday = (new Date(selectedYear, selectedMonth - 1, 1).getDay() + 6) % 7;
@@ -920,6 +967,20 @@ function FreeSlotImageExport({
           }
           ctx.fillText(labelText, x + 68, y + 27);
         }
+        const gridName = gridNames[key]?.trim();
+        if (gridName) {
+          // Name der Kollegin (nur wenn beim Download ausgewählt).
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#e5c48c";
+          const nameText = "mit " + gridName;
+          let nameSize = 13;
+          ctx.font = `bold ${nameSize}px Arial, sans-serif`;
+          while (nameSize > 8 && ctx.measureText(nameText).width > 116) {
+            nameSize -= 1;
+            ctx.font = `bold ${nameSize}px Arial, sans-serif`;
+          }
+          ctx.fillText(nameText, x + 68, y + 86);
+        }
         const dayMinMinutes = minMinutesForDay(imageMinDurationsQ.data, daySlot as any);
         if (dayMinMinutes != null) {
           // Extra-Zeit mit Mindestbuchung unten im Tag, z. B. „EXTRA · ab 3h“.
@@ -937,12 +998,29 @@ function FreeSlotImageExport({
     await saveCanvasAsPng(canvas, "lady-vanilla-ice-monatskalender-" + activeMonth + ".png");
   }
 
-  async function downloadImage() {
+  function startDownload() {
     if (freeSlots.length === 0 && choice !== "calendar") return;
+    const duoDays = duoDaysInSelection();
+    // Sichtbare Namen kommen ohne Frage aufs Bild.
+    const visibleNames = Object.fromEntries(duoDays.filter((day) => day.name && !day.hidden).map((day) => [day.dayKey, day.name]));
+    // Nur bei versteckten Namen wird gefragt.
+    const hiddenDays = duoDays.filter((day) => day.hidden);
+    if (hiddenDays.length) {
+      setVisibleNamesForAsk(visibleNames);
+      setNameAsk(hiddenDays.map((day) => ({ ...day, include: true })));
+      return;
+    }
+    void downloadImage(visibleNames);
+  }
+
+  async function downloadImage(names: Record<string, string>) {
+    if (freeSlots.length === 0 && choice !== "calendar") return;
+    setNameAsk(null);
     setExporting(true);
+    setImageDuoNames(names);
     try {
       if (choice === "calendar") {
-        await downloadCalendarGrid();
+        await downloadCalendarGrid(names);
       } else if (choice === "day") {
         if (!activeDay) throw new Error("Für diesen Monat gibt es keinen offenen Tag.");
         await exportCalendarImage({ type: "day", dayKey: activeDay });
@@ -962,6 +1040,7 @@ function FreeSlotImageExport({
           : "Das Bild konnte nicht gespeichert werden.",
       );
     } finally {
+      setImageDuoNames({});
       setExporting(false);
     }
   }
@@ -1042,15 +1121,58 @@ function FreeSlotImageExport({
           </select>
         )}
 
-        <button
-          type="button"
-          onClick={downloadImage}
-          disabled={loading || exporting || (choice === "calendar" ? publicCalendarQ.isLoading : freeSlots.length === 0)}
-          className="btn-gold w-full !py-3 !text-[0.65rem] disabled:opacity-40"
-        >
-          <Download size={14} />
-          {exporting ? "Bild wird erstellt…" : "Bild herunterladen"}
-        </button>
+        {nameAsk ? (
+          <div className="border border-champagne/40 bg-anthracite/30 p-4 space-y-3">
+            <p className="text-sm text-vanilla">Versteckter Duo-Name: Soll er mit aufs Bild?</p>
+            <p className="text-xs text-vanilla/55">
+              Mit Haken kommt der Name aufs Bild, ohne Haken steht nur Duo bzw. Flex drauf. Im Kalender bleibt der Name versteckt.
+            </p>
+            {nameAsk.map((entry, index) => (
+              <div key={entry.dayKey} className="flex flex-wrap items-center gap-2 text-xs text-vanilla/75">
+                <label className="inline-flex items-center gap-2 cursor-pointer min-w-[11rem]">
+                  <input
+                    type="checkbox"
+                    checked={entry.include}
+                    onChange={(event) => setNameAsk((prev) => prev?.map((item, i) => (i === index ? { ...item, include: event.target.checked } : item)) ?? null)}
+                  />
+                  <span>
+                    {format(new Date(`${entry.dayKey}T12:00:00`), "EEE dd.MM.", { locale: de })} · {entry.flex ? "Flex" : "Duo"}
+                    {" · mit "}<strong className="text-champagne">{entry.name}</strong>
+                  </span>
+                </label>
+              </div>
+            ))}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => void downloadImage({ ...visibleNamesForAsk, ...Object.fromEntries(nameAsk.filter((entry) => entry.include).map((entry) => [entry.dayKey, entry.name])) })}
+                className="btn-gold w-full !py-3 !text-[0.65rem]"
+              >
+                <Download size={14} /> Mit Namen herunterladen
+              </button>
+              <button
+                type="button"
+                onClick={() => void downloadImage(visibleNamesForAsk)}
+                className="btn-outline-gold w-full !py-3 !text-[0.65rem]"
+              >
+                Ohne versteckte Namen
+              </button>
+            </div>
+            <button type="button" onClick={() => setNameAsk(null)} className="text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/50 hover:text-vanilla">
+              Abbrechen
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={startDownload}
+            disabled={loading || exporting || (choice === "calendar" ? publicCalendarQ.isLoading : freeSlots.length === 0)}
+            className="btn-gold w-full !py-3 !text-[0.65rem] disabled:opacity-40"
+          >
+            <Download size={14} />
+            {exporting ? "Bild wird erstellt…" : "Bild herunterladen"}
+          </button>
+        )}
       </div>
 
       {!loading && freeSlots.length === 0 && (
@@ -1388,28 +1510,33 @@ function DayTypeEditor({
   slotId,
   isDuo,
   duoPartner,
+  hiddenPartner,
   onSaved,
 }: {
   slotId: string;
   isDuo: boolean;
   duoPartner: string | null;
+  hiddenPartner: string | null;
   onSaved: () => void;
 }) {
   const initialMode = !isDuo ? "single" : duoPartner?.startsWith("OPTIONAL_DUO::") ? "single_or_duo" : "duo";
-  const initialPartner = duoPartner?.replace("OPTIONAL_DUO::", "") ?? "";
+  const visiblePartner = duoPartner?.replace("OPTIONAL_DUO::", "") ?? "";
+  const initialHidden = isDuo && !visiblePartner && Boolean(hiddenPartner);
+  const initialPartner = visiblePartner || (isDuo ? hiddenPartner ?? "" : "");
   const [mode, setMode] = useState<"single" | "single_or_duo" | "duo">(initialMode);
   const [partner, setPartner] = useState(initialPartner);
+  const [hidePartner, setHidePartner] = useState(initialHidden);
   const [saved, setSaved] = useState(false);
   const setDayTypeFn = useServerFn(setSlotDayType);
   const mut = useMutation({
-    mutationFn: () => setDayTypeFn({ data: { id: slotId, mode, partner: mode === "single" ? null : partner.trim() || null } }),
+    mutationFn: () => setDayTypeFn({ data: { id: slotId, mode, partner: mode === "single" ? null : partner.trim() || null, hide_partner: hidePartner } }),
     onSuccess: () => {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
       onSaved();
     },
   });
-  const dirty = mode !== initialMode || (mode !== "single" && partner.trim() !== initialPartner);
+  const dirty = mode !== initialMode || (mode !== "single" && (partner.trim() !== initialPartner || (Boolean(partner.trim()) && hidePartner !== initialHidden)));
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-vanilla/65">
       <span className="text-[0.6rem] uppercase tracking-[0.2em] text-champagne/80">Tagesart</span>
@@ -1430,6 +1557,13 @@ function DayTypeEditor({
           maxLength={80}
           className="input-luxe !w-40 !py-1 !px-2 text-xs"
         />
+      )}
+      {mode !== "single" && partner.trim() && (
+        <label className="inline-flex items-center gap-1.5 cursor-pointer" title="Name nur im Admin sehen. Im öffentlichen Kalender steht dann nur Duo/Flex. Beim Kalenderbild wirst du gefragt, ob der Name mit drauf soll.">
+          <input type="checkbox" checked={hidePartner} onChange={(e) => setHidePartner(e.target.checked)} />
+          {hidePartner ? <EyeOff size={12} /> : <Eye size={12} />}
+          Name im Kalender verstecken
+        </label>
       )}
       {dirty && (
         <button
