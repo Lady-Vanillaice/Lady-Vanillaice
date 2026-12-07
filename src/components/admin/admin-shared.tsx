@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatMinHours, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
+import { setSlotDayType } from "@/lib/slot-day-type.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatEuro, latexSurchargeLine, parseEuroInput } from "@/lib/latex-surcharge";
@@ -338,6 +339,8 @@ export function NewSlotForm({
   const [isDuo, setIsDuo] = useState(false);
   const [isDuoOptional, setIsDuoOptional] = useState(false);
   const [duoPartner, setDuoPartner] = useState("");
+  const [showDuoPartner, setShowDuoPartner] = useState(true);
+  const setDayTypeFn = useServerFn(setSlotDayType);
   const [isContentShoot, setIsContentShoot] = useState(false);
   const [note, setNote] = useState("");
   const [buffer, setBuffer] = useState(30);
@@ -394,6 +397,13 @@ export function NewSlotForm({
           ...sharedValues,
         }));
       }
+      // Name der Kollegin nur im Admin merken, wenn „anzeigen“ aus ist.
+      const firstId = (created[0] as { id?: string } | null)?.id;
+      if ((isDuo || isDuoOptional) && !showDuoPartner && duoPartner.trim() && firstId) {
+        await setDayTypeFn({ data: { id: firstId, mode: isDuoOptional ? "single_or_duo" : "duo", partner: duoPartner.trim(), hide_partner: true } });
+        await minDurationQc.invalidateQueries({ queryKey: ["admin-slots"] });
+        await minDurationQc.invalidateQueries({ queryKey: ["hidden-duo-names"] });
+      }
       // Extra-Zeit: Mindestbuchung direkt für die neuen Zeitfenster speichern.
       if (minMinutes) {
         for (const row of created) {
@@ -402,7 +412,7 @@ export function NewSlotForm({
         }
         await minDurationQc.invalidateQueries({ queryKey: ["slot-min-durations"] });
       }
-      setDate(""); setRoom(""); setHideLocation(false); setNote(""); setIsDuo(false); setIsDuoOptional(false); setDuoPartner(""); setIsContentShoot(false); setBuffer(30); setIsHidden(true); setHasSecondWindow(false); setMinMinutes("");
+      setDate(""); setRoom(""); setHideLocation(false); setNote(""); setIsDuo(false); setIsDuoOptional(false); setDuoPartner(""); setShowDuoPartner(true); setIsContentShoot(false); setBuffer(30); setIsHidden(true); setHasSecondWindow(false); setMinMinutes("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Fehler");
     }
@@ -540,8 +550,12 @@ export function NewSlotForm({
             placeholder="z. B. Lady Selena"
             className="input-luxe !py-2"
           />
+          <label className="mt-2 flex items-center gap-2 text-xs text-vanilla/70 cursor-pointer">
+            <input type="checkbox" checked={showDuoPartner} onChange={(e) => setShowDuoPartner(e.target.checked)} />
+            Name im Kalender anzeigen
+          </label>
           <p className="text-[0.65rem] text-vanilla/45 mt-1">
-            Wird im Kalender groß neben dem Datum angezeigt.
+            {showDuoPartner ? "Wird im Kalender groß neben dem Datum angezeigt." : "Name steht nur im Admin. Öffentlich steht nur Duo/Flex."}
           </p>
         </div>
       )}
