@@ -266,3 +266,23 @@ form.bg-card.border.border-champagne\/15.p-5.space-y-3 > label:first-of-type > s
     order: -1;
   }
 }
+
+/* Admin & Formulare: Felder dürfen nie über ihre Spalte hinausragen (iPhone-Datums-/Monatsfelder sind sonst zu breit). */
+@layer base {
+  :where(.grid) > * { min-width: 0; }
+  input[type="date"], input[type="month"], input[type="time"], input[type="datetime-local"], input[type="week"] {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  input.luxe-input, select.luxe-input, input.input-luxe, select.input-luxe { min-width: 0; max-width: 100%; }
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"], input[type="month"], input[type="time"], input[type="datetime-local"], input[type="week"] {
+      display: block;
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 2.5rem;
+    }
+    input[type="date"]::-webkit-date-and-time-value, input[type="month"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value, input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+  }
+}

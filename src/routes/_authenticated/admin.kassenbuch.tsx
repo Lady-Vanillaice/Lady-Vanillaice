@@ -509,12 +509,12 @@ function KassenbuchPage() {
       </>}
       {cashbookView !== "eintragen" && cashbookView !== "offen" && (
       <div className="bg-card border border-champagne/20 p-4 space-y-4">
-        <div className="cashbook-filters grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2 items-end">
+        <div className="cashbook-filters grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 items-end">
           <Field label="Monat"><input type="month" value={month} onChange={e => setMonth(e.target.value)} className="luxe-input" /></Field>
           <Field label="Studio"><select value={studioFilter} onChange={e => setStudioFilter(e.target.value)} className="luxe-input"><option value="">Alle</option>{studios.map(v => <option key={v}>{v}</option>)}</select></Field>
           <Field label="Zahlungsart"><select value={methodFilter} onChange={e => setMethodFilter(e.target.value)} className="luxe-input"><option value="">Alle</option>{methods.map(v => <option key={v}>{v}</option>)}</select></Field>
           <Field label="Status"><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="luxe-input"><option value="">Alle</option><option value="open">Offen</option><option value="completed">Erledigt</option><option value="cancelled">Storniert</option><option value="rescheduling">Umplanen</option></select></Field>
-          <div className="col-span-2 md:col-span-1"><Field label="Suchen"><div className="relative"><Search size={14} className="absolute left-3 top-3 text-vanilla/40" /><input value={search} onChange={e => setSearch(e.target.value)} className="luxe-input pl-9" /></div></Field></div>
+          <div className="col-span-2 md:col-span-2 xl:col-span-2"><Field label="Suchen"><div className="relative"><Search size={14} className="absolute left-3 top-3 text-vanilla/40" /><input value={search} onChange={e => setSearch(e.target.value)} className="luxe-input pl-9" /></div></Field></div>
         </div>
         <div className="cashbook-exports border-t border-champagne/15 pt-3 space-y-2">
           <button onClick={exportMonthPackage} className="export-btn !w-full !justify-center !border-champagne !bg-champagne/10"><FileDown size={14} /> Monatsabschluss · alle Dateien</button>
@@ -563,6 +563,39 @@ function KassenbuchPage() {
       <form onSubmit={e => { e.preventDefault(); createMut.mutate(); }} className="bg-card border border-champagne/20 p-4 space-y-4"><h2 className="eyebrow">Manueller Eintrag</h2><div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3"><Field label="Datum"><input required type="date" value={datum} onChange={e => setDatum(e.target.value)} className="luxe-input" /></Field><Field label="Kunde"><input required value={kunde} onChange={e => setKunde(e.target.value)} className="luxe-input" /></Field><Field label="Studio"><input required value={studio} onChange={e => setStudio(e.target.value)} className="luxe-input" /></Field><Field label="Anzahlungsregel"><select value={manualDepositReason} onChange={e => { const v = e.target.value as DepositExemptionReason | ""; setManualDepositReason(v); if (v) { setAnzahlung("0"); setAnzahlungDatum(""); } }} className="luxe-input"><option value="">Normale Anzahlung</option><option value="regular_customer">Keine Anzahlung – Stammkunde</option><option value="trust">Keine Anzahlung – Vertrauensbasis</option><option value="exception">Keine Anzahlung – Ausnahme</option><option value="colleague_guarantees">Keine Anzahlung – Kollegin bürgt</option><option value="spontaneous">Keine Anzahlung – Spontaner Termin</option></select></Field><Field label="Anzahlung Betrag (€)"><input disabled={Boolean(manualDepositReason)} value={anzahlung} onChange={e => setAnzahlung(e.target.value)} className="luxe-input disabled:opacity-40" /></Field><Field label="Anzahlung erhalten am"><input disabled={Boolean(manualDepositReason)} type="date" value={anzahlungDatum} onChange={e => setAnzahlungDatum(e.target.value)} className="luxe-input disabled:opacity-40" /></Field><Field label="Anzahlungsmethode"><select disabled={Boolean(manualDepositReason)} value={anzahlungMethod} onChange={e => setAnzahlungMethod(e.target.value)} className="luxe-input disabled:opacity-40">{PAYMENT_METHODS.map(v => <option key={v}>{v}</option>)}</select></Field><Field label="Restzahlung Betrag (€)"><input value={bar} onChange={e => setBar(e.target.value)} className="luxe-input" /></Field><Field label="Restzahlung erhalten am"><input type="date" value={manualRestDate} onChange={e => setManualRestDate(e.target.value)} className="luxe-input" /></Field><Field label="Restzahlung Zahlungsart"><select value={manualRestMethod} onChange={e => setManualRestMethod(e.target.value)} className="luxe-input">{PAYMENT_METHODS.map(v => <option key={v}>{v}</option>)}</select></Field><div className="md:col-span-2"><Field label="Notiz"><input value={notiz} onChange={e => setNotiz(e.target.value)} className="luxe-input" /></Field></div></div><button className="btn-gold inline-flex gap-2"><Plus size={15} /> Eintrag speichern</button></form>
       <form onSubmit={e => { e.preventDefault(); expenseMut.mutate(); }} className="bg-card border border-bordeaux/50 p-4 space-y-4"><h2 className="eyebrow text-champagne">Ausgabe – Studiomiete</h2><div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3"><Field label="Datum"><input required type="date" value={expenseDate} onChange={e => setExpenseDate(e.target.value)} className="luxe-input" /></Field><Field label="Studio"><input required value={expenseStudio} onChange={e => setExpenseStudio(e.target.value)} placeholder="z. B. Studio60" className="luxe-input" /></Field><Field label="Betrag (€)"><input required inputMode="decimal" value={expenseAmount} onChange={e => setExpenseAmount(e.target.value)} className="luxe-input" /></Field><Field label="Bezahlt mit"><input required value={expenseMethod} onChange={e => setExpenseMethod(e.target.value)} placeholder="Bar, Karte, Überweisung …" className="luxe-input" /></Field><div className="md:col-span-4"><Field label="Notiz (optional)"><input value={expenseNote} onChange={e => setExpenseNote(e.target.value)} className="luxe-input" /></Field></div></div><button disabled={expenseMut.isPending} className="btn-gold inline-flex gap-2"><Plus size={15} />{expenseMut.isPending ? "Speichere…" : "Studiomiete speichern"}</button>{expenseMut.error && <p className="text-sm text-bordeaux">{(expenseMut.error as Error).message}</p>}</form>
       {expenseEntries.length > 0 && <div className="bg-card border border-bordeaux/40 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-[10px] uppercase text-vanilla/50">{["Datum", "Ausgabe", "Studio", "Zahlungsart", "Notiz", "Betrag", ""].map(h => <th key={h} className="p-3 text-left">{h}</th>)}</tr></thead><tbody>{expenseEntries.map(e => <tr key={e.id} className="border-t border-champagne/10"><td className="p-3">{dateLabel(e.termin_datum)}</td><td className="p-3">Studiomiete</td><td className="p-3">{e.studio}</td><td className="p-3">{e.payment_method}</td><td className="p-3 whitespace-pre-wrap max-w-xs break-words">{e.notiz?.trim() || "—"}</td><td className="p-3 text-bordeaux">− {eur(e.expense_amount)}</td><td className="p-3"><button onClick={() => confirm("Ausgabe löschen?") && deleteMut.mutate(e.id)}><Trash2 size={15} /></button></td></tr>)}</tbody></table></div>}
+      {cashbookView === "eintragen" && (() => {
+        // Alles, was von Hand eingetragen wurde (Einnahmen + Ausgaben), für den gewählten Monat.
+        const monthEntries = data
+          .filter(e => e.source === "manual" && e.termin_datum?.startsWith(month))
+          .sort((a, b) => b.termin_datum.localeCompare(a.termin_datum));
+        const incomeSum = monthEntries.filter(e => e.entry_type === "income").reduce((acc, e) => acc + (Number(e.gesamt) || 0), 0);
+        const expenseSum = monthEntries.filter(e => e.entry_type === "expense").reduce((acc, e) => acc + (Number(e.expense_amount) || 0), 0);
+        return <section className="month-entry-list bg-card border border-champagne/20 p-4 space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div><h2 className="eyebrow">Meine Einträge im Monat</h2><p className="text-xs text-vanilla/55 mt-1">{monthEntries.length} {monthEntries.length === 1 ? "Eintrag" : "Einträge"} · Einnahmen {eur(incomeSum)} · Ausgaben {eur(expenseSum)}</p></div>
+            <label className="block w-full sm:w-48"><span className="block text-[10px] uppercase tracking-[.2em] text-vanilla/55 mb-1">Monat</span><input type="month" value={month} onChange={e => setMonth(e.target.value)} className="luxe-input" /></label>
+          </div>
+          {isLoading ? <p className="text-sm text-vanilla/55">Lade…</p> : monthEntries.length === 0 ? <p className="text-sm text-vanilla/55">In diesem Monat noch nichts eingetragen.</p> : <div className="divide-y divide-champagne/10 border-t border-champagne/10">
+            {monthEntries.map(e => {
+              const isExpense = e.entry_type === "expense";
+              const kind = isExpense ? (e.expense_category === "advertising" ? "Werbung" : e.expense_category === "studio_rent" ? "Studiomiete" : e.art || "Ausgabe") : (paymentLabel(e) === "Manuelle Zahlung" ? (e.studio?.trim() || "Manuelle Zahlung") : paymentLabel(e));
+              const who = isExpense ? e.studio : e.kunde;
+              const method = isExpense ? e.payment_method : paymentMethodText(e);
+              return <div key={e.id} className="py-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm"><span className={isExpense ? "text-bordeaux" : "text-champagne"}>{isExpense ? "Ausgabe" : "Einnahme"}</span> · {kind}</div>
+                  <div className="font-medium break-words">{who || "—"}</div>
+                  <div className="text-xs text-vanilla/55">{dateLabel(e.termin_datum)}{method ? ` · ${method}` : ""}{e.dauer?.trim() ? ` · ${e.dauer.trim()}` : ""}</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`whitespace-nowrap ${isExpense ? "text-bordeaux" : "text-champagne"}`}>{isExpense ? `− ${eur(e.expense_amount)}` : eur(e.gesamt)}</span>
+                  {isExpense ? <button onClick={() => confirm("Ausgabe löschen?") && deleteMut.mutate(e.id)} aria-label="Ausgabe löschen"><Trash2 size={15} /></button> : incomeActions(e)}
+                </div>
+              </div>;
+            })}
+          </div>}
+        </section>;
+      })()}
       {cashbookView === "offen" && (() => {
         const todayKey = today();
         const openEntries = data

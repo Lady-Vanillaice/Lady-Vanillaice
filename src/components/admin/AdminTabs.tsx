@@ -43,7 +43,7 @@ export function AdminTabBar({
 }) {
   return (
     <div className={sticky ? "sticky top-[72px] z-30 -mx-4 mb-6 border-b border-champagne/20 bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0" : "mb-2 border-b border-champagne/15 pb-2"}>
-      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
+      <div className="flex flex-wrap gap-1.5 sm:flex-nowrap sm:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
         {tabs.map((t) => {
           const isActive = t.id === active;
           return (
@@ -56,7 +56,7 @@ export function AdminTabBar({
                 onChange(t.id);
                 if (sticky) window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              className={`shrink-0 whitespace-nowrap border px-3.5 py-2 text-[0.65rem] uppercase tracking-[0.18em] transition ${
+              className={`shrink-0 whitespace-nowrap border px-2.5 py-1.5 text-[0.6rem] tracking-[0.12em] sm:px-3.5 sm:py-2 sm:text-[0.65rem] uppercase sm:tracking-[0.18em] transition ${
                 isActive
                   ? "border-champagne bg-champagne text-background"
                   : "border-champagne/30 text-vanilla/70 hover:border-champagne/60 hover:text-champagne"

@@ -152,40 +152,6 @@ export function CashbookEntryOrganizer() {
     </div>
     <style>{`
       @media (max-width: 639px) {
-        .container-luxe > div:has(input[type="month"]) {
-          display: grid !important;
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          gap: .55rem !important;
-          padding: .75rem !important;
-        }
-        .container-luxe > div:has(input[type="month"]) > label { min-width: 0; }
-        .container-luxe > div:has(input[type="month"]) > label:last-of-type { grid-column: 1 / -1; }
-        .container-luxe > div:has(input[type="month"]) > div:last-child {
-          grid-column: 1 / -1;
-          display: grid !important;
-          grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-          gap: .4rem !important;
-        }
-        .container-luxe > div:has(input[type="month"]) > div:last-child > button:nth-child(1),
-        .container-luxe > div:has(input[type="month"]) > div:last-child > button:nth-child(2) { grid-column: span 6; }
-        .container-luxe > div:has(input[type="month"]) > div:last-child > button:nth-child(n+3) { grid-column: span 3; }
-        .container-luxe > div:has(input[type="month"]) .export-btn {
-          justify-content: center;
-          padding: .5rem .3rem !important;
-          font-size: .55rem !important;
-          line-height: 1.1;
-          white-space: nowrap;
-        }
-        .container-luxe > div:has(input[type="month"]) .export-btn svg { width: 13px; height: 13px; }
-        .container-luxe > div:has(input[type="month"]) .luxe-input {
-          min-height: 42px;
-          padding: .48rem .55rem !important;
-          font-size: .95rem;
-        }
-        .container-luxe > div:has(input[type="month"]) label > span {
-          font-size: 8px !important;
-          letter-spacing: .15em !important;
-        }
         .cashbook-organizer input[type="date"] {
           display: block;
           width: 100%;
