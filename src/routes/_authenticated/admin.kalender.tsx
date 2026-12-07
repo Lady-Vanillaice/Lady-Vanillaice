@@ -1559,10 +1559,10 @@ function DayTypeEditor({
         />
       )}
       {mode !== "single" && partner.trim() && (
-        <label className="inline-flex items-center gap-1.5 cursor-pointer" title="Name nur im Admin sehen. Im öffentlichen Kalender steht dann nur Duo/Flex. Beim Kalenderbild wirst du gefragt, ob der Name mit drauf soll.">
-          <input type="checkbox" checked={hidePartner} onChange={(e) => setHidePartner(e.target.checked)} />
+        <label className="inline-flex items-center gap-1.5 cursor-pointer" title="Haken an: Name steht im öffentlichen Kalender. Haken aus: Name nur im Admin, öffentlich steht nur Duo/Flex. Beim Kalenderbild wirst du dann gefragt, ob der Name mit drauf soll.">
+          <input type="checkbox" checked={!hidePartner} onChange={(e) => setHidePartner(!e.target.checked)} />
           {hidePartner ? <EyeOff size={12} /> : <Eye size={12} />}
-          Name im Kalender verstecken
+          Name im Kalender anzeigen
         </label>
       )}
       {dirty && (
