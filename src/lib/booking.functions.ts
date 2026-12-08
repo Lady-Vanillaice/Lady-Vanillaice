@@ -182,6 +182,8 @@ export const updateSlotTimes = createServerFn({ method: "POST" })
       id: z.string().uuid(),
       starts_at: z.string().datetime(),
       ends_at: z.string().datetime(),
+      // Optional: Standort nachträglich ändern (inkl. Markierung „öffentlich verborgen“).
+      location: z.string().trim().min(1).max(260).optional(),
     }).superRefine((value, ctx) => {
       if (new Date(value.ends_at).getTime() <= new Date(value.starts_at).getTime()) {
         ctx.addIssue({ code: "custom", message: "Das Ende muss nach dem Beginn liegen." });
@@ -226,7 +228,11 @@ export const updateSlotTimes = createServerFn({ method: "POST" })
 
     const { error } = await context.supabase
       .from("availability_slots")
-      .update({ starts_at: data.starts_at, ends_at: data.ends_at })
+      .update({
+        starts_at: data.starts_at,
+        ends_at: data.ends_at,
+        ...(data.location ? { location: data.location } : {}),
+      })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };

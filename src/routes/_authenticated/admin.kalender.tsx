@@ -5,7 +5,7 @@ import { listHiddenDuoNames } from "@/lib/hidden-duo-names.functions";
 import { formatMinHours, listSlotMinDurations, minMinutesForDay, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { listCalendarSpecials } from "@/lib/calendar-special.functions";
 import { listManualBookedSlotIds, setSlotManualBooked } from "@/lib/slot-manual-booked.functions";
-import { isPrivateLocation, realLocation } from "@/lib/slot-location";
+import { isPrivateLocation, markPrivateLocation, PRIVATE_LOCATION_PUBLIC_TEXT, realLocation } from "@/lib/slot-location";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,7 +51,7 @@ import { exportCalendarImage, saveCanvasAsPng, setImageDuoNames } from "@/lib/do
 import { listUpcomingSlots } from "@/lib/public-booking.functions";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { listStudios } from "@/lib/studio.functions";
+import { DEFAULT_STUDIOS, listStudios, type StudioOption } from "@/lib/studio.functions";
 import { CalendarSpecialsAdmin } from "@/components/admin/calendar-specials-admin";
 import { CalendarCamAdmin } from "@/components/admin/calendar-cam-admin";
 import { CalendarWaitlistAdmin } from "@/components/admin/calendar-waitlist-admin";
@@ -159,7 +159,7 @@ function AdminKalenderPage() {
   });
 
   const updateTimesMut = useMutation({
-    mutationFn: (v: { id: string; starts_at: string; ends_at: string }) =>
+    mutationFn: (v: { id: string; starts_at: string; ends_at: string; location?: string }) =>
       updateSlotTimesFn({ data: v }),
     onSuccess: () => {
       setEditingSlotId(null);
@@ -528,6 +528,7 @@ function AdminKalenderPage() {
                           {editingSlotId === s.id && (
                             <SlotTimeEditor
                               slot={s}
+                              studios={studiosQ.data}
                               pending={updateTimesMut.isPending}
                               onCancel={() => setEditingSlotId(null)}
                               onSave={(value) =>
@@ -1297,15 +1298,21 @@ function VacationForm({
 
 function SlotTimeEditor({
   slot,
+  studios = DEFAULT_STUDIOS,
   pending,
   onSave,
   onCancel,
 }: {
   slot: Slot;
+  studios?: StudioOption[];
   pending: boolean;
-  onSave: (value: { starts_at: string; ends_at: string }) => Promise<unknown>;
+  onSave: (value: { starts_at: string; ends_at: string; location?: string }) => Promise<unknown>;
   onCancel: () => void;
 }) {
+  const currentLocation = realLocation(slot.location) ?? "";
+  const studioValues = studios.map((studio) => `${studio.name}, ${studio.address}`);
+  const [location, setLocation] = useState(currentLocation);
+  const [hideLocation, setHideLocation] = useState(isPrivateLocation(slot.location));
   const startDate = new Date(slot.starts_at);
   const endDate = new Date(slot.ends_at);
   const [date, setDate] = useState(format(startDate, "yyyy-MM-dd"));
@@ -1322,6 +1329,7 @@ function SlotTimeEditor({
       await onSave({
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
+        location: location.trim() ? markPrivateLocation(location.trim(), hideLocation) : undefined,
       });
     } catch (err) {
       setError(
@@ -1374,6 +1382,38 @@ function SlotTimeEditor({
         Liegt „Bis“ vor „Von“, endet das Zeitfenster automatisch am folgenden
         Tag.
       </p>
+      <div className="mt-4">
+        <label className="block text-[0.6rem] uppercase tracking-[0.16em] text-vanilla/45 mb-1">
+          Ort / Studio
+        </label>
+        <select
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          className="input-luxe !py-2"
+        >
+          {currentLocation && !studioValues.includes(currentLocation) && (
+            <option value={currentLocation}>{currentLocation}</option>
+          )}
+          {studios.map((studio) => (
+            <option key={studio.id} value={`${studio.name}, ${studio.address}`}>
+              {studio.name} · {studio.address}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="mt-3">
+        <label className="flex items-start gap-3 text-xs text-vanilla/70 cursor-pointer border border-champagne/15 bg-anthracite/30 p-3">
+          <input
+            type="checkbox"
+            checked={hideLocation}
+            onChange={(e) => setHideLocation(e.target.checked)}
+            className="mt-0.5 accent-[var(--color-champagne)]"
+          />
+          <span>
+            Ort <span className="text-champagne">öffentlich verstecken</span> — auf der Homepage steht dann „{PRIVATE_LOCATION_PUBLIC_TEXT.de}“. Du siehst den Ort weiterhin hier im Admin.
+          </span>
+        </label>
+      </div>
       {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
       <div className="mt-3 flex gap-2">
         <button
