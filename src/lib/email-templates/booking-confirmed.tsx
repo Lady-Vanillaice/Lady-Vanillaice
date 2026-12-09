@@ -21,6 +21,7 @@ interface Props {
   totalAmount?: string
   depositAmount?: string
   restAmount?: string
+  priceItems?: Array<{ label: string; amount: string }>
   confirmationNote?: string
   depositPending?: boolean
   depositPaid?: boolean
@@ -30,7 +31,7 @@ interface Props {
   depositPartnerPayment?: string
 }
 
-const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment }: Props) => (
+const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems }: Props) => (
   <Html lang="de" dir="ltr">
     <Head />
     <Preview>
@@ -96,7 +97,16 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
             <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>
           ) : null}
           {totalAmount ? (
-            <Text style={row}><strong style={label}>Gesamtpreis:</strong> {totalAmount}</Text>
+            priceItems && priceItems.length > 0 ? (
+              <>
+                {priceItems.map((item, i) => (
+                  <Text key={i} style={row}><strong style={label}>{item.label}:</strong> {item.amount}</Text>
+                ))}
+                <Text style={{ ...row, borderTop: '1px solid #ead9bf', paddingTop: 8, marginTop: 8 }}><strong style={label}>Gesamtbetrag:</strong> <strong>{totalAmount}</strong></Text>
+              </>
+            ) : (
+              <Text style={row}><strong style={label}>Gesamtpreis:</strong> {totalAmount}</Text>
+            )
           ) : null}
           {depositAmount ? (
             <Text style={row}><strong style={label}>Anzahlung:</strong> {depositAmount}</Text>

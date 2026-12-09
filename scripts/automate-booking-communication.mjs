@@ -115,8 +115,8 @@ let personal = fs.readFileSync(personalPath, "utf8");
 personal = replaceOnce(personal, `  duration?: string\n`, `  duration?: string\n  studio?: string\n  studioAddress?: string\n`, "personal props");
 personal = replaceOnce(
   personal,
-  `const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false }: Props) => (`,
-  `const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, studio, studioAddress, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false }: Props) => (`,
+  `const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems }: Props) => (`,
+  `const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, studio, studioAddress, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems }: Props) => (`,
   "personal component props",
 );
 personal = replaceOnce(
@@ -133,8 +133,8 @@ let confirmed = fs.readFileSync(confirmedPath, "utf8");
 confirmed = replaceOnce(confirmed, `  duration?: string\n`, `  duration?: string\n  studio?: string\n  studioAddress?: string\n`, "confirmed props");
 confirmed = replaceOnce(
   confirmed,
-  `const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment }: Props) => (`,
-  `const Email = ({ guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment }: Props) => (`,
+  `const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems }: Props) => (`,
+  `const Email = ({ guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems }: Props) => (`,
   "confirmed component props",
 );
 confirmed = replaceOnce(

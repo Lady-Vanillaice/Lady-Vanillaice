@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { splitCustomerAdminNote } from "@/lib/customer-special-rules";
 import { z } from "zod";
 import { sessionPriceForMinutes } from "@/lib/session-pricing";
+import { loadPriceItems } from "@/lib/email-price-items";
 
 // Admin bootstrap via a client-callable endpoint has been removed to prevent
 // privilege-escalation races. Admin roles must be granted via a migration
@@ -432,6 +433,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
             totalAmount,
             depositAmount,
             restAmount,
+            priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
             confirmationNote: data.confirmation_note?.trim() ? data.confirmation_note.trim() : undefined,
             depositPending,
             depositPaid: !isReservation && depositPaid,
@@ -736,6 +738,7 @@ export const sendPersonalMessage = createServerFn({ method: "POST" })
         duration: booking.duration ?? undefined,
         includeDepositInfo: data.includeDepositInfo,
         ...amounts,
+        priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
         depositPartnerName: data.depositPartnerName ?? undefined,
         depositPartnerEmail: data.depositPartnerEmail ?? undefined,
         depositPartnerAmount: typeof data.depositPartnerAmount === "number"
@@ -782,6 +785,7 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
         duration: booking.duration ?? undefined,
         includeDepositInfo: data.includeDepositInfo,
         ...amounts,
+        priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
         depositPartnerName: data.depositPartnerName ?? undefined,
         depositPartnerEmail: data.depositPartnerEmail ?? undefined,
         depositPartnerAmount: typeof data.depositPartnerAmount === "number"
@@ -1225,6 +1229,7 @@ export const markDepositPaid = createServerFn({ method: "POST" })
           totalAmount,
           depositAmount,
           restAmount,
+          priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
           confirmationNote: booking.confirmation_note?.trim() ? booking.confirmation_note.trim() : undefined,
           depositPending: false,
           depositPaid: true,

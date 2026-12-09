@@ -19,6 +19,7 @@ interface Props {
   depositAmount?: string
   totalAmount?: string
   restAmount?: string
+  priceItems?: Array<{ label: string; amount: string }>
   duration?: string
   depositPartnerName?: string
   depositPartnerEmail?: string
@@ -32,7 +33,7 @@ const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 const WHATSAPP_NUMBER = '+4915170568230'
 const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 
-const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false }: Props) => (
+const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems }: Props) => (
   <Html lang="de" dir="ltr">
     <Head />
     <Preview>Eine persönliche Nachricht von Lady Vanilla Ice.</Preview>
@@ -72,7 +73,16 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
               <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>
             ) : null}
             {totalAmount ? (
-              <Text style={row}><strong style={label}>Gesamtpreis:</strong> {totalAmount}</Text>
+              priceItems && priceItems.length > 0 ? (
+                <>
+                  {priceItems.map((item, i) => (
+                    <Text key={i} style={row}><strong style={label}>{item.label}:</strong> {item.amount}</Text>
+                  ))}
+                  <Text style={{ ...row, borderTop: '1px solid #ead9bf', paddingTop: 8, marginTop: 8 }}><strong style={label}>Gesamtbetrag:</strong> <strong>{totalAmount}</strong></Text>
+                </>
+              ) : (
+                <Text style={row}><strong style={label}>Gesamtpreis:</strong> {totalAmount}</Text>
+              )
             ) : null}
             {depositAmount ? (
               <Text style={row}><strong style={label}>Anzahlung:</strong> {depositAmount}</Text>
