@@ -6,6 +6,42 @@ export function PwaRegistration() {
 
     let disposed = false;
     let checkingVersion = false;
+    let reloadPending = false;
+
+    // Laufende Anfragen zählen (z. B. „Nachricht senden“). Ein Neuladen mitten
+    // in einer Anfrage bricht sie ab („Load failed“) – deshalb wartet das
+    // Neuladen, bis alles fertig ist.
+    const w = window as Window & { __lviFetchCount?: number; __lviFetchPatched?: boolean };
+    if (!w.__lviFetchPatched) {
+      w.__lviFetchPatched = true;
+      w.__lviFetchCount = 0;
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = (async (...args: Parameters<typeof fetch>) => {
+        w.__lviFetchCount = (w.__lviFetchCount ?? 0) + 1;
+        try {
+          return await originalFetch(...args);
+        } finally {
+          w.__lviFetchCount = Math.max(0, (w.__lviFetchCount ?? 1) - 1);
+        }
+      }) as typeof fetch;
+    }
+
+    const safeReload = () => {
+      if (reloadPending) return;
+      reloadPending = true;
+      const tryReload = () => {
+        if (disposed) return;
+        // Nur neu laden, wenn keine Anfrage mehr läuft und gerade nicht getippt wird.
+        const active = document.activeElement;
+        const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
+        if ((w.__lviFetchCount ?? 0) > 0 || typing) {
+          window.setTimeout(tryReload, 1500);
+          return;
+        }
+        window.location.reload();
+      };
+      window.setTimeout(tryReload, 1500);
+    };
 
     const normalizedModuleScripts = (root: Document) =>
       Array.from(root.querySelectorAll<HTMLScriptElement>('script[type="module"][src]'))
@@ -33,7 +69,7 @@ export function PwaRegistration() {
         const currentScripts = normalizedModuleScripts(document);
         const nextScripts = normalizedModuleScripts(nextDocument);
         if (currentScripts && nextScripts && currentScripts !== nextScripts) {
-          window.location.reload();
+          safeReload();
         }
       } catch (error) {
         console.warn("LVI Admin build check failed", error);
@@ -80,9 +116,10 @@ export function PwaRegistration() {
         void reloadIfNewBuild();
       }
     };
+    // Kein Build-Check bei „focus“: das feuert auch nach jedem Bestätigungs-Dialog
+    // (z. B. vor dem Senden einer Nachricht) und hat das Senden abgebrochen.
     const onFocus = () => {
       void clearBadge();
-      void reloadIfNewBuild();
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
