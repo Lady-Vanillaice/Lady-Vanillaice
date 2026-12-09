@@ -104,21 +104,10 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
           {restAmount ? (
             <Text style={row}><strong style={label}>Restbetrag (bar vor Ort):</strong> {restAmount}</Text>
           ) : null}
+          {restAmount || depositPaid ? (
+            <Text style={cashNote}>💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.</Text>
+          ) : null}
         </Section>
-
-        {depositPaid ? (
-          <Section style={barCard}>
-            <Text style={barTitle}>💶 Restbetrag bar vor Ort</Text>
-            <Text style={barText}>
-              {restAmount
-                ? `Bitte bringe zu unserem Termin ${restAmount} in bar mit.`
-                : 'Bitte bringe den vereinbarten Restbetrag zu unserem Termin in bar mit.'}
-            </Text>
-            <Text style={barTextSmall}>
-              (Kartenzahlung ist vor Ort nicht möglich.)
-            </Text>
-          </Section>
-        ) : null}
 
         <Hr style={hr} />
 
@@ -188,6 +177,7 @@ const row = { fontSize: 14, lineHeight: '22px', margin: '4px 0', color: '#2a2018
 const label = { color: '#7a5c33', fontWeight: 600 as const }
 const hr = { borderColor: '#ead9bf', margin: '28px 0' }
 const signature = { fontSize: 14, fontStyle: 'italic' as const, marginTop: 24, color: '#7a5c33' }
+const cashNote = { fontSize: 13, lineHeight: '20px', margin: '12px 0 0', paddingTop: 10, borderTop: '1px solid #ead9bf', color: '#7a5c33', fontStyle: 'italic' as const }
 const barCard = { backgroundColor: '#fff6e0', border: '2px solid #b8945f', padding: '18px 20px', borderRadius: 2, margin: '16px 0' }
 const barTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', margin: '0 0 8px' }
 const barText = { fontSize: 15, lineHeight: '24px', margin: '0 0 6px', color: '#2a2018' }
