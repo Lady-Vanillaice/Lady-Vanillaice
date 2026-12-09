@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 type HubCard = {
-  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder";
+  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder" | "/admin/waesche";
   title: string;
   description: string;
   Icon: typeof Calendar;
@@ -70,6 +70,7 @@ const HUB_GROUPS: HubGroup[] = [
     { to: "/admin/contentdreh", title: "Content-Dreh", description: "Anfragen für Content-Dreh-Termine.", Icon: Mail },
     { to: "/admin/custom", title: "Custom", description: "Anfragen für Custom Content (Bilder, Videos).", Icon: Sparkles },
     { to: "/admin/fotoshooting", title: "Fotoshooting", description: "Anfragen von Fotografen (TFP / Pay).", Icon: Camera },
+    { to: "/admin/waesche", title: "Getragene Wäsche", description: "Anfragen beantworten, Preisvorschlag schicken, Zahlung ins Kassenbuch.", Icon: Sparkles },
   ]},
   { label: "Kunden & Finanzen", hint: "Gästedaten und Buchhaltung", cards: [
     { to: "/admin/kunden", title: "Kunden / CRM", description: "Session-Historie, persönliche Notizen, Vorlieben & Tabus.", Icon: Users },

@@ -172,6 +172,7 @@ export function BusinessStatisticsDashboard() {
     if (entry.source === "booking") return "Sessions";
     if (entry.studio === "Langzeiterziehung") return "Langzeiterziehung";
     if (entry.studio === "Vorbereitung") return "Vorbereitung";
+    if (entry.studio === "Getragene Wäsche") return "Getragene Wäsche";
     if (entry.studio === "Camsession") return "Cam";
     if (entry.studio === "Zahlsklave" || entry.notiz === "Zahlsklave") return "Zahlsklave";
     if (entry.studio === "Custom Content" || entry.art === "Custom Content") return "Custom";

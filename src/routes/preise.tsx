@@ -154,6 +154,22 @@ function Preise() {
       linkLabel: tr("Custom Content anfragen", "Request custom content"),
       compactPrice: true,
     },
+    {
+      duration: tr("Getragene Wäsche", "Worn lingerie"),
+      price: tr("Auf Anfrage", "On request"),
+      desc: tr(
+        "Schreib mir deine Wünsche – ich schicke dir einen persönlichen Preisvorschlag und sage dir, was machbar ist.",
+        "Tell me your wishes – I'll send you a personal price proposal and tell you what is possible.",
+      ),
+      perks: [
+        tr("Individueller Preisvorschlag", "Individual price proposal"),
+        tr("Nur ab 18", "18+ only"),
+        tr("Diskreter Versand", "Discreet shipping"),
+      ],
+      linkTo: "/getragene-waesche" as const,
+      linkLabel: tr("Wäsche anfragen", "Request lingerie"),
+      compactPrice: true,
+    },
   ];
 
   return (

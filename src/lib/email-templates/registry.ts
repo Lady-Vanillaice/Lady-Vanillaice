@@ -12,6 +12,8 @@ import { template as contentdrehReplyTemplate } from './contentdreh-reply'
 import { template as preparationRequestTemplate } from './preparation-request'
 import { template as longtermTaskReminderTemplate } from './longterm-task-reminder'
 import { template as duoPriceConfirmationTemplate } from './duo-price-confirmation'
+import { template as wornItemsRequestTemplate } from './worn-items-request'
+import { template as wornItemsOfferTemplate } from './worn-items-offer'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -35,6 +37,8 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'contentdreh-reply': contentdrehReplyTemplate,
   'preparation-request': preparationRequestTemplate,
   'longterm-task-reminder': longtermTaskReminderTemplate,
+  'worn-items-request': wornItemsRequestTemplate,
+  'worn-items-offer': wornItemsOfferTemplate,
   'duo-price-confirmation': duoPriceConfirmationTemplate,
 }
 

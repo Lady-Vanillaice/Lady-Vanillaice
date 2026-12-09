@@ -26,6 +26,7 @@ const groups = `const HUB_GROUPS: HubGroup[] = [
     { to: "/admin/contentdreh", title: "Content-Dreh-Anfragen", description: "Anfragen für Content-Dreh-Termine.", Icon: Camera },
     { to: "/admin/custom", title: "Custom-Content-Anfragen", description: "Individuelle Custom-Anfragen für Bilder und Videos.", Icon: Sparkles },
     { to: "/admin/fotoshooting", title: "Fotoshooting-Anfragen", description: "TFP- und Pay-Fotoshooting-Anfragen.", Icon: Camera },
+    { to: "/admin/waesche", title: "Getragene Wäsche", description: "Anfragen beantworten, Preisvorschlag schicken, Zahlung ins Kassenbuch.", Icon: Sparkles },
   ]},
   { label: "3 · Kunden", hint: "Person finden, Verlauf öffnen, Daten pflegen", cards: [
     { to: "/admin/kunden", title: "Kunden / CRM", description: "Session-Historie, persönliche Notizen, Vorlieben und Tabus.", Icon: Users },

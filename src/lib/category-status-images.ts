@@ -192,6 +192,19 @@ export const STATUS_CARDS: StatusCard[] = [
     path: "fotoshooting",
   },
   {
+    key: "getragene-waesche",
+    eyebrow: "Ein Stück von mir",
+    title: "Getragene Wäsche",
+    intro: "Du willst etwas, das ich getragen habe? Schreib mir deine Wünsche – ich schicke dir einen persönlichen Preisvorschlag.",
+    bullets: [
+      "Deine Wünsche|Stück, Farbe, Material und Tragedauer.",
+      "Mein Preisvorschlag|Ehrlich – was machbar ist und was nicht.",
+      "Diskreter Versand|Neutral verpackt, bezahlt wird im Voraus.",
+    ],
+    note: "Nur ab 18 · Anfrage auf meiner Homepage",
+    path: "getragene-waesche",
+  },
+  {
     key: "geschenke",
     eyebrow: "Eine kleine Wunschliste",
     title: "Geschenke & Wünsche",

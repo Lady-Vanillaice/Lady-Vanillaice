@@ -23,6 +23,7 @@ import { Route as ErfahrungsberichteRouteImport } from './routes/erfahrungsberic
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FotoshootingRouteImport } from './routes/fotoshooting'
 import { Route as GeschenkeWuenscheRouteImport } from './routes/geschenke-wuensche'
+import { Route as GetrageneWaescheRouteImport } from './routes/getragene-waesche'
 import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as KalenderRouteImport } from './routes/kalender'
 import { Route as KontaktRouteImport } from './routes/kontakt'
@@ -61,6 +62,7 @@ import { Route as AuthenticatedAdminStatusbilderRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminTermineRouteImport } from './routes/_authenticated/admin.termine'
 import { Route as AuthenticatedAdminTerminplanRouteImport } from './routes/_authenticated/admin.terminplan'
 import { Route as AuthenticatedAdminUmplanenRouteImport } from './routes/_authenticated/admin.umplanen'
+import { Route as AuthenticatedAdminWaescheRouteImport } from './routes/_authenticated/admin.waesche'
 import { Route as AuthenticatedAdminWartelisteRouteImport } from './routes/_authenticated/admin.warteliste'
 import { Route as ApiCronBookingEmailsRouteImport } from './routes/api/cron/booking-emails'
 import { Route as ApiPublicDuoResponseRouteImport } from './routes/api/public/duo-response'
@@ -140,6 +142,11 @@ const FotoshootingRoute = FotoshootingRouteImport.update({
 const GeschenkeWuenscheRoute = GeschenkeWuenscheRouteImport.update({
   id: '/geschenke-wuensche',
   path: '/geschenke-wuensche',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GetrageneWaescheRoute = GetrageneWaescheRouteImport.update({
+  id: '/getragene-waesche',
+  path: '/getragene-waesche',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImpressumRoute = ImpressumRouteImport.update({
@@ -348,6 +355,12 @@ const AuthenticatedAdminUmplanenRoute =
     path: '/umplanen',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminWaescheRoute =
+  AuthenticatedAdminWaescheRouteImport.update({
+    id: '/waesche',
+    path: '/waesche',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminWartelisteRoute =
   AuthenticatedAdminWartelisteRouteImport.update({
     id: '/warteliste',
@@ -425,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/fotoshooting': typeof FotoshootingRoute
   '/geschenke-wuensche': typeof GeschenkeWuenscheRoute
+  '/getragene-waesche': typeof GetrageneWaescheRoute
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
   '/kontakt': typeof KontaktRoute
@@ -462,6 +476,7 @@ export interface FileRoutesByFullPath {
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
   '/admin/umplanen': typeof AuthenticatedAdminUmplanenRoute
+  '/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
@@ -489,6 +504,7 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/fotoshooting': typeof FotoshootingRoute
   '/geschenke-wuensche': typeof GeschenkeWuenscheRoute
+  '/getragene-waesche': typeof GetrageneWaescheRoute
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
   '/kontakt': typeof KontaktRoute
@@ -525,6 +541,7 @@ export interface FileRoutesByTo {
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
   '/admin/umplanen': typeof AuthenticatedAdminUmplanenRoute
+  '/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
@@ -554,6 +571,7 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/fotoshooting': typeof FotoshootingRoute
   '/geschenke-wuensche': typeof GeschenkeWuenscheRoute
+  '/getragene-waesche': typeof GetrageneWaescheRoute
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
   '/kontakt': typeof KontaktRoute
@@ -591,6 +609,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/_authenticated/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
   '/_authenticated/admin/umplanen': typeof AuthenticatedAdminUmplanenRoute
+  '/_authenticated/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/_authenticated/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
@@ -620,6 +639,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/fotoshooting'
     | '/geschenke-wuensche'
+    | '/getragene-waesche'
     | '/impressum'
     | '/kalender'
     | '/kontakt'
@@ -657,6 +677,7 @@ export interface FileRouteTypes {
     | '/admin/termine'
     | '/admin/terminplan'
     | '/admin/umplanen'
+    | '/admin/waesche'
     | '/admin/warteliste'
     | '/api/cron/booking-emails'
     | '/api/public/duo-response'
@@ -684,6 +705,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/fotoshooting'
     | '/geschenke-wuensche'
+    | '/getragene-waesche'
     | '/impressum'
     | '/kalender'
     | '/kontakt'
@@ -720,6 +742,7 @@ export interface FileRouteTypes {
     | '/admin/termine'
     | '/admin/terminplan'
     | '/admin/umplanen'
+    | '/admin/waesche'
     | '/admin/warteliste'
     | '/api/cron/booking-emails'
     | '/api/public/duo-response'
@@ -748,6 +771,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/fotoshooting'
     | '/geschenke-wuensche'
+    | '/getragene-waesche'
     | '/impressum'
     | '/kalender'
     | '/kontakt'
@@ -785,6 +809,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/termine'
     | '/_authenticated/admin/terminplan'
     | '/_authenticated/admin/umplanen'
+    | '/_authenticated/admin/waesche'
     | '/_authenticated/admin/warteliste'
     | '/api/cron/booking-emails'
     | '/api/public/duo-response'
@@ -814,6 +839,7 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   FotoshootingRoute: typeof FotoshootingRoute
   GeschenkeWuenscheRoute: typeof GeschenkeWuenscheRoute
+  GetrageneWaescheRoute: typeof GetrageneWaescheRoute
   ImpressumRoute: typeof ImpressumRoute
   KalenderRoute: typeof KalenderRoute
   KontaktRoute: typeof KontaktRoute
@@ -943,6 +969,13 @@ declare module '@tanstack/react-router' {
       path: '/geschenke-wuensche'
       fullPath: '/geschenke-wuensche'
       preLoaderRoute: typeof GeschenkeWuenscheRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/getragene-waesche': {
+      id: '/getragene-waesche'
+      path: '/getragene-waesche'
+      fullPath: '/getragene-waesche'
+      preLoaderRoute: typeof GetrageneWaescheRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/impressum': {
@@ -1211,6 +1244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUmplanenRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/waesche': {
+      id: '/_authenticated/admin/waesche'
+      path: '/waesche'
+      fullPath: '/admin/waesche'
+      preLoaderRoute: typeof AuthenticatedAdminWaescheRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/warteliste': {
       id: '/_authenticated/admin/warteliste'
       path: '/warteliste'
@@ -1307,6 +1347,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminTermineRoute: typeof AuthenticatedAdminTermineRoute
   AuthenticatedAdminTerminplanRoute: typeof AuthenticatedAdminTerminplanRoute
   AuthenticatedAdminUmplanenRoute: typeof AuthenticatedAdminUmplanenRoute
+  AuthenticatedAdminWaescheRoute: typeof AuthenticatedAdminWaescheRoute
   AuthenticatedAdminWartelisteRoute: typeof AuthenticatedAdminWartelisteRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminBuchungIdRoute: typeof AuthenticatedAdminBuchungIdRoute
@@ -1330,6 +1371,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminTermineRoute: AuthenticatedAdminTermineRoute,
   AuthenticatedAdminTerminplanRoute: AuthenticatedAdminTerminplanRoute,
   AuthenticatedAdminUmplanenRoute: AuthenticatedAdminUmplanenRoute,
+  AuthenticatedAdminWaescheRoute: AuthenticatedAdminWaescheRoute,
   AuthenticatedAdminWartelisteRoute: AuthenticatedAdminWartelisteRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminBuchungIdRoute: AuthenticatedAdminBuchungIdRoute,
@@ -1366,6 +1408,7 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   FotoshootingRoute: FotoshootingRoute,
   GeschenkeWuenscheRoute: GeschenkeWuenscheRoute,
+  GetrageneWaescheRoute: GetrageneWaescheRoute,
   ImpressumRoute: ImpressumRoute,
   KalenderRoute: KalenderRoute,
   KontaktRoute: KontaktRoute,

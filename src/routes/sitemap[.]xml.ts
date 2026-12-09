@@ -23,6 +23,7 @@ const entries: SitemapEntry[] = [
   { path: "/content-dreh", changefreq: "monthly", priority: "0.5" },
   { path: "/custom", changefreq: "monthly", priority: "0.6" },
   { path: "/fotoshooting", changefreq: "monthly", priority: "0.5" },
+  { path: "/getragene-waesche", changefreq: "monthly", priority: "0.5" },
   { path: "/erfahrungsberichte", changefreq: "weekly", priority: "0.7" },
   { path: "/journal", changefreq: "weekly", priority: "0.8" },
   { path: "/journal/erstes-mal-domina-ablauf", changefreq: "monthly", priority: "0.7" },

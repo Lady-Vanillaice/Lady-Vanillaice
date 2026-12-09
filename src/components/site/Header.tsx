@@ -44,6 +44,7 @@ export function Header() {
     { to: "/content-dreh", label: t<string>("nav.contentDreh") },
     { to: "/custom", label: t<string>("nav.custom") },
     { to: "/fotoshooting", label: t<string>("nav.photoshoot") },
+    { to: "/getragene-waesche", label: tr("Getragene Wäsche", "Worn lingerie") },
     { to: "/geschenke-wuensche", label: tr("Geschenke & Wünsche", "Gifts & Wishes") },
     { to: "/erfahrungsberichte", label: t<string>("nav.reviews") },
     { to: "/journal", label: t<string>("nav.journal") },

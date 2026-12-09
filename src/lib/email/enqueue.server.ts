@@ -56,7 +56,8 @@ export async function enqueueTransactionalEmail({
     (templateName === 'booking-notification' ||
       templateName === 'photoshooting-notification' ||
       templateName === 'longterm-task-reminder' ||
-      templateName === 'preparation-request')
+      templateName === 'preparation-request' ||
+      templateName === 'worn-items-request')
 
   // Merge template_data + subject into metadata so the admin UI can re-render
   // the exact preview later, plus any custom metadata (e.g. booking_id).
