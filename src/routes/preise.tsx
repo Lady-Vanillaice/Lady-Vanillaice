@@ -158,8 +158,8 @@ function Preise() {
       duration: tr("Getragene Wäsche", "Worn lingerie"),
       price: tr("Auf Anfrage", "On request"),
       desc: tr(
-        "Socken, Nylons, Höschen – Farbe und Material wählst du. Ich schicke dir einen persönlichen Preisvorschlag.",
-        "Socks, nylons, panties – you choose colour and material. I'll send you a personal price proposal.",
+        "Socken, Nylons, Höschen, Latex – Farbe und Material wählst du. Ich schicke dir einen persönlichen Preisvorschlag.",
+        "Socks, nylons, panties, latex – you choose colour and material. I'll send you a personal price proposal.",
       ),
       perks: [
         tr("Individueller Preisvorschlag", "Individual price proposal"),

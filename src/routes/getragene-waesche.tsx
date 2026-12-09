@@ -25,7 +25,7 @@ export const Route = createFileRoute("/getragene-waesche")({
 function WornItemsPage() {
   const tr = useTr();
   const steps = [
-    tr("Du schreibst mir unten, was du dir wünschst – Socken, Nylons, Höschen und mehr. Farbe und Material darfst du selbst wählen.", "Tell me below what you wish for – socks, nylons, panties and more. You choose the colour and material."),
+    tr("Du schreibst mir unten, was du dir wünschst – Socken, Nylons, Höschen, Latex und mehr. Farbe und Material darfst du selbst wählen.", "Tell me below what you wish for – socks, nylons, panties, latex and more. You choose the colour and material."),
     tr("Ich schaue mir deine Wünsche an und schicke dir einen Preisvorschlag – und sage dir ehrlich, was machbar ist und was nicht.", "I look at your wishes and send you a price proposal – and tell you honestly what is possible and what isn't."),
     tr("Bist du einverstanden, bekommst du die Zahlungsinfos.", "If you agree, you get the payment details."),
     tr("Nach der Zahlung trage ich dein Stück, schweiße es luftdicht ein – damit mein Duft nicht verloren geht – und schicke es dir diskret zu.", "After payment I wear your item, seal it airtight – so my scent is not lost – and send it to you discreetly."),
@@ -48,8 +48,8 @@ function WornItemsPage() {
           </>
         }
         intro={tr(
-          "Socken, Nylons, Höschen – getragen von mir, luftdicht eingeschweißt, damit mein Duft erhalten bleibt. Schreib mir deine Wünsche, ich schicke dir einen persönlichen Preisvorschlag.",
-          "Socks, nylons, panties – worn by me, sealed airtight so my scent is preserved. Tell me your wishes and I'll send you a personal price proposal.",
+          "Socken, Nylons, Höschen, Latex – getragen von mir, luftdicht eingeschweißt, damit mein Duft erhalten bleibt. Schreib mir deine Wünsche, ich schicke dir einen persönlichen Preisvorschlag.",
+          "Socks, nylons, panties, latex – worn by me, sealed airtight so my scent is preserved. Tell me your wishes and I'll send you a personal price proposal.",
         )}
       />
       <section className="py-16 pb-24">
@@ -169,7 +169,7 @@ function RequestForm() {
           <label className="eyebrow block mb-1.5">{tr("Material", "Material")}</label>
           <input name="material" maxLength={100} list="worn-materials" className="input-luxe" placeholder={tr("z. B. Spitze", "e.g. lace")} />
           <datalist id="worn-materials">
-            {["Baumwolle", "Spitze", "Satin", "Seide", "Nylon", "Mikrofaser"].map((m) => <option key={m} value={m} />)}
+            {["Baumwolle", "Spitze", "Satin", "Seide", "Nylon", "Latex", "Lack", "Leder", "Mikrofaser"].map((m) => <option key={m} value={m} />)}
           </datalist>
         </div>
       </div>

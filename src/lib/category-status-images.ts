@@ -195,7 +195,7 @@ export const STATUS_CARDS: StatusCard[] = [
     key: "getragene-waesche",
     eyebrow: "Ein Stück von mir",
     title: "Getragene Wäsche",
-    intro: "Socken, Nylons, Höschen – getragen von mir. Schreib mir deine Wünsche, ich schicke dir einen persönlichen Preisvorschlag.",
+    intro: "Socken, Nylons, Höschen, Latex – getragen von mir. Schreib mir deine Wünsche, ich schicke dir einen persönlichen Preisvorschlag.",
     bullets: [
       "Deine Wünsche|Farbe und Material wählst du selbst.",
       "Luftdicht eingeschweißt|Damit mein Duft erhalten bleibt.",

@@ -8,6 +8,7 @@ export const WORN_ITEM_OPTIONS = [
   { key: "Nylons / Strumpfhose", en: "Nylons / tights" },
   { key: "String", en: "Thong" },
   { key: "BH", en: "Bra" },
+  { key: "Latex", en: "Latex" },
   { key: "Etwas anderes", en: "Something else" },
 ] as const;
 
