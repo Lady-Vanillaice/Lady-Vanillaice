@@ -38,7 +38,7 @@ export function buildPriceItems(
   const items: PriceItem[] = [];
   const total = parseEuro(totalAmount);
   const extrasSum = extras.reduce((s, e) => s + e.value, 0);
-  const sessionLabel = booking.duration?.trim() ? `Session (${booking.duration.trim()})` : "Session";
+  const sessionLabel = "Session";
   if (total != null && total - extrasSum > 0) items.push({ label: sessionLabel, amount: fmt(Math.round((total - extrasSum) * 100) / 100) });
   for (const e of extras) items.push({ label: e.label, amount: fmt(e.value) });
   return items;

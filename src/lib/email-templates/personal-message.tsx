@@ -76,20 +76,20 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
               priceItems && priceItems.length > 0 ? (
                 <>
                   {priceItems.map((item, i) => (
-                    <Text key={i} style={row}><strong style={label}>{item.label}:</strong> {item.amount}</Text>
+                    <PriceRow key={i} name={item.label} amount={item.amount} />
                   ))}
-                  <Text style={{ ...row, borderTop: '1px solid #ead9bf', paddingTop: 8, marginTop: 8 }}><strong style={label}>Gesamtbetrag:</strong> <strong>{totalAmount}</strong></Text>
+                  <PriceRow name="Gesamtbetrag" amount={totalAmount} strong divider />
                 </>
               ) : (
-                <Text style={row}><strong style={label}>Gesamtpreis:</strong> {totalAmount}</Text>
+                <PriceRow name="Gesamtpreis" amount={totalAmount} strong />
               )
             ) : null}
             {depositAmount ? (
-              <Text style={row}><strong style={label}>Anzahlung:</strong> {depositAmount}</Text>
+              <PriceRow name="Anzahlung" amount={depositAmount} />
             ) : null}
             {restAmount ? (
               <>
-                <Text style={row}><strong style={label}>Restbetrag (bar vor Ort):</strong> {restAmount}</Text>
+                <PriceRow name="Restbetrag (bar vor Ort)" amount={restAmount} />
                 <Text style={cashNote}>💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.</Text>
               </>
             ) : null}
@@ -144,9 +144,25 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
         </Section>
 
         <Text style={signature}>— Lady Vanilla Ice</Text>
+        {includeDepositInfo ? (
+          <Text style={altPayNote}>
+            Falls PayPal bei dir nicht klappt, geht zur Not auch eine Sofortüberweisung – schreib mir dafür einfach kurz eine Mail oder WhatsApp.
+          </Text>
+        ) : null}
       </Container>
     </Body>
   </Html>
+)
+
+const PriceRow = ({ name, amount, strong = false, divider = false }: { name: string; amount?: string; strong?: boolean; divider?: boolean }) => (
+  <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse' as const, margin: divider ? '8px 0 4px' : '4px 0', borderTop: divider ? '1px solid #ead9bf' : undefined }}>
+    <tbody>
+      <tr>
+        <td style={{ ...row, margin: 0, padding: divider ? '8px 8px 0 0' : '0 8px 0 0', verticalAlign: 'top' as const }}><strong style={label}>{name}</strong></td>
+        <td style={{ ...row, margin: 0, padding: divider ? '8px 0 0' : 0, textAlign: 'right' as const, whiteSpace: 'nowrap' as const, verticalAlign: 'top' as const, fontWeight: strong ? 700 : 400 }}>{amount}</td>
+      </tr>
+    </tbody>
+  </table>
 )
 
 export const template = {
@@ -174,6 +190,7 @@ const row = { fontSize: 14, lineHeight: '22px', margin: '4px 0', color: '#2a2018
 const label = { color: '#7a5c33', fontWeight: 600 as const }
 const hr = { borderColor: '#ead9bf', margin: '28px 0' }
 const signature = { fontSize: 14, fontStyle: 'italic' as const, marginTop: 24, color: '#7a5c33' }
+const altPayNote = { fontSize: 11, lineHeight: '16px', margin: '28px 0 0', color: '#9a8a74', textAlign: 'center' as const }
 const cashNote = { fontSize: 13, lineHeight: '20px', margin: '12px 0 0', paddingTop: 10, borderTop: '1px solid #ead9bf', color: '#7a5c33', fontStyle: 'italic' as const }
 const barCard = { backgroundColor: '#fff6e0', border: '2px solid #b8945f', padding: '18px 20px', borderRadius: 2, margin: '16px 0' }
 const barTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', margin: '0 0 8px' }
