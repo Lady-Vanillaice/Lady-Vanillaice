@@ -25,14 +25,15 @@ export const Route = createFileRoute("/getragene-waesche")({
 function WornItemsPage() {
   const tr = useTr();
   const steps = [
-    tr("Du schreibst mir unten, was du dir wünschst – Stück, Farbe, Material, wie lange ich es tragen soll.", "Tell me below what you wish for – item, colour, material, how long I should wear it."),
+    tr("Du schreibst mir unten, was du dir wünschst – Socken, Nylons, Höschen und mehr. Farbe und Material darfst du selbst wählen.", "Tell me below what you wish for – socks, nylons, panties and more. You choose the colour and material."),
     tr("Ich schaue mir deine Wünsche an und schicke dir einen Preisvorschlag – und sage dir ehrlich, was machbar ist und was nicht.", "I look at your wishes and send you a price proposal – and tell you honestly what is possible and what isn't."),
     tr("Bist du einverstanden, bekommst du die Zahlungsinfos.", "If you agree, you get the payment details."),
-    tr("Nach der Zahlung trage ich dein Stück und schicke es dir diskret zu.", "After payment I wear your item and send it to you discreetly."),
+    tr("Nach der Zahlung trage ich dein Stück, schweiße es luftdicht ein – damit mein Duft nicht verloren geht – und schicke es dir diskret zu.", "After payment I wear your item, seal it airtight – so my scent is not lost – and send it to you discreetly."),
   ];
   const rules = [
     tr("Nur ab 18 Jahren.", "Only 18+."),
     tr("Bezahlt wird im Voraus.", "Payment in advance."),
+    tr("Luftdicht eingeschweißt, damit der Duft erhalten bleibt.", "Sealed airtight so the scent is preserved."),
     tr("Diskreter Versand in neutraler Verpackung.", "Discreet shipping in neutral packaging."),
     tr("Was ich trage und wie lange, entscheide am Ende ich.", "In the end, I decide what I wear and for how long."),
   ];
@@ -47,8 +48,8 @@ function WornItemsPage() {
           </>
         }
         intro={tr(
-          "Du willst etwas, das ich getragen habe? Schreib mir deine Wünsche – ich schicke dir einen persönlichen Preisvorschlag.",
-          "You want something I have worn? Tell me your wishes – I'll send you a personal price proposal.",
+          "Socken, Nylons, Höschen – getragen von mir, luftdicht eingeschweißt, damit mein Duft erhalten bleibt. Schreib mir deine Wünsche, ich schicke dir einen persönlichen Preisvorschlag.",
+          "Socks, nylons, panties – worn by me, sealed airtight so my scent is preserved. Tell me your wishes and I'll send you a personal price proposal.",
         )}
       />
       <section className="py-16 pb-24">
@@ -95,6 +96,8 @@ function RequestForm() {
           name: String(fd.get("name") ?? ""),
           email: String(fd.get("email") ?? ""),
           whatsapp: String(fd.get("whatsapp") ?? ""),
+          color: String(fd.get("color") ?? ""),
+          material: String(fd.get("material") ?? ""),
           wishes: String(fd.get("wishes") ?? ""),
           website: String(fd.get("website") ?? ""),
           items: items as any,
@@ -154,6 +157,22 @@ function RequestForm() {
           })}
         </div>
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="eyebrow block mb-1.5">{tr("Farbe", "Colour")}</label>
+          <input name="color" maxLength={100} list="worn-colors" className="input-luxe" placeholder={tr("z. B. Schwarz", "e.g. black")} />
+          <datalist id="worn-colors">
+            {["Schwarz", "Weiß", "Rot", "Hautfarben", "Rosa", "Bunt"].map((c) => <option key={c} value={c} />)}
+          </datalist>
+        </div>
+        <div>
+          <label className="eyebrow block mb-1.5">{tr("Material", "Material")}</label>
+          <input name="material" maxLength={100} list="worn-materials" className="input-luxe" placeholder={tr("z. B. Spitze", "e.g. lace")} />
+          <datalist id="worn-materials">
+            {["Baumwolle", "Spitze", "Satin", "Seide", "Nylon", "Mikrofaser"].map((m) => <option key={m} value={m} />)}
+          </datalist>
+        </div>
+      </div>
       <div>
         <label className="eyebrow block mb-1.5">{tr("Deine Wünsche", "Your wishes")}</label>
         <textarea
@@ -163,7 +182,7 @@ function RequestForm() {
           maxLength={2000}
           rows={5}
           className="input-luxe resize-y"
-          placeholder={tr("z. B. schwarzer Spitzen-String, 2 Tage getragen, nach dem Training …", "e.g. black lace thong, worn for 2 days, after a workout …")}
+          placeholder={tr("z. B. Nylons, 2 Tage getragen, nach dem Training …", "e.g. nylons, worn for 2 days, after a workout …")}
         />
       </div>
       <p className="text-xs leading-relaxed text-vanilla/60">

@@ -84,6 +84,7 @@ function RequestCard({ request: r }: { request: Req }) {
         {r.email && <a href={`mailto:${r.email}`} className="text-vanilla/70 hover:text-champagne">{r.email}</a>}
       </div>
       {r.items.length > 0 && <div className="mt-2 text-xs text-vanilla/70">Interesse: {r.items.join(", ")}</div>}
+      {(r.color || r.material) && <div className="mt-1 text-xs text-vanilla/70">{[r.color && `Farbe: ${r.color}`, r.material && `Material: ${r.material}`].filter(Boolean).join(" · ")}</div>}
       <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-vanilla/80">„{r.wishes}“</p>
 
       {r.offerPrice != null && (
@@ -201,7 +202,7 @@ function PaidForm({ request: r, onDone }: { request: Req; onDone: () => void }) 
       const raw = parseEuro(betrag);
       if (!Number.isFinite(raw) || raw <= 0) throw new Error("Bitte einen gültigen Betrag eingeben.");
       const amount = roundTo5(raw);
-      const notiz = ["Getragene Wäsche", r.items.join(", ")].filter(Boolean).join(" · ");
+      const notiz = ["Getragene Wäsche", r.items.join(", "), r.color, r.material].filter(Boolean).join(" · ");
       await createFn({ data: { studio: WORN_ITEMS_STUDIO, datum, kunde: r.name, anzahlung: amount, anzahlung_method: zahlungsart, anzahlung_datum: datum, bar: 0, restzahlung_method: null, restzahlung_datum: null, notiz } });
       await setFn({ data: { id: r.id, status: "paid", paidAt: datum, paidAmount: amount } });
     },

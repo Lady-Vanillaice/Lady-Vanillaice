@@ -12,6 +12,8 @@ export type WornItemsRequest = {
   email: string | null;
   whatsapp: string | null;
   items: string[];
+  color?: string | null;
+  material?: string | null;
   wishes: string;
   status: WornItemsStatus;
   created_at: string;

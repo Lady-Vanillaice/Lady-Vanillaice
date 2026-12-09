@@ -3,11 +3,11 @@
 export const WORN_ITEMS_STUDIO = "Getragene Wäsche";
 
 export const WORN_ITEM_OPTIONS = [
-  { key: "Slip / String", en: "Panties / thong" },
-  { key: "BH", en: "Bra" },
-  { key: "Strümpfe / Strumpfhose", en: "Stockings / tights" },
+  { key: "Höschen", en: "Panties" },
   { key: "Socken", en: "Socks" },
-  { key: "Schuhe", en: "Shoes" },
+  { key: "Nylons / Strumpfhose", en: "Nylons / tights" },
+  { key: "String", en: "Thong" },
+  { key: "BH", en: "Bra" },
   { key: "Etwas anderes", en: "Something else" },
 ] as const;
 

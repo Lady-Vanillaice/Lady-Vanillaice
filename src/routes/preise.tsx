@@ -158,12 +158,12 @@ function Preise() {
       duration: tr("Getragene Wäsche", "Worn lingerie"),
       price: tr("Auf Anfrage", "On request"),
       desc: tr(
-        "Schreib mir deine Wünsche – ich schicke dir einen persönlichen Preisvorschlag und sage dir, was machbar ist.",
-        "Tell me your wishes – I'll send you a personal price proposal and tell you what is possible.",
+        "Socken, Nylons, Höschen – Farbe und Material wählst du. Ich schicke dir einen persönlichen Preisvorschlag.",
+        "Socks, nylons, panties – you choose colour and material. I'll send you a personal price proposal.",
       ),
       perks: [
         tr("Individueller Preisvorschlag", "Individual price proposal"),
-        tr("Nur ab 18", "18+ only"),
+        tr("Luftdicht eingeschweißt", "Sealed airtight"),
         tr("Diskreter Versand", "Discreet shipping"),
       ],
       linkTo: "/getragene-waesche" as const,

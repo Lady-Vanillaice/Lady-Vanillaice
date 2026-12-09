@@ -18,6 +18,8 @@ const requestSchema = z.object({
   email: z.union([z.string().trim().email("E-Mail ungültig").max(200), z.literal("")]).optional().nullable(),
   whatsapp: z.union([z.string().trim().regex(/^[+0-9][0-9 ()/.-]{5,39}$/, "WhatsApp-Nummer ungültig"), z.literal("")]).optional().nullable(),
   items: z.array(z.enum(itemKeys)).max(10).default([]),
+  color: z.string().trim().max(100).optional().nullable(),
+  material: z.string().trim().max(100).optional().nullable(),
   wishes: z.string().trim().min(5, "Bitte schreib kurz deine Wünsche.").max(2000),
   adult: z.literal(true),
   // Honeypot gegen Spam-Bots: muss leer bleiben.
@@ -43,6 +45,8 @@ export const submitWornItemsRequest = createServerFn({ method: "POST" })
       email,
       whatsapp,
       items: data.items,
+      color: data.color?.trim() || null,
+      material: data.material?.trim() || null,
       wishes: data.wishes.trim(),
       status: "open" as const,
       created_at: new Date().toISOString(),
@@ -60,7 +64,7 @@ export const submitWornItemsRequest = createServerFn({ method: "POST" })
       await enqueueTransactionalEmail({
         templateName: "worn-items-request",
         recipientEmail: "info@herzblutmadl.com",
-        templateData: { name: entry.name, email: entry.email, whatsapp: entry.whatsapp, items: entry.items.join(", "), wishes: entry.wishes },
+        templateData: { name: entry.name, email: entry.email, whatsapp: entry.whatsapp, items: entry.items.join(", "), color: entry.color, material: entry.material, wishes: entry.wishes },
         idempotencyKey: `worn-items-request:${entry.id}`,
         metadata: { automation: "worn-items-request" },
       });
