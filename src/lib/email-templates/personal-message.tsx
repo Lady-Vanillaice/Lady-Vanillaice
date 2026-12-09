@@ -54,15 +54,17 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
           <>
         <Hr style={hr} />
 
-        <Heading as="h2" style={h2}>Anzahlung – Termin fixieren</Heading>
-        <Text style={p}>
-          Wenn du mit dem einverstanden bist, was ich dir geschrieben habe, leiste bitte eine
-          Anzahlung von <strong>{depositAmount || "dem vereinbarten Betrag"}</strong> – erst dann ist dein Termin
-          verbindlich für dich reserviert.
-        </Text>
-        <Text style={p}>
-          Meine PayPal-Adresse für meinen Anteil lautet: <strong>{PAYPAL_ADDRESS}</strong>.
-        </Text>
+        <Section style={depositCard}>
+          <Text style={depositTitle}>💳 Anzahlung – Termin fixieren</Text>
+          <Text style={depositText}>
+            Wenn du mit dem einverstanden bist, was ich dir geschrieben habe, leiste bitte eine
+            Anzahlung von <strong>{depositAmount || "dem vereinbarten Betrag"}</strong> – erst dann ist dein Termin
+            verbindlich für dich reserviert.
+          </Text>
+          <Text style={{ ...depositText, margin: 0 }}>
+            Meine PayPal-Adresse für meinen Anteil lautet: <strong>{PAYPAL_ADDRESS}</strong>.
+          </Text>
+        </Section>
 
         {depositAmount || totalAmount || duration || restAmount ? (
           <Section style={card}>
@@ -172,6 +174,9 @@ const barCard = { backgroundColor: '#fff6e0', border: '2px solid #b8945f', paddi
 const barTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', margin: '0 0 8px' }
 const barText = { fontSize: 15, lineHeight: '24px', margin: '0 0 6px', color: '#2a2018' }
 const barTextSmall = { fontSize: 12, lineHeight: '18px', margin: 0, color: '#7a5c33', fontStyle: 'italic' as const }
+const depositCard = { backgroundColor: '#fdecec', border: '3px solid #8a2f2f', padding: '20px 22px', borderRadius: 4, margin: '0 0 20px' }
+const depositTitle = { fontSize: 19, fontWeight: 700 as const, color: '#8a2f2f', margin: '0 0 10px', textTransform: 'uppercase' as const, letterSpacing: 1 }
+const depositText = { fontSize: 16, lineHeight: '25px', margin: '0 0 10px', color: '#2a2018' }
 const duoCard = { backgroundColor: '#f5ecd8', border: '2px dashed #b8945f', padding: '18px 20px', borderRadius: 2, margin: '16px 0' }
 const duoTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', margin: '0 0 8px' }
 

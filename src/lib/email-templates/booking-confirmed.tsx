@@ -45,46 +45,27 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
           {guestName ? `Hallo ${guestName},` : 'Hallo,'}
         </Text>
 
-        <Section style={card}>
-          {depositPending && !depositPaid ? (
-            <>
-              <Text style={highlight}>✔ Dein Termin ist für dich reserviert.</Text>
-              <Text style={p}>
-                <strong>Wichtig:</strong> Die Buchung ist erst final bestätigt, sobald deine Anzahlung
-                {depositAmount ? ` in Höhe von ${depositAmount}` : ''} bei mir eingegangen ist.
-                Bitte überweise meinen Anteil zeitnah via PayPal an <strong>{PAYPAL_ADDRESS}</strong>.
-              </Text>
-              <Text style={{ ...p, margin: '10px 0 0', color: '#8a2f2f', fontWeight: 600 as const }}>
-                ⏳ Dein Termin ist maximal 24 Stunden für dich reserviert. Geht die Anzahlung in dieser Zeit nicht bei mir ein, wird der Zeitslot automatisch wieder freigegeben.
-              </Text>
-            </>
+        {confirmationNote ? (
+          <>
+            <Heading as="h2" style={h2}>Persönliche Nachricht</Heading>
+            <Section style={card}>
+              <Text style={{ ...p, whiteSpace: 'pre-wrap', margin: 0 }}>{confirmationNote}</Text>
+            </Section>
+          </>
+        ) : null}
 
-          ) : (
-            <>
-              <Text style={highlight}>✔ Dein Termin ist bestätigt.</Text>
-              {depositPaid ? (
-                <Text style={p}>
-                  Deine Anzahlung ist bei mir eingegangen – dein Platz gehört dir. Vielen Dank!
-                </Text>
-              ) : (
-                <Text style={p}>
-                  Dein Platz bei mir gehört dir.
-                </Text>
-              )}
-            </>
-          )}
-        </Section>
-
-        {depositPaid ? (
-          <Section style={barCard}>
-            <Text style={barTitle}>💶 Restbetrag bar vor Ort</Text>
-            <Text style={barText}>
-              {restAmount
-                ? `Bitte bringe zu unserem Termin ${restAmount} in bar mit.`
-                : 'Bitte bringe den vereinbarten Restbetrag zu unserem Termin in bar mit.'}
+        {depositPending && !depositPaid ? (
+          <Section style={depositCard}>
+            <Text style={depositTitle}>💳 Anzahlung nötig</Text>
+            <Text style={depositText}>
+              Dein Termin ist erst fest gebucht, wenn deine Anzahlung
+              {depositAmount ? <> von <strong>{depositAmount}</strong></> : null} bei mir eingegangen ist.
             </Text>
-            <Text style={barTextSmall}>
-              (Kartenzahlung ist vor Ort nicht möglich.)
+            <Text style={depositText}>
+              Bitte überweise meinen Anteil zeitnah via PayPal an <strong>{PAYPAL_ADDRESS}</strong>.
+            </Text>
+            <Text style={depositWarn}>
+              ⏳ Ohne Anzahlung wird der Zeitslot nach 24 Stunden automatisch wieder freigegeben.
             </Text>
           </Section>
         ) : null}
@@ -106,11 +87,6 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
           </Section>
         ) : null}
 
-
-
-
-        <Hr style={hr} />
-
         <Heading as="h2" style={h2}>Deine Termindetails</Heading>
         <Section style={card}>
           {wishDate ? (
@@ -130,21 +106,41 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
           ) : null}
         </Section>
 
+        {depositPaid ? (
+          <Section style={barCard}>
+            <Text style={barTitle}>💶 Restbetrag bar vor Ort</Text>
+            <Text style={barText}>
+              {restAmount
+                ? `Bitte bringe zu unserem Termin ${restAmount} in bar mit.`
+                : 'Bitte bringe den vereinbarten Restbetrag zu unserem Termin in bar mit.'}
+            </Text>
+            <Text style={barTextSmall}>
+              (Kartenzahlung ist vor Ort nicht möglich.)
+            </Text>
+          </Section>
+        ) : null}
+
         <Hr style={hr} />
 
         <Section style={card}>
-          <Text style={highlight}>⚠️ Bitte bestätige mir deinen Termin am Vortag einmal kurz.</Text>
+          {depositPending && !depositPaid ? (
+            <Text style={{ ...highlight, margin: 0 }}>✔ Dein Termin ist für dich reserviert.</Text>
+          ) : (
+            <>
+              <Text style={highlight}>✔ Dein Termin ist bestätigt.</Text>
+              <Text style={{ ...p, margin: 0 }}>
+                {depositPaid
+                  ? 'Deine Anzahlung ist bei mir eingegangen – dein Platz gehört dir. Vielen Dank!'
+                  : 'Dein Platz bei mir gehört dir.'}
+              </Text>
+            </>
+          )}
+          {depositPaid ? (
+            <Text style={{ ...highlight, margin: '12px 0 0' }}>⚠️ Bitte bestätige mir deinen Termin am Vortag einmal kurz.</Text>
+          ) : null}
         </Section>
 
-        {confirmationNote ? (
-          <>
-            <Hr style={hr} />
-            <Heading as="h2" style={h2}>Persönliche Nachricht</Heading>
-            <Section style={card}>
-              <Text style={{ ...p, whiteSpace: 'pre-wrap' }}>{confirmationNote}</Text>
-            </Section>
-          </>
-        ) : null}
+        <Hr style={hr} />
 
         <Text style={p}>
           Wenn du möchtest, kannst du mir vor unserer Session noch deine Vorlieben und Tabus dalassen.
@@ -197,6 +193,10 @@ const barTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', mar
 const barText = { fontSize: 15, lineHeight: '24px', margin: '0 0 6px', color: '#2a2018' }
 const barTextSmall = { fontSize: 12, lineHeight: '18px', margin: 0, color: '#7a5c33', fontStyle: 'italic' as const }
 const duoCard = { backgroundColor: '#f5ecd8', border: '2px dashed #b8945f', padding: '18px 20px', borderRadius: 2, margin: '16px 0' }
+const depositCard = { backgroundColor: '#fdecec', border: '3px solid #8a2f2f', padding: '20px 22px', borderRadius: 4, margin: '20px 0' }
+const depositTitle = { fontSize: 19, fontWeight: 700 as const, color: '#8a2f2f', margin: '0 0 10px', textTransform: 'uppercase' as const, letterSpacing: 1 }
+const depositText = { fontSize: 16, lineHeight: '25px', margin: '0 0 10px', color: '#2a2018' }
+const depositWarn = { fontSize: 15, lineHeight: '23px', margin: '6px 0 0', color: '#8a2f2f', fontWeight: 700 as const }
 const duoTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', margin: '0 0 8px' }
 
 
