@@ -3,6 +3,7 @@ import { parseSessionType } from "@/lib/session-type";
 import { SessionPlanEditor } from "@/components/admin/SessionPlanEditor";
 import { berlinMinutesToMs, isFreePhase, parsePlan, phaseDisplay, planBlockingRanges, planPhaseTimes, planToOffsets, planTotalMinutes, setPlanInNote, type PlanPhase } from "@/lib/session-plan";
 import { formatEuro, parseEuroInput, parseLatexSurcharge, setLatexSurchargeInNote } from "@/lib/latex-surcharge";
+import { parseLiegezeitSurcharge, setLiegezeitSurchargeInNote } from "@/lib/liegezeit-surcharge";
 import { parsePrepBlock, parsePrepSurcharge, setPrepSurchargeInNote } from "@/lib/preparation";
 import { realLocation } from "@/lib/slot-location";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -153,6 +154,7 @@ const [overrideDate, setOverrideDate] = useState("");
   const [anzahlungMethod, setAnzahlungMethod] = useState<string>("");
   const [barInput, setBarInput] = useState<string>("");
   const [latexInput, setLatexInput] = useState<string>("");
+  const [liegezeitInput, setLiegezeitInput] = useState<string>("");
   const [prepInput, setPrepInput] = useState<string>("");
   const [restPaymentMethod, setRestPaymentMethod] = useState<string>("Bar");
   const [barPaidDate, setBarPaidDate] = useState<string>("");
@@ -217,6 +219,7 @@ const [overrideDate, setOverrideDate] = useState("");
 };
       setNote(b.admin_note ?? "");
       { const latex = parseLatexSurcharge(b.admin_note); setLatexInput(latex ? String(latex).replace(".", ",") : ""); }
+      { const lz = parseLiegezeitSurcharge(b.admin_note); setLiegezeitInput(lz ? String(lz).replace(".", ",") : ""); }
       { const prep = parsePrepSurcharge(b.admin_note); setPrepInput(prep ? String(prep).replace(".", ",") : ""); }
       setConfirmationNote(b.confirmation_note ?? "");
 setBookingType(
@@ -362,6 +365,18 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
     }
   }
 
+  function changeLiegezeitAmount(value: string) {
+    const delta = parseEuroInput(value) - parseEuroInput(liegezeitInput);
+    setLiegezeitInput(value);
+    if (delta !== 0) {
+      const bar = Number((barInput || "0").replace(",", ".")) || 0;
+      const nextBar = Math.max(0, Math.round((bar + delta) * 100) / 100);
+      setBarInput(String(nextBar));
+      setPaymentTotalInput(String((Number(anzahlungInput.replace(",", ".")) || 0) + nextBar));
+      setShortSessionPrice("");
+    }
+  }
+
   const paymentMut = useMutation({
     mutationFn: async () => {
       const a = Number((anzahlungInput || "0").replace(",", ".")) || 0;
@@ -371,8 +386,9 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
       const latexAmount = parseEuroInput(latexInput);
       const savedNote = (detailQ.data?.booking as { admin_note?: string | null } | undefined)?.admin_note ?? "";
       const prepAmount = parseEuroInput(prepInput);
-      if ((parseLatexSurcharge(savedNote) ?? 0) !== latexAmount || (parsePrepSurcharge(savedNote) ?? 0) !== prepAmount) {
-        const nextNote = setPrepSurchargeInNote(setLatexSurchargeInNote(savedNote, latexAmount), prepAmount);
+      const liegezeitAmount = parseEuroInput(liegezeitInput);
+      if ((parseLatexSurcharge(savedNote) ?? 0) !== latexAmount || (parsePrepSurcharge(savedNote) ?? 0) !== prepAmount || (parseLiegezeitSurcharge(savedNote) ?? 0) !== liegezeitAmount) {
+        const nextNote = setLiegezeitSurchargeInNote(setPrepSurchargeInNote(setLatexSurchargeInNote(savedNote, latexAmount), prepAmount), liegezeitAmount);
         await saveNote({ data: { id, admin_note: nextNote } });
         setNote(nextNote);
       }
@@ -1868,6 +1884,23 @@ const depositDateMut = useMutation({
                   {parseEuroInput(latexInput) > 0
                     ? `Ist in der Restzahlung enthalten und zählt zur Einnahme · im Kassenbuch: „+ Latex ${formatEuro(parseEuroInput(latexInput))}“`
                     : "Wenn der Gast Latex dazubucht: Betrag eintragen – er wird automatisch zur Restzahlung addiert."}
+                </p>
+              </div><div className="col-span-2 border border-champagne/25 bg-champagne/[0.04] p-3">
+                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
+                  Liegezeit-Aufpreis (€, optional)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={liegezeitInput}
+                  onChange={(e) => changeLiegezeitAmount(e.target.value)}
+                  placeholder="z. B. 100"
+                  className="input-luxe w-full"
+                />
+                <p className="mt-1 text-[0.65rem] text-vanilla/50">
+                  {parseEuroInput(liegezeitInput) > 0
+                    ? `Ist in der Restzahlung enthalten und zählt zur Einnahme · im Kassenbuch: „+ Liegezeit ${formatEuro(parseEuroInput(liegezeitInput))}“`
+                    : "Wenn der Gast Liegezeit dazubucht: Betrag eintragen – er wird automatisch zur Restzahlung addiert."}
                 </p>
               </div><div className="col-span-2 border border-champagne/25 bg-champagne/[0.04] p-3">
                 <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">

@@ -6,6 +6,7 @@
  */
 import { parseLatexSurcharge } from "@/lib/latex-surcharge";
 import { parsePrepBlock, parsePrepSurcharge } from "@/lib/preparation";
+import { parseLiegezeitSurcharge } from "@/lib/liegezeit-surcharge";
 
 export type PriceItem = { label: string; amount: string };
 
@@ -26,10 +27,12 @@ export function buildPriceItems(
 ): PriceItem[] | undefined {
   const latex = parseLatexSurcharge(booking.admin_note);
   const prep = parsePrepSurcharge(booking.admin_note);
-  if (!latex && !prep) return undefined;
+  const liegezeit = parseLiegezeitSurcharge(booking.admin_note);
+  if (!latex && !prep && !liegezeit) return undefined;
 
   const extras: Array<{ label: string; value: number }> = [];
   if (latex) extras.push({ label: "Latex", value: latex });
+  if (liegezeit) extras.push({ label: "Liegezeit", value: liegezeit });
   if (prep) {
     const block = parsePrepBlock(booking.message) ?? parsePrepBlock(booking.admin_note);
     extras.push({ label: block ? `Vorbereitung (Paket ${block.paket})` : "Vorbereitung", value: prep });

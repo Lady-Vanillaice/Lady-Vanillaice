@@ -182,6 +182,22 @@ const layout = `            <div data-payment-layout="split" className="space-y-
                   </p>
                 </div>
                 <div>
+                  <label className="${label}">Liegezeit-Aufpreis (€, optional)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={liegezeitInput}
+                    onChange={(e) => changeLiegezeitAmount(e.target.value)}
+                    placeholder="z. B. 100"
+                    className="input-luxe w-full"
+                  />
+                  <p className="mt-1 text-[0.65rem] text-vanilla/50">
+                    {parseEuroInput(liegezeitInput) > 0
+                      ? "Ist in der Restzahlung enthalten · im Kassenbuch: „+ Liegezeit " + formatEuro(parseEuroInput(liegezeitInput)) + "“"
+                      : "Wird automatisch zur Restzahlung addiert."}
+                  </p>
+                </div>
+                <div>
                   <label className="${label}">Vorbereitung (€, optional)</label>
                   <input
                     type="text"
