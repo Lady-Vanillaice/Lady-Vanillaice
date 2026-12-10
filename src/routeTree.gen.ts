@@ -13,14 +13,19 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AgbRouteImport } from './routes/agb'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BdsmMuenchenRouteImport } from './routes/bdsm-muenchen'
 import { Route as BuchungRouteImport } from './routes/buchung'
 import { Route as CamRouteImport } from './routes/cam'
 import { Route as ContentDrehRouteImport } from './routes/content-dreh'
 import { Route as CustomRouteImport } from './routes/custom'
 import { Route as DatenschutzRouteImport } from './routes/datenschutz'
+import { Route as DominaFuerAnfaengerRouteImport } from './routes/domina-fuer-anfaenger'
+import { Route as DominaMuenchenRouteImport } from './routes/domina-muenchen'
 import { Route as DuoSessionsRouteImport } from './routes/duo-sessions'
 import { Route as ErfahrungsberichteRouteImport } from './routes/erfahrungsberichte'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as FemdomErziehungRouteImport } from './routes/femdom-erziehung'
+import { Route as FetischDominaMuenchenRouteImport } from './routes/fetisch-domina-muenchen'
 import { Route as FotoshootingRouteImport } from './routes/fotoshooting'
 import { Route as GeschenkeWuenscheRouteImport } from './routes/geschenke-wuensche'
 import { Route as GetrageneWaescheRouteImport } from './routes/getragene-waesche'
@@ -32,6 +37,7 @@ import { Route as LeistungenRouteImport } from './routes/leistungen'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as NewsletterBestaetigenRouteImport } from './routes/newsletter-bestaetigen'
 import { Route as OnlineRouteImport } from './routes/online'
+import { Route as OnlineDominaRouteImport } from './routes/online-domina'
 import { Route as PreiseRouteImport } from './routes/preise'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TabusRouteImport } from './routes/tabus'
@@ -94,6 +100,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BdsmMuenchenRoute = BdsmMuenchenRouteImport.update({
+  id: '/bdsm-muenchen',
+  path: '/bdsm-muenchen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BuchungRoute = BuchungRouteImport.update({
   id: '/buchung',
   path: '/buchung',
@@ -119,6 +130,16 @@ const DatenschutzRoute = DatenschutzRouteImport.update({
   path: '/datenschutz',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DominaFuerAnfaengerRoute = DominaFuerAnfaengerRouteImport.update({
+  id: '/domina-fuer-anfaenger',
+  path: '/domina-fuer-anfaenger',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaMuenchenRoute = DominaMuenchenRouteImport.update({
+  id: '/domina-muenchen',
+  path: '/domina-muenchen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DuoSessionsRoute = DuoSessionsRouteImport.update({
   id: '/duo-sessions',
   path: '/duo-sessions',
@@ -132,6 +153,16 @@ const ErfahrungsberichteRoute = ErfahrungsberichteRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FemdomErziehungRoute = FemdomErziehungRouteImport.update({
+  id: '/femdom-erziehung',
+  path: '/femdom-erziehung',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FetischDominaMuenchenRoute = FetischDominaMuenchenRouteImport.update({
+  id: '/fetisch-domina-muenchen',
+  path: '/fetisch-domina-muenchen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FotoshootingRoute = FotoshootingRouteImport.update({
@@ -187,6 +218,11 @@ const NewsletterBestaetigenRoute = NewsletterBestaetigenRouteImport.update({
 const OnlineRoute = OnlineRouteImport.update({
   id: '/online',
   path: '/online',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnlineDominaRoute = OnlineDominaRouteImport.update({
+  id: '/online-domina',
+  path: '/online-domina',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreiseRoute = PreiseRouteImport.update({
@@ -428,14 +464,19 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agb': typeof AgbRoute
   '/auth': typeof AuthRoute
+  '/bdsm-muenchen': typeof BdsmMuenchenRoute
   '/buchung': typeof BuchungRoute
   '/cam': typeof CamRoute
   '/content-dreh': typeof ContentDrehRoute
   '/custom': typeof CustomRoute
   '/datenschutz': typeof DatenschutzRoute
+  '/domina-fuer-anfaenger': typeof DominaFuerAnfaengerRoute
+  '/domina-muenchen': typeof DominaMuenchenRoute
   '/duo-sessions': typeof DuoSessionsRoute
   '/erfahrungsberichte': typeof ErfahrungsberichteRoute
   '/faq': typeof FaqRoute
+  '/femdom-erziehung': typeof FemdomErziehungRoute
+  '/fetisch-domina-muenchen': typeof FetischDominaMuenchenRoute
   '/fotoshooting': typeof FotoshootingRoute
   '/geschenke-wuensche': typeof GeschenkeWuenscheRoute
   '/getragene-waesche': typeof GetrageneWaescheRoute
@@ -447,6 +488,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/newsletter-bestaetigen': typeof NewsletterBestaetigenRoute
   '/online': typeof OnlineRoute
+  '/online-domina': typeof OnlineDominaRoute
   '/preise': typeof PreiseRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tabus': typeof TabusRoute
@@ -494,14 +536,19 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agb': typeof AgbRoute
   '/auth': typeof AuthRoute
+  '/bdsm-muenchen': typeof BdsmMuenchenRoute
   '/buchung': typeof BuchungRoute
   '/cam': typeof CamRoute
   '/content-dreh': typeof ContentDrehRoute
   '/custom': typeof CustomRoute
   '/datenschutz': typeof DatenschutzRoute
+  '/domina-fuer-anfaenger': typeof DominaFuerAnfaengerRoute
+  '/domina-muenchen': typeof DominaMuenchenRoute
   '/duo-sessions': typeof DuoSessionsRoute
   '/erfahrungsberichte': typeof ErfahrungsberichteRoute
   '/faq': typeof FaqRoute
+  '/femdom-erziehung': typeof FemdomErziehungRoute
+  '/fetisch-domina-muenchen': typeof FetischDominaMuenchenRoute
   '/fotoshooting': typeof FotoshootingRoute
   '/geschenke-wuensche': typeof GeschenkeWuenscheRoute
   '/getragene-waesche': typeof GetrageneWaescheRoute
@@ -513,6 +560,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/newsletter-bestaetigen': typeof NewsletterBestaetigenRoute
   '/online': typeof OnlineRoute
+  '/online-domina': typeof OnlineDominaRoute
   '/preise': typeof PreiseRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tabus': typeof TabusRoute
@@ -561,14 +609,19 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/agb': typeof AgbRoute
   '/auth': typeof AuthRoute
+  '/bdsm-muenchen': typeof BdsmMuenchenRoute
   '/buchung': typeof BuchungRoute
   '/cam': typeof CamRoute
   '/content-dreh': typeof ContentDrehRoute
   '/custom': typeof CustomRoute
   '/datenschutz': typeof DatenschutzRoute
+  '/domina-fuer-anfaenger': typeof DominaFuerAnfaengerRoute
+  '/domina-muenchen': typeof DominaMuenchenRoute
   '/duo-sessions': typeof DuoSessionsRoute
   '/erfahrungsberichte': typeof ErfahrungsberichteRoute
   '/faq': typeof FaqRoute
+  '/femdom-erziehung': typeof FemdomErziehungRoute
+  '/fetisch-domina-muenchen': typeof FetischDominaMuenchenRoute
   '/fotoshooting': typeof FotoshootingRoute
   '/geschenke-wuensche': typeof GeschenkeWuenscheRoute
   '/getragene-waesche': typeof GetrageneWaescheRoute
@@ -580,6 +633,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/newsletter-bestaetigen': typeof NewsletterBestaetigenRoute
   '/online': typeof OnlineRoute
+  '/online-domina': typeof OnlineDominaRoute
   '/preise': typeof PreiseRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tabus': typeof TabusRoute
@@ -629,14 +683,19 @@ export interface FileRouteTypes {
     | '/'
     | '/agb'
     | '/auth'
+    | '/bdsm-muenchen'
     | '/buchung'
     | '/cam'
     | '/content-dreh'
     | '/custom'
     | '/datenschutz'
+    | '/domina-fuer-anfaenger'
+    | '/domina-muenchen'
     | '/duo-sessions'
     | '/erfahrungsberichte'
     | '/faq'
+    | '/femdom-erziehung'
+    | '/fetisch-domina-muenchen'
     | '/fotoshooting'
     | '/geschenke-wuensche'
     | '/getragene-waesche'
@@ -648,6 +707,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/newsletter-bestaetigen'
     | '/online'
+    | '/online-domina'
     | '/preise'
     | '/sitemap.xml'
     | '/tabus'
@@ -695,14 +755,19 @@ export interface FileRouteTypes {
     | '/'
     | '/agb'
     | '/auth'
+    | '/bdsm-muenchen'
     | '/buchung'
     | '/cam'
     | '/content-dreh'
     | '/custom'
     | '/datenschutz'
+    | '/domina-fuer-anfaenger'
+    | '/domina-muenchen'
     | '/duo-sessions'
     | '/erfahrungsberichte'
     | '/faq'
+    | '/femdom-erziehung'
+    | '/fetisch-domina-muenchen'
     | '/fotoshooting'
     | '/geschenke-wuensche'
     | '/getragene-waesche'
@@ -714,6 +779,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/newsletter-bestaetigen'
     | '/online'
+    | '/online-domina'
     | '/preise'
     | '/sitemap.xml'
     | '/tabus'
@@ -761,14 +827,19 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/agb'
     | '/auth'
+    | '/bdsm-muenchen'
     | '/buchung'
     | '/cam'
     | '/content-dreh'
     | '/custom'
     | '/datenschutz'
+    | '/domina-fuer-anfaenger'
+    | '/domina-muenchen'
     | '/duo-sessions'
     | '/erfahrungsberichte'
     | '/faq'
+    | '/femdom-erziehung'
+    | '/fetisch-domina-muenchen'
     | '/fotoshooting'
     | '/geschenke-wuensche'
     | '/getragene-waesche'
@@ -780,6 +851,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/newsletter-bestaetigen'
     | '/online'
+    | '/online-domina'
     | '/preise'
     | '/sitemap.xml'
     | '/tabus'
@@ -829,14 +901,19 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AgbRoute: typeof AgbRoute
   AuthRoute: typeof AuthRoute
+  BdsmMuenchenRoute: typeof BdsmMuenchenRoute
   BuchungRoute: typeof BuchungRoute
   CamRoute: typeof CamRoute
   ContentDrehRoute: typeof ContentDrehRoute
   CustomRoute: typeof CustomRoute
   DatenschutzRoute: typeof DatenschutzRoute
+  DominaFuerAnfaengerRoute: typeof DominaFuerAnfaengerRoute
+  DominaMuenchenRoute: typeof DominaMuenchenRoute
   DuoSessionsRoute: typeof DuoSessionsRoute
   ErfahrungsberichteRoute: typeof ErfahrungsberichteRoute
   FaqRoute: typeof FaqRoute
+  FemdomErziehungRoute: typeof FemdomErziehungRoute
+  FetischDominaMuenchenRoute: typeof FetischDominaMuenchenRoute
   FotoshootingRoute: typeof FotoshootingRoute
   GeschenkeWuenscheRoute: typeof GeschenkeWuenscheRoute
   GetrageneWaescheRoute: typeof GetrageneWaescheRoute
@@ -848,6 +925,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   NewsletterBestaetigenRoute: typeof NewsletterBestaetigenRoute
   OnlineRoute: typeof OnlineRoute
+  OnlineDominaRoute: typeof OnlineDominaRoute
   PreiseRoute: typeof PreiseRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TabusRoute: typeof TabusRoute
@@ -901,6 +979,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bdsm-muenchen': {
+      id: '/bdsm-muenchen'
+      path: '/bdsm-muenchen'
+      fullPath: '/bdsm-muenchen'
+      preLoaderRoute: typeof BdsmMuenchenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/buchung': {
       id: '/buchung'
       path: '/buchung'
@@ -936,6 +1021,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DatenschutzRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/domina-fuer-anfaenger': {
+      id: '/domina-fuer-anfaenger'
+      path: '/domina-fuer-anfaenger'
+      fullPath: '/domina-fuer-anfaenger'
+      preLoaderRoute: typeof DominaFuerAnfaengerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-muenchen': {
+      id: '/domina-muenchen'
+      path: '/domina-muenchen'
+      fullPath: '/domina-muenchen'
+      preLoaderRoute: typeof DominaMuenchenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/duo-sessions': {
       id: '/duo-sessions'
       path: '/duo-sessions'
@@ -955,6 +1054,20 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/femdom-erziehung': {
+      id: '/femdom-erziehung'
+      path: '/femdom-erziehung'
+      fullPath: '/femdom-erziehung'
+      preLoaderRoute: typeof FemdomErziehungRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fetisch-domina-muenchen': {
+      id: '/fetisch-domina-muenchen'
+      path: '/fetisch-domina-muenchen'
+      fullPath: '/fetisch-domina-muenchen'
+      preLoaderRoute: typeof FetischDominaMuenchenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fotoshooting': {
@@ -1032,6 +1145,13 @@ declare module '@tanstack/react-router' {
       path: '/online'
       fullPath: '/online'
       preLoaderRoute: typeof OnlineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/online-domina': {
+      id: '/online-domina'
+      path: '/online-domina'
+      fullPath: '/online-domina'
+      preLoaderRoute: typeof OnlineDominaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preise': {
@@ -1398,14 +1518,19 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AgbRoute: AgbRoute,
   AuthRoute: AuthRoute,
+  BdsmMuenchenRoute: BdsmMuenchenRoute,
   BuchungRoute: BuchungRoute,
   CamRoute: CamRoute,
   ContentDrehRoute: ContentDrehRoute,
   CustomRoute: CustomRoute,
   DatenschutzRoute: DatenschutzRoute,
+  DominaFuerAnfaengerRoute: DominaFuerAnfaengerRoute,
+  DominaMuenchenRoute: DominaMuenchenRoute,
   DuoSessionsRoute: DuoSessionsRoute,
   ErfahrungsberichteRoute: ErfahrungsberichteRoute,
   FaqRoute: FaqRoute,
+  FemdomErziehungRoute: FemdomErziehungRoute,
+  FetischDominaMuenchenRoute: FetischDominaMuenchenRoute,
   FotoshootingRoute: FotoshootingRoute,
   GeschenkeWuenscheRoute: GeschenkeWuenscheRoute,
   GetrageneWaescheRoute: GetrageneWaescheRoute,
@@ -1417,6 +1542,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   NewsletterBestaetigenRoute: NewsletterBestaetigenRoute,
   OnlineRoute: OnlineRoute,
+  OnlineDominaRoute: OnlineDominaRoute,
   PreiseRoute: PreiseRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TabusRoute: TabusRoute,

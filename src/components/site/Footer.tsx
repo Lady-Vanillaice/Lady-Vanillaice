@@ -1,12 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { Instagram } from "lucide-react";
 import { useT } from "@/i18n";
+import { seoLandingList } from "@/lib/seo-landing-pages";
 
 export function Footer() {
   const t = useT();
   return (
     <footer className="border-t border-champagne/15 bg-anthracite mt-24">
-      <div className="container-luxe py-16 grid gap-12 md:grid-cols-3">
+      <div className="container-luxe py-16 grid gap-12 md:grid-cols-4">
         <div>
           <div className="font-display text-2xl gold-text mb-4 tracking-wide">Lady Vanilla Ice</div>
           <p className="text-sm text-vanilla/55 leading-relaxed max-w-xs">
@@ -24,6 +25,17 @@ export function Footer() {
             <li><Link to="/kalender" className="hover:text-champagne transition">{t<string>("nav.calendar")}</Link></li>
             <li><Link to="/online" className="hover:text-champagne transition">{t<string>("nav.online")}</Link></li>
             <li><Link to="/faq" className="hover:text-champagne transition">FAQ</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <div className="eyebrow mb-5">Themen</div>
+          <ul className="space-y-2.5 text-sm text-vanilla/70">
+            {seoLandingList.map((page) => (
+              <li key={page.path}>
+                <a href={page.path} className="hover:text-champagne transition">{page.shortName}</a>
+              </li>
+            ))}
           </ul>
         </div>
 

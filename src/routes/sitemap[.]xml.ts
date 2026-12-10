@@ -31,6 +31,12 @@ const entries: SitemapEntry[] = [
   { path: "/journal/bdsm-lexikon-wichtige-begriffe", changefreq: "monthly", priority: "0.7" },
   
   
+  { path: "/domina-muenchen", changefreq: "monthly", priority: "0.9" },
+  { path: "/bdsm-muenchen", changefreq: "monthly", priority: "0.8" },
+  { path: "/domina-fuer-anfaenger", changefreq: "monthly", priority: "0.8" },
+  { path: "/fetisch-domina-muenchen", changefreq: "monthly", priority: "0.8" },
+  { path: "/femdom-erziehung", changefreq: "monthly", priority: "0.8" },
+  { path: "/online-domina", changefreq: "monthly", priority: "0.8" },
   { path: "/buchung", changefreq: "monthly", priority: "0.9" },
   { path: "/kontakt", changefreq: "monthly", priority: "0.7" },
   { path: "/faq", changefreq: "monthly", priority: "0.7" },
