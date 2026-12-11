@@ -21,6 +21,7 @@ const groups = `const HUB_GROUPS: HubGroup[] = [
     { to: "/admin/warteliste", title: "Warteliste", description: "Interessenten für belegte Tage mit Name, E-Mail und möglichem Zeitfenster.", Icon: Users },
   ]},
   { label: "2 · Anfragen & Termine", hint: "Alle eingehenden Buchungsarten an einem Ort", cards: [
+    { to: "/admin/chat", title: "Chat-Nachrichten", description: "Nachrichten aus dem Homepage-Chat lesen und direkt beantworten.", Icon: MessageSquare },
     { to: "/admin/termine", title: "Termin-Anfragen", description: "Neu, Umplanen und Storniert – mit Namenssuche. Bestätigte Termine stehen im Terminplan.", Icon: Mail },
     { to: "/admin/duo", title: "Duo-Anfragen", description: "Anfragen für Duo-Sessions.", Icon: Mail },
     { to: "/admin/contentdreh", title: "Content-Dreh-Anfragen", description: "Anfragen für Content-Dreh-Termine.", Icon: Camera },

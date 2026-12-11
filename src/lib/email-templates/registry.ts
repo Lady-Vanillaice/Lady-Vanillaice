@@ -14,6 +14,7 @@ import { template as longtermTaskReminderTemplate } from './longterm-task-remind
 import { template as duoPriceConfirmationTemplate } from './duo-price-confirmation'
 import { template as wornItemsRequestTemplate } from './worn-items-request'
 import { template as wornItemsOfferTemplate } from './worn-items-offer'
+import { template as chatReplyTemplate } from './chat-reply'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -39,6 +40,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'longterm-task-reminder': longtermTaskReminderTemplate,
   'worn-items-request': wornItemsRequestTemplate,
   'worn-items-offer': wornItemsOfferTemplate,
+  'chat-reply': chatReplyTemplate,
   'duo-price-confirmation': duoPriceConfirmationTemplate,
 }
 
