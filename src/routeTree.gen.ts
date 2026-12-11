@@ -84,6 +84,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAgbRouteImport } from './routes/_authenticated/admin.agb'
+import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminContentdrehRouteImport } from './routes/_authenticated/admin.contentdreh'
 import { Route as AuthenticatedAdminCustomRouteImport } from './routes/_authenticated/admin.custom'
 import { Route as AuthenticatedAdminDuoRouteImport } from './routes/_authenticated/admin.duo'
@@ -489,6 +490,11 @@ const AuthenticatedAdminAgbRoute = AuthenticatedAdminAgbRouteImport.update({
   path: '/agb',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminChatRoute = AuthenticatedAdminChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminContentdrehRoute =
   AuthenticatedAdminContentdrehRouteImport.update({
     id: '/contentdreh',
@@ -715,6 +721,7 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/agb': typeof AuthenticatedAdminAgbRoute
+  '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/admin/custom': typeof AuthenticatedAdminCustomRoute
   '/admin/duo': typeof AuthenticatedAdminDuoRoute
@@ -816,6 +823,7 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/agb': typeof AuthenticatedAdminAgbRoute
+  '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/admin/custom': typeof AuthenticatedAdminCustomRoute
   '/admin/duo': typeof AuthenticatedAdminDuoRoute
@@ -920,6 +928,7 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/agb': typeof AuthenticatedAdminAgbRoute
+  '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/_authenticated/admin/custom': typeof AuthenticatedAdminCustomRoute
   '/_authenticated/admin/duo': typeof AuthenticatedAdminDuoRoute
@@ -1024,6 +1033,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/agb'
+    | '/admin/chat'
     | '/admin/contentdreh'
     | '/admin/custom'
     | '/admin/duo'
@@ -1125,6 +1135,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/agb'
+    | '/admin/chat'
     | '/admin/contentdreh'
     | '/admin/custom'
     | '/admin/duo'
@@ -1228,6 +1239,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/agb'
+    | '/_authenticated/admin/chat'
     | '/_authenticated/admin/contentdreh'
     | '/_authenticated/admin/custom'
     | '/_authenticated/admin/duo'
@@ -1867,6 +1879,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAgbRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/chat': {
+      id: '/_authenticated/admin/chat'
+      path: '/chat'
+      fullPath: '/admin/chat'
+      preLoaderRoute: typeof AuthenticatedAdminChatRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/contentdreh': {
       id: '/_authenticated/admin/contentdreh'
       path: '/contentdreh'
@@ -2054,6 +2073,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAgbRoute: typeof AuthenticatedAdminAgbRoute
+  AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminContentdrehRoute: typeof AuthenticatedAdminContentdrehRoute
   AuthenticatedAdminCustomRoute: typeof AuthenticatedAdminCustomRoute
   AuthenticatedAdminDuoRoute: typeof AuthenticatedAdminDuoRoute
@@ -2077,6 +2097,7 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAgbRoute: AuthenticatedAdminAgbRoute,
+  AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminContentdrehRoute: AuthenticatedAdminContentdrehRoute,
   AuthenticatedAdminCustomRoute: AuthenticatedAdminCustomRoute,
   AuthenticatedAdminDuoRoute: AuthenticatedAdminDuoRoute,

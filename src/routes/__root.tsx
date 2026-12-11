@@ -15,7 +15,7 @@ import "../lib/admin-booking-payment-layout.client";
 import { Header } from "../components/site/Header";
 import { Footer } from "../components/site/Footer";
 import { AgeGate } from "../components/site/AgeGate";
-import { StickyContact } from "../components/site/StickyContact";
+import { ChatWidget } from "../components/site/ChatWidget";
 import { CookieConsent } from "../components/site/CookieConsent";
 import { PwaRegistration } from "../components/PwaRegistration";
 import { LanguageProvider, useT } from "../i18n";
@@ -166,7 +166,7 @@ function RootComponent() {
         </main>
         <Footer />
         <AgeGate />
-        <StickyContact />
+        <ChatWidget />
         <CookieConsent />
         <PwaRegistration />
       </div>

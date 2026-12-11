@@ -66,6 +66,7 @@ function Datenschutz() {
               <li>E-Mail-Adresse (ggf. Telefonnummer, falls du sie angibst)</li>
               <li>Gewünschter Termin oder Zeitraum</li>
               <li>Deine Angaben zu Wünschen, Fantasien, Vorlieben und Tabus (per E-Mail oder im Vorgespräch)</li>
+              <li>Nachrichten aus dem Chat auf dieser Website (Name, Nachrichtentext und – freiwillig – deine E-Mail-Adresse für einen Hinweis auf meine Antwort). Die Nachrichten werden privat gespeichert und nur ich kann sie lesen. In deinem Browser wird nur ein zufälliger Chat-Code gespeichert, damit du den Chat wiederfindest.</li>
               <li>Technische Daten wie IP-Adresse und Zeitpunkt der Kontaktaufnahme (automatisch bei E-Mail oder Website-Besuch)</li>
             </ul>
             <p className="mt-3">Weitere Daten erhebe ich nicht.</p>
@@ -86,6 +87,7 @@ function Datenschutz() {
             <h2 className="font-display text-2xl gold-text mb-4">5. Speicherdauer</h2>
             <ul className="list-disc list-outside pl-5 space-y-2 marker:text-champagne">
               <li>Anfragen ohne Termin: werden spätestens 3 Monate nach der letzten Kommunikation gelöscht.</li>
+              <li>Chat-Nachrichten: werden spätestens 3 Monate nach der letzten Nachricht automatisch gelöscht.</li>
               <li>Bei gebuchtem Termin: werden die Daten maximal 6 Monate nach dem Termin aufbewahrt und danach vollständig gelöscht.</li>
               <li>Automatische technische Daten (z. B. Logfiles) lösche ich nach maximal 30 Tagen.</li>
             </ul>
