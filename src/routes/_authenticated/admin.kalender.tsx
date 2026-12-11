@@ -47,6 +47,7 @@ import {
   Combine,
   Plus,
   Plane,
+  ChevronDown,
 } from "lucide-react";
 import { exportCalendarImage, saveCanvasAsPng, setImageDuoNames } from "@/lib/download-image.client";
 import { listUpcomingSlots } from "@/lib/public-booking.functions";
@@ -97,6 +98,15 @@ function AdminKalenderPage() {
   const studiosQ = useQuery({ queryKey: ["admin-studios"], queryFn: () => listStudiosFn() });
   const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
   const [splittingSlotId, setSplittingSlotId] = useState<string | null>(null);
+  // Tage im Tab „Zeitfenster“ sind zugeklappt; per Tippen auf den Tageskopf aufklappen.
+  const [openDays, setOpenDays] = useState<Set<string>>(() => new Set());
+  const toggleDay = (dayKey: string) =>
+    setOpenDays((prev) => {
+      const next = new Set(prev);
+      if (next.has(dayKey)) next.delete(dayKey);
+      else next.add(dayKey);
+      return next;
+    });
 
   const slotsQ = useQuery({
     queryKey: ["admin-slots"],
@@ -358,15 +368,40 @@ function AdminKalenderPage() {
                 key={group.dayKey}
                 className="border border-champagne/15 bg-card"
               >
-                <header className="flex flex-wrap items-end justify-between gap-2 border-b border-champagne/15 px-4 py-3">
-                  <div>
-                    <div className="eyebrow text-champagne">
-                      {format(group.date, "EEEE", { locale: de })}
-                    </div>
-                    <h2 className="font-display text-xl text-vanilla">
-                      {format(group.date, "dd.MM.yyyy", { locale: de })}
-                    </h2>
-                  </div>
+                <header className={`flex flex-wrap items-end justify-between gap-2 px-4 py-3 ${openDays.has(group.dayKey) ? "border-b border-champagne/15" : ""}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleDay(group.dayKey)}
+                    aria-expanded={openDays.has(group.dayKey)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <ChevronDown
+                      size={20}
+                      className={`shrink-0 text-champagne transition-transform ${openDays.has(group.dayKey) ? "rotate-180" : ""}`}
+                    />
+                    <span className="min-w-0">
+                      <span className="eyebrow block text-champagne">
+                        {format(group.date, "EEEE", { locale: de })}
+                      </span>
+                      <span className="font-display block text-xl text-vanilla">
+                        {format(group.date, "dd.MM.yyyy", { locale: de })}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-vanilla/60">
+                        {group.slots
+                          .map((slot) => `${format(new Date(slot.starts_at), "HH:mm")}–${format(new Date(slot.ends_at), "HH:mm")}`)
+                          .join(" · ")}
+                        {group.slots.some((slot) => slot.is_duo) && (
+                          <span className="text-champagne"> · Duo</span>
+                        )}
+                        {group.slots.some((slot) => slot.status === "booked") && (
+                          <span className="text-champagne"> · gebucht</span>
+                        )}
+                        {group.slots.some((slot) => slot.is_hidden) && (
+                          <span className="text-vanilla/45"> · unsichtbar</span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
                   <div className="flex flex-col items-end gap-2">
                     <button
                       type="button"
@@ -396,7 +431,7 @@ function AdminKalenderPage() {
                       {group.slots.length === 1 ? "Zeitfenster" : "Zeitfenster"}{" "}
                       an diesem Tag
                     </p>
-                    {group.slots.length >= 2 && (
+                    {openDays.has(group.dayKey) && group.slots.length >= 2 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -423,6 +458,7 @@ function AdminKalenderPage() {
                     )}
                   </div>
                 </header>
+                {openDays.has(group.dayKey) && (
                 <div className="divide-y divide-champagne/10">
                   {group.slots.map((s) => {
                     const durationMinutes = Math.round(
@@ -706,6 +742,7 @@ function AdminKalenderPage() {
                     );
                   })}
                 </div>
+                )}
               </section>
             ))}
           </div>
