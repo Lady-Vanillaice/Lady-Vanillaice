@@ -95,6 +95,7 @@ import { Route as AuthenticatedAdminKalenderRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminKassenbuchRouteImport } from './routes/_authenticated/admin.kassenbuch'
 import { Route as AuthenticatedAdminKundenRouteImport } from './routes/_authenticated/admin.kunden'
 import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_authenticated/admin.newsletter'
+import { Route as AuthenticatedAdminSicherungRouteImport } from './routes/_authenticated/admin.sicherung'
 import { Route as AuthenticatedAdminStatusbilderRouteImport } from './routes/_authenticated/admin.statusbilder'
 import { Route as AuthenticatedAdminTermineRouteImport } from './routes/_authenticated/admin.termine'
 import { Route as AuthenticatedAdminTerminplanRouteImport } from './routes/_authenticated/admin.terminplan'
@@ -102,6 +103,7 @@ import { Route as AuthenticatedAdminUmplanenRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminWaescheRouteImport } from './routes/_authenticated/admin.waesche'
 import { Route as AuthenticatedAdminWartelisteRouteImport } from './routes/_authenticated/admin.warteliste'
 import { Route as ApiCronBookingEmailsRouteImport } from './routes/api/cron/booking-emails'
+import { Route as ApiCronDailyBackupRouteImport } from './routes/api/cron/daily-backup'
 import { Route as ApiPublicDuoResponseRouteImport } from './routes/api/public/duo-response'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as AuthenticatedAdminBuchungIdRouteImport } from './routes/_authenticated/admin.buchung.$id'
@@ -554,6 +556,12 @@ const AuthenticatedAdminNewsletterRoute =
     path: '/newsletter',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminSicherungRoute =
+  AuthenticatedAdminSicherungRouteImport.update({
+    id: '/sicherung',
+    path: '/sicherung',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminStatusbilderRoute =
   AuthenticatedAdminStatusbilderRouteImport.update({
     id: '/statusbilder',
@@ -593,6 +601,11 @@ const AuthenticatedAdminWartelisteRoute =
 const ApiCronBookingEmailsRoute = ApiCronBookingEmailsRouteImport.update({
   id: '/api/cron/booking-emails',
   path: '/api/cron/booking-emails',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronDailyBackupRoute = ApiCronDailyBackupRouteImport.update({
+  id: '/api/cron/daily-backup',
+  path: '/api/cron/daily-backup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicDuoResponseRoute = ApiPublicDuoResponseRouteImport.update({
@@ -732,6 +745,7 @@ export interface FileRoutesByFullPath {
   '/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
   '/admin/kunden': typeof AuthenticatedAdminKundenRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
+  '/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
   '/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
@@ -739,6 +753,7 @@ export interface FileRoutesByFullPath {
   '/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
+  '/api/cron/daily-backup': typeof ApiCronDailyBackupRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -834,6 +849,7 @@ export interface FileRoutesByTo {
   '/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
   '/admin/kunden': typeof AuthenticatedAdminKundenRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
+  '/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
   '/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
@@ -841,6 +857,7 @@ export interface FileRoutesByTo {
   '/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
+  '/api/cron/daily-backup': typeof ApiCronDailyBackupRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -939,6 +956,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
   '/_authenticated/admin/kunden': typeof AuthenticatedAdminKundenRoute
   '/_authenticated/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
+  '/_authenticated/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
   '/_authenticated/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
   '/_authenticated/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/_authenticated/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
@@ -946,6 +964,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/_authenticated/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
+  '/api/cron/daily-backup': typeof ApiCronDailyBackupRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -1044,6 +1063,7 @@ export interface FileRouteTypes {
     | '/admin/kassenbuch'
     | '/admin/kunden'
     | '/admin/newsletter'
+    | '/admin/sicherung'
     | '/admin/statusbilder'
     | '/admin/termine'
     | '/admin/terminplan'
@@ -1051,6 +1071,7 @@ export interface FileRouteTypes {
     | '/admin/waesche'
     | '/admin/warteliste'
     | '/api/cron/booking-emails'
+    | '/api/cron/daily-backup'
     | '/api/public/duo-response'
     | '/lovable/email/suppression'
     | '/admin/'
@@ -1146,6 +1167,7 @@ export interface FileRouteTypes {
     | '/admin/kassenbuch'
     | '/admin/kunden'
     | '/admin/newsletter'
+    | '/admin/sicherung'
     | '/admin/statusbilder'
     | '/admin/termine'
     | '/admin/terminplan'
@@ -1153,6 +1175,7 @@ export interface FileRouteTypes {
     | '/admin/waesche'
     | '/admin/warteliste'
     | '/api/cron/booking-emails'
+    | '/api/cron/daily-backup'
     | '/api/public/duo-response'
     | '/lovable/email/suppression'
     | '/admin'
@@ -1250,6 +1273,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/kassenbuch'
     | '/_authenticated/admin/kunden'
     | '/_authenticated/admin/newsletter'
+    | '/_authenticated/admin/sicherung'
     | '/_authenticated/admin/statusbilder'
     | '/_authenticated/admin/termine'
     | '/_authenticated/admin/terminplan'
@@ -1257,6 +1281,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/waesche'
     | '/_authenticated/admin/warteliste'
     | '/api/cron/booking-emails'
+    | '/api/cron/daily-backup'
     | '/api/public/duo-response'
     | '/lovable/email/suppression'
     | '/_authenticated/admin/'
@@ -1343,6 +1368,7 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiCronBookingEmailsRoute: typeof ApiCronBookingEmailsRoute
+  ApiCronDailyBackupRoute: typeof ApiCronDailyBackupRoute
   ApiPublicDuoResponseRoute: typeof ApiPublicDuoResponseRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
   ApiPublicCalendarSplatRoute: typeof ApiPublicCalendarSplatRoute
@@ -1956,6 +1982,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminNewsletterRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/sicherung': {
+      id: '/_authenticated/admin/sicherung'
+      path: '/sicherung'
+      fullPath: '/admin/sicherung'
+      preLoaderRoute: typeof AuthenticatedAdminSicherungRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/statusbilder': {
       id: '/_authenticated/admin/statusbilder'
       path: '/statusbilder'
@@ -2003,6 +2036,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cron/booking-emails'
       fullPath: '/api/cron/booking-emails'
       preLoaderRoute: typeof ApiCronBookingEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/daily-backup': {
+      id: '/api/cron/daily-backup'
+      path: '/api/cron/daily-backup'
+      fullPath: '/api/cron/daily-backup'
+      preLoaderRoute: typeof ApiCronDailyBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/duo-response': {
@@ -2084,6 +2124,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminKassenbuchRoute: typeof AuthenticatedAdminKassenbuchRoute
   AuthenticatedAdminKundenRoute: typeof AuthenticatedAdminKundenRoute
   AuthenticatedAdminNewsletterRoute: typeof AuthenticatedAdminNewsletterRoute
+  AuthenticatedAdminSicherungRoute: typeof AuthenticatedAdminSicherungRoute
   AuthenticatedAdminStatusbilderRoute: typeof AuthenticatedAdminStatusbilderRoute
   AuthenticatedAdminTermineRoute: typeof AuthenticatedAdminTermineRoute
   AuthenticatedAdminTerminplanRoute: typeof AuthenticatedAdminTerminplanRoute
@@ -2109,6 +2150,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminKassenbuchRoute: AuthenticatedAdminKassenbuchRoute,
   AuthenticatedAdminKundenRoute: AuthenticatedAdminKundenRoute,
   AuthenticatedAdminNewsletterRoute: AuthenticatedAdminNewsletterRoute,
+  AuthenticatedAdminSicherungRoute: AuthenticatedAdminSicherungRoute,
   AuthenticatedAdminStatusbilderRoute: AuthenticatedAdminStatusbilderRoute,
   AuthenticatedAdminTermineRoute: AuthenticatedAdminTermineRoute,
   AuthenticatedAdminTerminplanRoute: AuthenticatedAdminTerminplanRoute,
@@ -2210,6 +2252,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiCronBookingEmailsRoute: ApiCronBookingEmailsRoute,
+  ApiCronDailyBackupRoute: ApiCronDailyBackupRoute,
   ApiPublicDuoResponseRoute: ApiPublicDuoResponseRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
   ApiPublicCalendarSplatRoute: ApiPublicCalendarSplatRoute,

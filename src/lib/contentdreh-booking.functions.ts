@@ -37,12 +37,24 @@ export const submitContentdrehBooking = createServerFn({ method: "POST" })
       if (buffer.length === 0 || buffer.length > MAX_IMAGE_BYTES) {
         throw new Error("Bild ist zu groß oder ungültig (max. 8 MB).");
       }
-      const ext = (data.photo.filename.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+      // Sicherheitsprüfung: Ist die Datei wirklich ein Bild? (Prüft den Dateianfang,
+      // nicht nur den Namen – getarnte Programme oder Skripte werden abgelehnt.)
+      const head = buffer.subarray(0, 16);
+      const ascii = head.toString("latin1");
+      const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+      const isPng = head[0] === 0x89 && ascii.slice(1, 4) === "PNG";
+      const isWebp = ascii.slice(0, 4) === "RIFF" && ascii.slice(8, 12) === "WEBP";
+      const isHeic = ascii.slice(4, 8) === "ftyp" && /^(heic|heix|hevc|hevx|mif1|msf1|heim|heis)$/.test(ascii.slice(8, 12));
+      if (!(isJpeg || isPng || isWebp || isHeic)) {
+        throw new Error("Die Datei ist kein gültiges Foto (erlaubt: JPG, PNG, WEBP, HEIC).");
+      }
+      const realType = isJpeg ? "image/jpeg" : isPng ? "image/png" : isWebp ? "image/webp" : data.photo.content_type;
+      const ext = isJpeg ? "jpg" : isPng ? "png" : isWebp ? "webp" : "heic";
       const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
       const path = `${new Date().toISOString().slice(0, 10)}/${safeName}`;
       const { error: upErr } = await supabaseAdmin.storage
         .from("contentdreh-uploads")
-        .upload(path, buffer, { contentType: data.photo.content_type, upsert: false });
+        .upload(path, buffer, { contentType: realType, upsert: false });
       if (upErr) {
         console.error("Failed to upload contentdreh photo", upErr);
         throw new Error("Foto konnte nicht hochgeladen werden. Bitte versuche es später erneut.");

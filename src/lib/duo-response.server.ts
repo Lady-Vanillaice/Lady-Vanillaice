@@ -28,8 +28,17 @@ export async function verifyDuoResponseToken(
   bookingId: string,
   decision: DuoDecision,
   token: string,
+  exp?: string | null,
 ): Promise<boolean> {
-  const expected = await createDuoResponseToken(bookingId, decision);
+  // Neue Links laufen nach 30 Tagen ab (exp im Link, mit signiert).
+  // Ältere Links ohne Ablaufdatum gelten weiter, bis die Anfrage entschieden ist.
+  let expected: string;
+  if (exp) {
+    if (!/^\d{10,14}$/.test(exp) || Number(exp) < Date.now()) return false;
+    expected = await signValue(`${bookingId}:${decision}:${exp}`);
+  } else {
+    expected = await createDuoResponseToken(bookingId, decision);
+  }
   if (token.length !== expected.length) return false;
   let mismatch = 0;
   for (let index = 0; index < token.length; index += 1) {
@@ -38,11 +47,14 @@ export async function verifyDuoResponseToken(
   return mismatch === 0;
 }
 
+const LINK_DAYS = 30;
+
 export async function createDuoResponseLinks(bookingId: string) {
-  const acceptToken = await createDuoResponseToken(bookingId, "accept");
-  const declineToken = await createDuoResponseToken(bookingId, "decline");
+  const exp = String(Date.now() + LINK_DAYS * 24 * 60 * 60_000);
+  const acceptToken = await signValue(`${bookingId}:accept:${exp}`);
+  const declineToken = await signValue(`${bookingId}:decline:${exp}`);
   const makeUrl = (decision: DuoDecision, token: string) =>
-    `${SITE_URL}/api/public/duo-response?id=${encodeURIComponent(bookingId)}&decision=${decision}&token=${token}`;
+    `${SITE_URL}/api/public/duo-response?id=${encodeURIComponent(bookingId)}&decision=${decision}&exp=${exp}&token=${token}`;
   return {
     acceptUrl: makeUrl("accept", acceptToken),
     declineUrl: makeUrl("decline", declineToken),

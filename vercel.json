@@ -77,6 +77,10 @@
     {
       "path": "/api/cron/booking-emails",
       "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/daily-backup",
+      "schedule": "30 2 * * *"
     }
   ]
 }

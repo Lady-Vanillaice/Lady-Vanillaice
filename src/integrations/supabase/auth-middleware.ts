@@ -98,6 +98,14 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: No user ID found in token');
     }
 
+    // ADMIN_2FA_CHECK (eingefügt von scripts/ensure-admin-2fa.mjs): 2-Faktor-Code ist Pflicht.
+    {
+      const { hasValid2fa } = await import('@/lib/admin-2fa.server');
+      if (!(await hasValid2fa(String(data.claims.sub)))) {
+        throw new Error('2FA_REQUIRED: Bitte zuerst den Code aus deiner E-Mail eingeben.');
+      }
+    }
+
     return next({
       context: {
         supabase,

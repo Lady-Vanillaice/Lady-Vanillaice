@@ -15,6 +15,7 @@ import { template as duoPriceConfirmationTemplate } from './duo-price-confirmati
 import { template as wornItemsRequestTemplate } from './worn-items-request'
 import { template as wornItemsOfferTemplate } from './worn-items-offer'
 import { template as chatReplyTemplate } from './chat-reply'
+import { template as adminLoginCodeTemplate } from './admin-login-code'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -41,6 +42,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'worn-items-request': wornItemsRequestTemplate,
   'worn-items-offer': wornItemsOfferTemplate,
   'chat-reply': chatReplyTemplate,
+  'admin-login-code': adminLoginCodeTemplate,
   'duo-price-confirmation': duoPriceConfirmationTemplate,
 }
 

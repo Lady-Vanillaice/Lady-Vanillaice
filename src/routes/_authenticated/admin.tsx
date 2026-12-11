@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyRole } from "@/lib/booking.functions";
+import { getAdmin2faStatus, sendAdmin2faCode, verifyAdmin2faCode } from "@/lib/admin-2fa.functions";
 import {
   requestAdminAccess,
   getMyAdminRequest,
@@ -19,6 +20,72 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function AdminLayout() {
+  // 2-Faktor-Login: erst Code aus der E-Mail, dann Admin-Bereich.
+  const statusFn = useServerFn(getAdmin2faStatus);
+  const [verified, setVerified] = useState<boolean | null>(null);
+  useEffect(() => {
+    statusFn().then((r) => setVerified(r.verified)).catch(() => setVerified(false));
+  }, [statusFn]);
+  if (verified === null) return <div className="min-h-screen pt-40 text-center text-vanilla/60">Wird geladen…</div>;
+  if (!verified) return <TwoFactorGate onDone={() => setVerified(true)} />;
+  return <AdminLayoutInner />;
+}
+
+function TwoFactorGate({ onDone }: { onDone: () => void }) {
+  const navigate = useNavigate();
+  const sendFn = useServerFn(sendAdmin2faCode);
+  const verifyFn = useServerFn(verifyAdmin2faCode);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const cleanErr = (e: unknown) => {
+    const m = e instanceof Error ? e.message : "";
+    return m && m.length < 200 && !m.startsWith("[") ? m : "Das hat nicht geklappt. Bitte noch einmal versuchen.";
+  };
+  async function send() {
+    setBusy(true); setErr(null);
+    try { const r = await sendFn(); setSentTo(r.sentTo); } catch (e) { setErr(cleanErr(e)); } finally { setBusy(false); }
+  }
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    try { await verifyFn({ data: { code: code.replace(/\s/g, "") } }); onDone(); } catch (e2) { setErr(cleanErr(e2)); } finally { setBusy(false); }
+  }
+  useEffect(() => { void send(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      <PageHeader eyebrow="Sicherheit" title={<>Code <em className="font-script gold-text not-italic">eingeben</em></>} />
+      <section className="py-16">
+        <div className="container-luxe max-w-md text-center bg-card border border-champagne/20 p-8">
+          <ShieldAlert className="mx-auto text-champagne mb-4" size={30} />
+          <p className="text-vanilla/70 mb-5 leading-relaxed text-sm">
+            {sentTo ? <>Ich habe dir einen 6-stelligen Code an <strong>{sentTo}</strong> geschickt. Er gilt 10 Minuten.</> : busy ? "Code wird verschickt…" : "Wir schicken dir einen Code per E-Mail."}
+          </p>
+          <form onSubmit={verify} className="space-y-3">
+            <input
+              className="input-luxe w-full text-center text-2xl tracking-[0.5em]"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={7}
+              placeholder="••••••"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, "").slice(0, 6))}
+              autoFocus
+            />
+            <button type="submit" disabled={busy || code.length !== 6} className="btn-gold w-full disabled:opacity-40">Bestätigen</button>
+          </form>
+          {err && <p className="mt-3 text-xs text-bordeaux">{err}</p>}
+          <button type="button" onClick={send} disabled={busy} className="mt-5 text-xs text-vanilla/50 hover:text-champagne uppercase tracking-widest disabled:opacity-40">Neuen Code schicken</button>
+          <p className="mt-4 text-[0.7rem] text-vanilla/40">Dieses Gerät wird danach 30 Tage gemerkt.</p>
+          <button type="button" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }} className="mt-4 block mx-auto text-xs text-vanilla/40 hover:text-champagne uppercase tracking-widest">Abmelden</button>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function AdminLayoutInner() {
   const navigate = useNavigate();
   const checkRole = useServerFn(getMyRole);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);

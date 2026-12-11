@@ -40,6 +40,7 @@ const groups = `const HUB_GROUPS: HubGroup[] = [
     { to: "/admin/erfahrungsberichte", title: "Erfahrungsberichte", description: "Eingegangene Erfahrungsberichte prüfen und freigeben.", Icon: Quote },
     { to: "/admin/statusbilder", title: "Statusbilder", description: "Alle Kategorien als WhatsApp-Statusbild herunterladen.", Icon: Download },
     { to: "/admin/agb", title: "AGB bearbeiten", description: "AGB-Text der Website verwalten.", Icon: MessageSquare },
+    { to: "/admin/sicherung", title: "Datensicherung", description: "Tägliche Sicherung aller Daten – ansehen und herunterladen.", Icon: ShieldCheck },
   ]},
 ];`;
 text = text.slice(0, groupsStart) + groups + text.slice(groupsEnd + 2);

@@ -41,8 +41,8 @@ export const Route = createFileRoute("/api/public/duo-response")({
         }
 
         const { verifyDuoResponseToken } = await import("@/lib/duo-response.server");
-        if (!(await verifyDuoResponseToken(id, decision, token))) {
-          return responsePage("Ungültiger Link", "Dieser Antwortlink konnte nicht bestätigt werden.", false);
+        if (!(await verifyDuoResponseToken(id, decision, token, url.searchParams.get("exp")))) {
+          return responsePage("Ungültiger oder abgelaufener Link", "Dieser Antwortlink ist abgelaufen oder konnte nicht bestätigt werden. Bitte schreib mir kurz im Chat auf der Website.", false);
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
