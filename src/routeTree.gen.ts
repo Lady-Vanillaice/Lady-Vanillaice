@@ -22,12 +22,28 @@ import { Route as ContentDrehRouteImport } from './routes/content-dreh'
 import { Route as CustomRouteImport } from './routes/custom'
 import { Route as CustomClipsRouteImport } from './routes/custom-clips'
 import { Route as DatenschutzRouteImport } from './routes/datenschutz'
+import { Route as DominaAllgaeuRouteImport } from './routes/domina-allgaeu'
+import { Route as DominaAugsburgRouteImport } from './routes/domina-augsburg'
 import { Route as DominaClipsRouteImport } from './routes/domina-clips'
+import { Route as DominaFreisingErdingRouteImport } from './routes/domina-freising-erding'
 import { Route as DominaFuerAnfaengerRouteImport } from './routes/domina-fuer-anfaenger'
+import { Route as DominaGarmischOberlandRouteImport } from './routes/domina-garmisch-oberland'
+import { Route as DominaIngolstadtRouteImport } from './routes/domina-ingolstadt'
+import { Route as DominaInnsbruckRouteImport } from './routes/domina-innsbruck'
+import { Route as DominaLandshutRouteImport } from './routes/domina-landshut'
 import { Route as DominaMuenchenRouteImport } from './routes/domina-muenchen'
 import { Route as DominaNuernbergRouteImport } from './routes/domina-nuernberg'
 import { Route as DominaOesterreichRouteImport } from './routes/domina-oesterreich'
+import { Route as DominaPassauRouteImport } from './routes/domina-passau'
+import { Route as DominaRegensburgRouteImport } from './routes/domina-regensburg'
+import { Route as DominaRosenheimRouteImport } from './routes/domina-rosenheim'
+import { Route as DominaSalzburgRouteImport } from './routes/domina-salzburg'
+import { Route as DominaSchweizRouteImport } from './routes/domina-schweiz'
 import { Route as DominaStudioMuenchenRouteImport } from './routes/domina-studio-muenchen'
+import { Route as DominaStuttgartRouteImport } from './routes/domina-stuttgart'
+import { Route as DominaUlmRouteImport } from './routes/domina-ulm'
+import { Route as DominaWienRouteImport } from './routes/domina-wien'
+import { Route as DominaWuerzburgRouteImport } from './routes/domina-wuerzburg'
 import { Route as DuoDominaMuenchenRouteImport } from './routes/duo-domina-muenchen'
 import { Route as DuoSessionsRouteImport } from './routes/duo-sessions'
 import { Route as ErfahrungsberichteRouteImport } from './routes/erfahrungsberichte'
@@ -41,7 +57,9 @@ import { Route as GetrageneNylonsRouteImport } from './routes/getragene-nylons'
 import { Route as GetrageneWaescheRouteImport } from './routes/getragene-waesche'
 import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as KalenderRouteImport } from './routes/kalender'
+import { Route as KeuschhaltungDominaRouteImport } from './routes/keuschhaltung-domina'
 import { Route as KontaktRouteImport } from './routes/kontakt'
+import { Route as KurzfristigeDominaTermineRouteImport } from './routes/kurzfristige-domina-termine'
 import { Route as LangzeiterziehungRouteImport } from './routes/langzeiterziehung'
 import { Route as LeistungenRouteImport } from './routes/leistungen'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -157,14 +175,49 @@ const DatenschutzRoute = DatenschutzRouteImport.update({
   path: '/datenschutz',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DominaAllgaeuRoute = DominaAllgaeuRouteImport.update({
+  id: '/domina-allgaeu',
+  path: '/domina-allgaeu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaAugsburgRoute = DominaAugsburgRouteImport.update({
+  id: '/domina-augsburg',
+  path: '/domina-augsburg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DominaClipsRoute = DominaClipsRouteImport.update({
   id: '/domina-clips',
   path: '/domina-clips',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DominaFreisingErdingRoute = DominaFreisingErdingRouteImport.update({
+  id: '/domina-freising-erding',
+  path: '/domina-freising-erding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DominaFuerAnfaengerRoute = DominaFuerAnfaengerRouteImport.update({
   id: '/domina-fuer-anfaenger',
   path: '/domina-fuer-anfaenger',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaGarmischOberlandRoute = DominaGarmischOberlandRouteImport.update({
+  id: '/domina-garmisch-oberland',
+  path: '/domina-garmisch-oberland',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaIngolstadtRoute = DominaIngolstadtRouteImport.update({
+  id: '/domina-ingolstadt',
+  path: '/domina-ingolstadt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaInnsbruckRoute = DominaInnsbruckRouteImport.update({
+  id: '/domina-innsbruck',
+  path: '/domina-innsbruck',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaLandshutRoute = DominaLandshutRouteImport.update({
+  id: '/domina-landshut',
+  path: '/domina-landshut',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DominaMuenchenRoute = DominaMuenchenRouteImport.update({
@@ -182,9 +235,54 @@ const DominaOesterreichRoute = DominaOesterreichRouteImport.update({
   path: '/domina-oesterreich',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DominaPassauRoute = DominaPassauRouteImport.update({
+  id: '/domina-passau',
+  path: '/domina-passau',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaRegensburgRoute = DominaRegensburgRouteImport.update({
+  id: '/domina-regensburg',
+  path: '/domina-regensburg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaRosenheimRoute = DominaRosenheimRouteImport.update({
+  id: '/domina-rosenheim',
+  path: '/domina-rosenheim',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaSalzburgRoute = DominaSalzburgRouteImport.update({
+  id: '/domina-salzburg',
+  path: '/domina-salzburg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaSchweizRoute = DominaSchweizRouteImport.update({
+  id: '/domina-schweiz',
+  path: '/domina-schweiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DominaStudioMuenchenRoute = DominaStudioMuenchenRouteImport.update({
   id: '/domina-studio-muenchen',
   path: '/domina-studio-muenchen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaStuttgartRoute = DominaStuttgartRouteImport.update({
+  id: '/domina-stuttgart',
+  path: '/domina-stuttgart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaUlmRoute = DominaUlmRouteImport.update({
+  id: '/domina-ulm',
+  path: '/domina-ulm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaWienRoute = DominaWienRouteImport.update({
+  id: '/domina-wien',
+  path: '/domina-wien',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DominaWuerzburgRoute = DominaWuerzburgRouteImport.update({
+  id: '/domina-wuerzburg',
+  path: '/domina-wuerzburg',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DuoDominaMuenchenRoute = DuoDominaMuenchenRouteImport.update({
@@ -252,11 +350,22 @@ const KalenderRoute = KalenderRouteImport.update({
   path: '/kalender',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KeuschhaltungDominaRoute = KeuschhaltungDominaRouteImport.update({
+  id: '/keuschhaltung-domina',
+  path: '/keuschhaltung-domina',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KontaktRoute = KontaktRouteImport.update({
   id: '/kontakt',
   path: '/kontakt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KurzfristigeDominaTermineRoute =
+  KurzfristigeDominaTermineRouteImport.update({
+    id: '/kurzfristige-domina-termine',
+    path: '/kurzfristige-domina-termine',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LangzeiterziehungRoute = LangzeiterziehungRouteImport.update({
   id: '/langzeiterziehung',
   path: '/langzeiterziehung',
@@ -545,12 +654,28 @@ export interface FileRoutesByFullPath {
   '/custom': typeof CustomRoute
   '/custom-clips': typeof CustomClipsRoute
   '/datenschutz': typeof DatenschutzRoute
+  '/domina-allgaeu': typeof DominaAllgaeuRoute
+  '/domina-augsburg': typeof DominaAugsburgRoute
   '/domina-clips': typeof DominaClipsRoute
+  '/domina-freising-erding': typeof DominaFreisingErdingRoute
   '/domina-fuer-anfaenger': typeof DominaFuerAnfaengerRoute
+  '/domina-garmisch-oberland': typeof DominaGarmischOberlandRoute
+  '/domina-ingolstadt': typeof DominaIngolstadtRoute
+  '/domina-innsbruck': typeof DominaInnsbruckRoute
+  '/domina-landshut': typeof DominaLandshutRoute
   '/domina-muenchen': typeof DominaMuenchenRoute
   '/domina-nuernberg': typeof DominaNuernbergRoute
   '/domina-oesterreich': typeof DominaOesterreichRoute
+  '/domina-passau': typeof DominaPassauRoute
+  '/domina-regensburg': typeof DominaRegensburgRoute
+  '/domina-rosenheim': typeof DominaRosenheimRoute
+  '/domina-salzburg': typeof DominaSalzburgRoute
+  '/domina-schweiz': typeof DominaSchweizRoute
   '/domina-studio-muenchen': typeof DominaStudioMuenchenRoute
+  '/domina-stuttgart': typeof DominaStuttgartRoute
+  '/domina-ulm': typeof DominaUlmRoute
+  '/domina-wien': typeof DominaWienRoute
+  '/domina-wuerzburg': typeof DominaWuerzburgRoute
   '/duo-domina-muenchen': typeof DuoDominaMuenchenRoute
   '/duo-sessions': typeof DuoSessionsRoute
   '/erfahrungsberichte': typeof ErfahrungsberichteRoute
@@ -564,7 +689,9 @@ export interface FileRoutesByFullPath {
   '/getragene-waesche': typeof GetrageneWaescheRoute
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
+  '/keuschhaltung-domina': typeof KeuschhaltungDominaRoute
   '/kontakt': typeof KontaktRoute
+  '/kurzfristige-domina-termine': typeof KurzfristigeDominaTermineRoute
   '/langzeiterziehung': typeof LangzeiterziehungRoute
   '/leistungen': typeof LeistungenRoute
   '/mcp': typeof McpRoute
@@ -629,12 +756,28 @@ export interface FileRoutesByTo {
   '/custom': typeof CustomRoute
   '/custom-clips': typeof CustomClipsRoute
   '/datenschutz': typeof DatenschutzRoute
+  '/domina-allgaeu': typeof DominaAllgaeuRoute
+  '/domina-augsburg': typeof DominaAugsburgRoute
   '/domina-clips': typeof DominaClipsRoute
+  '/domina-freising-erding': typeof DominaFreisingErdingRoute
   '/domina-fuer-anfaenger': typeof DominaFuerAnfaengerRoute
+  '/domina-garmisch-oberland': typeof DominaGarmischOberlandRoute
+  '/domina-ingolstadt': typeof DominaIngolstadtRoute
+  '/domina-innsbruck': typeof DominaInnsbruckRoute
+  '/domina-landshut': typeof DominaLandshutRoute
   '/domina-muenchen': typeof DominaMuenchenRoute
   '/domina-nuernberg': typeof DominaNuernbergRoute
   '/domina-oesterreich': typeof DominaOesterreichRoute
+  '/domina-passau': typeof DominaPassauRoute
+  '/domina-regensburg': typeof DominaRegensburgRoute
+  '/domina-rosenheim': typeof DominaRosenheimRoute
+  '/domina-salzburg': typeof DominaSalzburgRoute
+  '/domina-schweiz': typeof DominaSchweizRoute
   '/domina-studio-muenchen': typeof DominaStudioMuenchenRoute
+  '/domina-stuttgart': typeof DominaStuttgartRoute
+  '/domina-ulm': typeof DominaUlmRoute
+  '/domina-wien': typeof DominaWienRoute
+  '/domina-wuerzburg': typeof DominaWuerzburgRoute
   '/duo-domina-muenchen': typeof DuoDominaMuenchenRoute
   '/duo-sessions': typeof DuoSessionsRoute
   '/erfahrungsberichte': typeof ErfahrungsberichteRoute
@@ -648,7 +791,9 @@ export interface FileRoutesByTo {
   '/getragene-waesche': typeof GetrageneWaescheRoute
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
+  '/keuschhaltung-domina': typeof KeuschhaltungDominaRoute
   '/kontakt': typeof KontaktRoute
+  '/kurzfristige-domina-termine': typeof KurzfristigeDominaTermineRoute
   '/langzeiterziehung': typeof LangzeiterziehungRoute
   '/leistungen': typeof LeistungenRoute
   '/mcp': typeof McpRoute
@@ -714,12 +859,28 @@ export interface FileRoutesById {
   '/custom': typeof CustomRoute
   '/custom-clips': typeof CustomClipsRoute
   '/datenschutz': typeof DatenschutzRoute
+  '/domina-allgaeu': typeof DominaAllgaeuRoute
+  '/domina-augsburg': typeof DominaAugsburgRoute
   '/domina-clips': typeof DominaClipsRoute
+  '/domina-freising-erding': typeof DominaFreisingErdingRoute
   '/domina-fuer-anfaenger': typeof DominaFuerAnfaengerRoute
+  '/domina-garmisch-oberland': typeof DominaGarmischOberlandRoute
+  '/domina-ingolstadt': typeof DominaIngolstadtRoute
+  '/domina-innsbruck': typeof DominaInnsbruckRoute
+  '/domina-landshut': typeof DominaLandshutRoute
   '/domina-muenchen': typeof DominaMuenchenRoute
   '/domina-nuernberg': typeof DominaNuernbergRoute
   '/domina-oesterreich': typeof DominaOesterreichRoute
+  '/domina-passau': typeof DominaPassauRoute
+  '/domina-regensburg': typeof DominaRegensburgRoute
+  '/domina-rosenheim': typeof DominaRosenheimRoute
+  '/domina-salzburg': typeof DominaSalzburgRoute
+  '/domina-schweiz': typeof DominaSchweizRoute
   '/domina-studio-muenchen': typeof DominaStudioMuenchenRoute
+  '/domina-stuttgart': typeof DominaStuttgartRoute
+  '/domina-ulm': typeof DominaUlmRoute
+  '/domina-wien': typeof DominaWienRoute
+  '/domina-wuerzburg': typeof DominaWuerzburgRoute
   '/duo-domina-muenchen': typeof DuoDominaMuenchenRoute
   '/duo-sessions': typeof DuoSessionsRoute
   '/erfahrungsberichte': typeof ErfahrungsberichteRoute
@@ -733,7 +894,9 @@ export interface FileRoutesById {
   '/getragene-waesche': typeof GetrageneWaescheRoute
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
+  '/keuschhaltung-domina': typeof KeuschhaltungDominaRoute
   '/kontakt': typeof KontaktRoute
+  '/kurzfristige-domina-termine': typeof KurzfristigeDominaTermineRoute
   '/langzeiterziehung': typeof LangzeiterziehungRoute
   '/leistungen': typeof LeistungenRoute
   '/mcp': typeof McpRoute
@@ -800,12 +963,28 @@ export interface FileRouteTypes {
     | '/custom'
     | '/custom-clips'
     | '/datenschutz'
+    | '/domina-allgaeu'
+    | '/domina-augsburg'
     | '/domina-clips'
+    | '/domina-freising-erding'
     | '/domina-fuer-anfaenger'
+    | '/domina-garmisch-oberland'
+    | '/domina-ingolstadt'
+    | '/domina-innsbruck'
+    | '/domina-landshut'
     | '/domina-muenchen'
     | '/domina-nuernberg'
     | '/domina-oesterreich'
+    | '/domina-passau'
+    | '/domina-regensburg'
+    | '/domina-rosenheim'
+    | '/domina-salzburg'
+    | '/domina-schweiz'
     | '/domina-studio-muenchen'
+    | '/domina-stuttgart'
+    | '/domina-ulm'
+    | '/domina-wien'
+    | '/domina-wuerzburg'
     | '/duo-domina-muenchen'
     | '/duo-sessions'
     | '/erfahrungsberichte'
@@ -819,7 +998,9 @@ export interface FileRouteTypes {
     | '/getragene-waesche'
     | '/impressum'
     | '/kalender'
+    | '/keuschhaltung-domina'
     | '/kontakt'
+    | '/kurzfristige-domina-termine'
     | '/langzeiterziehung'
     | '/leistungen'
     | '/mcp'
@@ -884,12 +1065,28 @@ export interface FileRouteTypes {
     | '/custom'
     | '/custom-clips'
     | '/datenschutz'
+    | '/domina-allgaeu'
+    | '/domina-augsburg'
     | '/domina-clips'
+    | '/domina-freising-erding'
     | '/domina-fuer-anfaenger'
+    | '/domina-garmisch-oberland'
+    | '/domina-ingolstadt'
+    | '/domina-innsbruck'
+    | '/domina-landshut'
     | '/domina-muenchen'
     | '/domina-nuernberg'
     | '/domina-oesterreich'
+    | '/domina-passau'
+    | '/domina-regensburg'
+    | '/domina-rosenheim'
+    | '/domina-salzburg'
+    | '/domina-schweiz'
     | '/domina-studio-muenchen'
+    | '/domina-stuttgart'
+    | '/domina-ulm'
+    | '/domina-wien'
+    | '/domina-wuerzburg'
     | '/duo-domina-muenchen'
     | '/duo-sessions'
     | '/erfahrungsberichte'
@@ -903,7 +1100,9 @@ export interface FileRouteTypes {
     | '/getragene-waesche'
     | '/impressum'
     | '/kalender'
+    | '/keuschhaltung-domina'
     | '/kontakt'
+    | '/kurzfristige-domina-termine'
     | '/langzeiterziehung'
     | '/leistungen'
     | '/mcp'
@@ -968,12 +1167,28 @@ export interface FileRouteTypes {
     | '/custom'
     | '/custom-clips'
     | '/datenschutz'
+    | '/domina-allgaeu'
+    | '/domina-augsburg'
     | '/domina-clips'
+    | '/domina-freising-erding'
     | '/domina-fuer-anfaenger'
+    | '/domina-garmisch-oberland'
+    | '/domina-ingolstadt'
+    | '/domina-innsbruck'
+    | '/domina-landshut'
     | '/domina-muenchen'
     | '/domina-nuernberg'
     | '/domina-oesterreich'
+    | '/domina-passau'
+    | '/domina-regensburg'
+    | '/domina-rosenheim'
+    | '/domina-salzburg'
+    | '/domina-schweiz'
     | '/domina-studio-muenchen'
+    | '/domina-stuttgart'
+    | '/domina-ulm'
+    | '/domina-wien'
+    | '/domina-wuerzburg'
     | '/duo-domina-muenchen'
     | '/duo-sessions'
     | '/erfahrungsberichte'
@@ -987,7 +1202,9 @@ export interface FileRouteTypes {
     | '/getragene-waesche'
     | '/impressum'
     | '/kalender'
+    | '/keuschhaltung-domina'
     | '/kontakt'
+    | '/kurzfristige-domina-termine'
     | '/langzeiterziehung'
     | '/leistungen'
     | '/mcp'
@@ -1054,12 +1271,28 @@ export interface RootRouteChildren {
   CustomRoute: typeof CustomRoute
   CustomClipsRoute: typeof CustomClipsRoute
   DatenschutzRoute: typeof DatenschutzRoute
+  DominaAllgaeuRoute: typeof DominaAllgaeuRoute
+  DominaAugsburgRoute: typeof DominaAugsburgRoute
   DominaClipsRoute: typeof DominaClipsRoute
+  DominaFreisingErdingRoute: typeof DominaFreisingErdingRoute
   DominaFuerAnfaengerRoute: typeof DominaFuerAnfaengerRoute
+  DominaGarmischOberlandRoute: typeof DominaGarmischOberlandRoute
+  DominaIngolstadtRoute: typeof DominaIngolstadtRoute
+  DominaInnsbruckRoute: typeof DominaInnsbruckRoute
+  DominaLandshutRoute: typeof DominaLandshutRoute
   DominaMuenchenRoute: typeof DominaMuenchenRoute
   DominaNuernbergRoute: typeof DominaNuernbergRoute
   DominaOesterreichRoute: typeof DominaOesterreichRoute
+  DominaPassauRoute: typeof DominaPassauRoute
+  DominaRegensburgRoute: typeof DominaRegensburgRoute
+  DominaRosenheimRoute: typeof DominaRosenheimRoute
+  DominaSalzburgRoute: typeof DominaSalzburgRoute
+  DominaSchweizRoute: typeof DominaSchweizRoute
   DominaStudioMuenchenRoute: typeof DominaStudioMuenchenRoute
+  DominaStuttgartRoute: typeof DominaStuttgartRoute
+  DominaUlmRoute: typeof DominaUlmRoute
+  DominaWienRoute: typeof DominaWienRoute
+  DominaWuerzburgRoute: typeof DominaWuerzburgRoute
   DuoDominaMuenchenRoute: typeof DuoDominaMuenchenRoute
   DuoSessionsRoute: typeof DuoSessionsRoute
   ErfahrungsberichteRoute: typeof ErfahrungsberichteRoute
@@ -1073,7 +1306,9 @@ export interface RootRouteChildren {
   GetrageneWaescheRoute: typeof GetrageneWaescheRoute
   ImpressumRoute: typeof ImpressumRoute
   KalenderRoute: typeof KalenderRoute
+  KeuschhaltungDominaRoute: typeof KeuschhaltungDominaRoute
   KontaktRoute: typeof KontaktRoute
+  KurzfristigeDominaTermineRoute: typeof KurzfristigeDominaTermineRoute
   LangzeiterziehungRoute: typeof LangzeiterziehungRoute
   LeistungenRoute: typeof LeistungenRoute
   McpRoute: typeof McpRoute
@@ -1198,6 +1433,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DatenschutzRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/domina-allgaeu': {
+      id: '/domina-allgaeu'
+      path: '/domina-allgaeu'
+      fullPath: '/domina-allgaeu'
+      preLoaderRoute: typeof DominaAllgaeuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-augsburg': {
+      id: '/domina-augsburg'
+      path: '/domina-augsburg'
+      fullPath: '/domina-augsburg'
+      preLoaderRoute: typeof DominaAugsburgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/domina-clips': {
       id: '/domina-clips'
       path: '/domina-clips'
@@ -1205,11 +1454,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DominaClipsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/domina-freising-erding': {
+      id: '/domina-freising-erding'
+      path: '/domina-freising-erding'
+      fullPath: '/domina-freising-erding'
+      preLoaderRoute: typeof DominaFreisingErdingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/domina-fuer-anfaenger': {
       id: '/domina-fuer-anfaenger'
       path: '/domina-fuer-anfaenger'
       fullPath: '/domina-fuer-anfaenger'
       preLoaderRoute: typeof DominaFuerAnfaengerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-garmisch-oberland': {
+      id: '/domina-garmisch-oberland'
+      path: '/domina-garmisch-oberland'
+      fullPath: '/domina-garmisch-oberland'
+      preLoaderRoute: typeof DominaGarmischOberlandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-ingolstadt': {
+      id: '/domina-ingolstadt'
+      path: '/domina-ingolstadt'
+      fullPath: '/domina-ingolstadt'
+      preLoaderRoute: typeof DominaIngolstadtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-innsbruck': {
+      id: '/domina-innsbruck'
+      path: '/domina-innsbruck'
+      fullPath: '/domina-innsbruck'
+      preLoaderRoute: typeof DominaInnsbruckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-landshut': {
+      id: '/domina-landshut'
+      path: '/domina-landshut'
+      fullPath: '/domina-landshut'
+      preLoaderRoute: typeof DominaLandshutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/domina-muenchen': {
@@ -1233,11 +1517,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DominaOesterreichRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/domina-passau': {
+      id: '/domina-passau'
+      path: '/domina-passau'
+      fullPath: '/domina-passau'
+      preLoaderRoute: typeof DominaPassauRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-regensburg': {
+      id: '/domina-regensburg'
+      path: '/domina-regensburg'
+      fullPath: '/domina-regensburg'
+      preLoaderRoute: typeof DominaRegensburgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-rosenheim': {
+      id: '/domina-rosenheim'
+      path: '/domina-rosenheim'
+      fullPath: '/domina-rosenheim'
+      preLoaderRoute: typeof DominaRosenheimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-salzburg': {
+      id: '/domina-salzburg'
+      path: '/domina-salzburg'
+      fullPath: '/domina-salzburg'
+      preLoaderRoute: typeof DominaSalzburgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-schweiz': {
+      id: '/domina-schweiz'
+      path: '/domina-schweiz'
+      fullPath: '/domina-schweiz'
+      preLoaderRoute: typeof DominaSchweizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/domina-studio-muenchen': {
       id: '/domina-studio-muenchen'
       path: '/domina-studio-muenchen'
       fullPath: '/domina-studio-muenchen'
       preLoaderRoute: typeof DominaStudioMuenchenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-stuttgart': {
+      id: '/domina-stuttgart'
+      path: '/domina-stuttgart'
+      fullPath: '/domina-stuttgart'
+      preLoaderRoute: typeof DominaStuttgartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-ulm': {
+      id: '/domina-ulm'
+      path: '/domina-ulm'
+      fullPath: '/domina-ulm'
+      preLoaderRoute: typeof DominaUlmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-wien': {
+      id: '/domina-wien'
+      path: '/domina-wien'
+      fullPath: '/domina-wien'
+      preLoaderRoute: typeof DominaWienRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/domina-wuerzburg': {
+      id: '/domina-wuerzburg'
+      path: '/domina-wuerzburg'
+      fullPath: '/domina-wuerzburg'
+      preLoaderRoute: typeof DominaWuerzburgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/duo-domina-muenchen': {
@@ -1331,11 +1678,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KalenderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/keuschhaltung-domina': {
+      id: '/keuschhaltung-domina'
+      path: '/keuschhaltung-domina'
+      fullPath: '/keuschhaltung-domina'
+      preLoaderRoute: typeof KeuschhaltungDominaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kontakt': {
       id: '/kontakt'
       path: '/kontakt'
       fullPath: '/kontakt'
       preLoaderRoute: typeof KontaktRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kurzfristige-domina-termine': {
+      id: '/kurzfristige-domina-termine'
+      path: '/kurzfristige-domina-termine'
+      fullPath: '/kurzfristige-domina-termine'
+      preLoaderRoute: typeof KurzfristigeDominaTermineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/langzeiterziehung': {
@@ -1767,12 +2128,28 @@ const rootRouteChildren: RootRouteChildren = {
   CustomRoute: CustomRoute,
   CustomClipsRoute: CustomClipsRoute,
   DatenschutzRoute: DatenschutzRoute,
+  DominaAllgaeuRoute: DominaAllgaeuRoute,
+  DominaAugsburgRoute: DominaAugsburgRoute,
   DominaClipsRoute: DominaClipsRoute,
+  DominaFreisingErdingRoute: DominaFreisingErdingRoute,
   DominaFuerAnfaengerRoute: DominaFuerAnfaengerRoute,
+  DominaGarmischOberlandRoute: DominaGarmischOberlandRoute,
+  DominaIngolstadtRoute: DominaIngolstadtRoute,
+  DominaInnsbruckRoute: DominaInnsbruckRoute,
+  DominaLandshutRoute: DominaLandshutRoute,
   DominaMuenchenRoute: DominaMuenchenRoute,
   DominaNuernbergRoute: DominaNuernbergRoute,
   DominaOesterreichRoute: DominaOesterreichRoute,
+  DominaPassauRoute: DominaPassauRoute,
+  DominaRegensburgRoute: DominaRegensburgRoute,
+  DominaRosenheimRoute: DominaRosenheimRoute,
+  DominaSalzburgRoute: DominaSalzburgRoute,
+  DominaSchweizRoute: DominaSchweizRoute,
   DominaStudioMuenchenRoute: DominaStudioMuenchenRoute,
+  DominaStuttgartRoute: DominaStuttgartRoute,
+  DominaUlmRoute: DominaUlmRoute,
+  DominaWienRoute: DominaWienRoute,
+  DominaWuerzburgRoute: DominaWuerzburgRoute,
   DuoDominaMuenchenRoute: DuoDominaMuenchenRoute,
   DuoSessionsRoute: DuoSessionsRoute,
   ErfahrungsberichteRoute: ErfahrungsberichteRoute,
@@ -1786,7 +2163,9 @@ const rootRouteChildren: RootRouteChildren = {
   GetrageneWaescheRoute: GetrageneWaescheRoute,
   ImpressumRoute: ImpressumRoute,
   KalenderRoute: KalenderRoute,
+  KeuschhaltungDominaRoute: KeuschhaltungDominaRoute,
   KontaktRoute: KontaktRoute,
+  KurzfristigeDominaTermineRoute: KurzfristigeDominaTermineRoute,
   LangzeiterziehungRoute: LangzeiterziehungRoute,
   LeistungenRoute: LeistungenRoute,
   McpRoute: McpRoute,

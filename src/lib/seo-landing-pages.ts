@@ -65,6 +65,13 @@ const LINK = {
   studio: { to: "/domina-studio-muenchen", label: "Studio München", text: "Studiotage, Ablauf und freie Termine." },
   nuernberg: { to: "/domina-nuernberg", label: "Gäste aus Nürnberg", text: "In rund einer Stunde mit dem ICE in München." },
   oesterreich: { to: "/domina-oesterreich", label: "Gäste aus Österreich", text: "Anreise aus Salzburg, Innsbruck, Linz oder Wien." },
+  kurzfristig: { to: "/kurzfristige-domina-termine", label: "Kurzfristige Termine", text: "Heute oder diese Woche noch frei?" },
+  keuschhaltung: { to: "/keuschhaltung-domina", label: "Keuschhaltung", text: "Kontrolle über Tage und Wochen." },
+  flughafen: { to: "/domina-freising-erding", label: "Vom Flughafen", text: "Aus Freising, Erding oder auf Durchreise." },
+  augsburg: { to: "/domina-augsburg", label: "Gäste aus Augsburg", text: "In 30 bis 45 Minuten in München." },
+  salzburg: { to: "/domina-salzburg", label: "Gäste aus Salzburg", text: "Rund 1,5 Stunden bis München." },
+  innsbruck: { to: "/domina-innsbruck", label: "Gäste aus Innsbruck", text: "Knapp zwei Stunden durchs Inntal." },
+  wien: { to: "/domina-wien", label: "Gäste aus Wien", text: "Mit dem Railjet in rund vier Stunden." },
   themen: { to: "/themen", label: "Alle Themen", text: "Alle Seiten im Überblick." },
 } satisfies Record<string, SeoLink>;
 
@@ -75,6 +82,432 @@ const FAQ_DISKRETION = {
 const FAQ_ANZAHLUNG = {
   q: "Wie wird ein Termin verbindlich?",
   a: "Nach meiner Bestätigung zahlst du 50 % Anzahlung per PayPal oder Überweisung. Mit dem Eingang ist dein Termin fest. Den Rest zahlst du vor Beginn der Session in bar.",
+};
+
+type CityInput = {
+  path: string;
+  name: string;
+  /** z. B. "dem Allgäu" (Standard: name) */
+  aus?: string;
+  /** z. B. "ins Allgäu" (Standard: "nach " + name) */
+  nach?: string;
+  /** z. B. "im Allgäu" (Standard: "in " + name) */
+  in?: string;
+  eyebrow: string;
+  description: string;
+  intro: string;
+  anreise: string[];
+  tipp: { h2: string; text: string };
+  faq: { q: string; a: string };
+  related?: SeoLink[];
+};
+
+function cityPage(c: CityInput): SeoLandingPage {
+  const aus = c.aus ?? c.name;
+  const nach = c.nach ?? `nach ${c.name}`;
+  const inOrt = c.in ?? `in ${c.name}`;
+  return {
+    path: c.path,
+    group: "anreise",
+    title: `Domina für Gäste aus ${aus} – Sessions in München`,
+    description: c.description,
+    shortName: `Gäste aus ${aus}`,
+    eyebrow: c.eyebrow,
+    h1: `Domina für Gäste aus ${aus}`,
+    intro: c.intro,
+    sections: [
+      { h2: `Anreise aus ${aus} nach München`, paragraphs: c.anreise },
+      { h2: c.tipp.h2, paragraphs: [c.tipp.text] },
+      {
+        h2: "Wenn du nicht anreisen willst",
+        paragraphs: [
+          `Auch ${inOrt} kannst du mich erleben, ganz ohne Fahrt: mit Cam-Sessions, Online-Erziehung, Custom Clips oder meinen Videos auf BestFans und Clips4Sale.`,
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: `Kommst du auch ${nach}?`,
+        a: `Nein, Sessions biete ich aktuell nur in München und Umgebung an. Online-Angebote kannst du aber auch ${inOrt} nutzen.`,
+      },
+      c.faq,
+      FAQ_DISKRETION,
+    ],
+    related: c.related ?? [LINK.kalender, LINK.studio, LINK.preise, LINK.onlineErziehung, LINK.camDomina, LINK.buchung],
+  };
+}
+
+const cityPages = {
+  augsburg: cityPage({
+    path: "/domina-augsburg",
+    name: "Augsburg",
+    eyebrow: "Anreise aus Augsburg",
+    description:
+      "Aus Augsburg zur Domina nach München: In rund 30 bis 45 Minuten bist du bei Lady Vanilla Ice. Diskrete Sessions mit Vorgespräch, Termine im Online-Kalender.",
+    intro:
+      "Augsburg und München liegen so nah beieinander, dass eine Session bei mir fast ein Abstecher nach Feierabend ist. Trotzdem weit genug weg, dass dich niemand kennt.",
+    anreise: [
+      "Mit dem Zug bist du je nach Verbindung in 30 bis 45 Minuten am Münchner Hauptbahnhof, mit dem Auto über die A8 in etwa 45 Minuten.",
+      "Dadurch passen auch kürzere Sessions von 60 Minuten gut in einen normalen Abend.",
+    ],
+    tipp: {
+      h2: "Spontan aus Augsburg",
+      text: "Weil die Anfahrt so kurz ist, lohnt sich ein Blick auf meine kurzfristig freien Termine. Wenn heute oder diese Woche etwas frei wird, siehst du es auf der Startseite und im Kalender.",
+    },
+    faq: {
+      q: "Lohnt sich eine kurze Session, wenn ich aus Augsburg komme?",
+      a: "Ja. Die Anfahrt ist kurz, deshalb wählen viele Gäste aus Augsburg auch 60 Minuten.",
+    },
+    related: [LINK.kurzfristig, LINK.kalender, LINK.studio, LINK.anfaenger, LINK.preise, LINK.buchung],
+  }),
+
+  ingolstadt: cityPage({
+    path: "/domina-ingolstadt",
+    name: "Ingolstadt",
+    eyebrow: "Anreise aus Ingolstadt",
+    description:
+      "Aus Ingolstadt zur Domina nach München: mit dem ICE in rund 40 Minuten bei Lady Vanilla Ice. Diskrete Sessions, freie Termine im Online-Kalender.",
+    intro:
+      "Von Ingolstadt aus ist München mit dem Zug schneller erreicht als manche Ecke innerhalb der Stadt. Ideal, wenn du Abstand zu deinem Alltag suchst.",
+    anreise: [
+      "Der ICE braucht von Ingolstadt nach München etwa 40 Minuten. Mit dem Auto über die A9 bist du in rund einer Stunde da, je nach Verkehr.",
+      "Plane bei der Anfahrt mit dem Auto etwas Puffer ein, die A9 ist zu Stoßzeiten oft voll.",
+    ],
+    tipp: {
+      h2: "Nach der Arbeit zu mir",
+      text: "Viele Gäste aus Ingolstadt verbinden eine Session mit dem Feierabend. Schau im Kalender nach Abendterminen und frag rechtzeitig an.",
+    },
+    faq: {
+      q: "Wie komme ich am besten aus Ingolstadt?",
+      a: "Am entspanntesten mit dem ICE in rund 40 Minuten. Mit dem Auto über die A9 dauert es etwa eine Stunde.",
+    },
+  }),
+
+  regensburg: cityPage({
+    path: "/domina-regensburg",
+    name: "Regensburg",
+    eyebrow: "Anreise aus Regensburg",
+    description:
+      "Aus Regensburg und der Oberpfalz zur Domina nach München: in rund 1,5 Stunden bei Lady Vanilla Ice. Sessions mit Vorgespräch, ganz diskret.",
+    intro:
+      "Aus Regensburg und der Oberpfalz kommen immer wieder Gäste zu mir. Die Fahrt nach München ist lang genug, um den Kopf frei zu bekommen, und kurz genug für einen Tagesausflug.",
+    anreise: [
+      "Mit dem Zug bist du in etwa eineinhalb Stunden in München, mit dem Auto ungefähr genauso lang.",
+      "Weil du ein Stück fährst, lohnt sich für viele eine Session von 90 Minuten. Dann bleibt genug Zeit für Vorgespräch, Session und Nachklang.",
+    ],
+    tipp: {
+      h2: "Einstimmen auf der Fahrt",
+      text: "Mit der Vorbereitung bekommst du bis zum Termin Nachrichten und kleine Aufgaben von mir. So beginnt deine Session schon, bevor du in den Zug steigst.",
+    },
+    faq: {
+      q: "Welche Dauer passt bei der Anreise aus Regensburg?",
+      a: "Viele Gäste wählen 90 oder 120 Minuten, damit sich die Fahrt richtig lohnt.",
+    },
+    related: [LINK.vorbereitung, LINK.kalender, LINK.studio, LINK.preise, LINK.onlineErziehung, LINK.buchung],
+  }),
+
+  landshut: cityPage({
+    path: "/domina-landshut",
+    name: "Landshut",
+    eyebrow: "Anreise aus Landshut",
+    description:
+      "Aus Landshut und Niederbayern zur Domina nach München: in rund einer Stunde bei Lady Vanilla Ice. Sessions nach Vereinbarung, ganz diskret.",
+    intro:
+      "Niederbayern ist nicht weit. Aus Landshut bist du in etwa einer Stunde bei mir in München, mit dem Zug oder über die A92.",
+    anreise: [
+      "Der Zug von Landshut nach München braucht je nach Verbindung 45 bis 60 Minuten. Mit dem Auto bist du über die A92 in rund einer Stunde da.",
+      "Die Strecke führt am Flughafen vorbei. Wer ohnehin dort zu tun hat, kann einen Termin gut damit verbinden.",
+    ],
+    tipp: {
+      h2: "Dein Abstand zum Alltag",
+      text: "In einer Kleinstadt kennt man sich. Eine Session in München gibt dir den Abstand, den du brauchst. Was du mir anvertraust, bleibt bei mir.",
+    },
+    faq: {
+      q: "Wie lange brauche ich von Landshut?",
+      a: "Etwa eine Stunde, mit dem Zug oder dem Auto über die A92.",
+    },
+  }),
+
+  rosenheim: cityPage({
+    path: "/domina-rosenheim",
+    name: "Rosenheim",
+    eyebrow: "Anreise aus Rosenheim",
+    description:
+      "Aus Rosenheim und dem Chiemgau zur Domina nach München: in rund einer Stunde bei Lady Vanilla Ice. Persönliche Sessions, freie Termine online.",
+    intro:
+      "Rosenheim, Chiemsee, Inntal: Aus dem Südosten Bayerns ist München schnell erreicht. Ich freue mich über jeden Gast, der den Weg zu mir findet.",
+    anreise: [
+      "Mit dem Zug bist du von Rosenheim in 35 bis 60 Minuten in München. Mit dem Auto über die A8 rechnest du mit etwa einer Stunde, am Wochenende oft mehr.",
+      "Auch aus dem Chiemgau und aus Kufstein ist die Anreise gut machbar.",
+    ],
+    tipp: {
+      h2: "Wochentags entspannter",
+      text: "Die A8 ist an Wochenenden und in den Ferien oft voll. Wenn du mit dem Auto kommst, sind Termine unter der Woche meist entspannter. Freie Zeiten siehst du im Kalender.",
+    },
+    faq: {
+      q: "Lieber Zug oder Auto aus Rosenheim?",
+      a: "Der Zug ist meist schneller und stressfreier. Mit dem Auto plane am Wochenende Stau auf der A8 ein.",
+    },
+  }),
+
+  flughafen: cityPage({
+    path: "/domina-freising-erding",
+    name: "Freising & Erding",
+    nach: "nach Freising oder Erding",
+    in: "in Freising oder Erding",
+    eyebrow: "Anreise vom Flughafen",
+    description:
+      "Aus Freising, Erding oder direkt vom Flughafen München zur Domina: Lady Vanilla Ice ist mit der S-Bahn gut erreichbar. Ideal auch für Geschäftsreisende.",
+    intro:
+      "Du wohnst in Freising oder Erding, oder du landest nur kurz in München? Dann ist eine Session bei mir näher, als du denkst.",
+    anreise: [
+      "Vom Flughafen fährt die S-Bahn in rund 40 Minuten in die Münchner Innenstadt. Aus Freising und Erding geht es mit S-Bahn oder Regionalzug ähnlich schnell.",
+      "Gerade für Geschäftsreisende mit Aufenthalt in München ist das eine diskrete Gelegenheit, abseits von Hotel und Meetings.",
+    ],
+    tipp: {
+      h2: "Für Geschäftsreisende",
+      text: "Wenn du nur ein paar Tage in München bist, frag möglichst früh an und nenne mir deine freien Zeitfenster. Dann finden wir eher einen passenden Termin.",
+    },
+    faq: {
+      q: "Ich bin nur auf Durchreise. Geht das kurzfristig?",
+      a: "Manchmal. Schau auf der Startseite und im Kalender nach kurzfristig freien Terminen und schreib mir mit deinen Zeitfenstern.",
+    },
+    related: [LINK.kurzfristig, LINK.kalender, LINK.studio, LINK.preise, LINK.dominaMuenchen, LINK.buchung],
+  }),
+
+  garmisch: cityPage({
+    path: "/domina-garmisch-oberland",
+    name: "Garmisch & Oberland",
+    aus: "Garmisch und dem Oberland",
+    nach: "ins Oberland",
+    in: "im Oberland",
+    eyebrow: "Anreise aus dem Oberland",
+    description:
+      "Aus Garmisch-Partenkirchen, Starnberg oder dem Oberland zur Domina nach München: in rund einer Stunde bei Lady Vanilla Ice. Diskret und persönlich.",
+    intro:
+      "Aus den Bergen in die Stadt: Gäste aus Garmisch-Partenkirchen, Starnberg, Weilheim oder Bad Tölz sind in etwa einer Stunde bei mir.",
+    anreise: [
+      "Von Garmisch-Partenkirchen fährt der Zug in rund 80 Minuten nach München, mit dem Auto über die A95 bist du ähnlich schnell. Aus Starnberg sind es nur etwa 30 Minuten mit der S-Bahn.",
+      "Auch Urlauber, die ein paar Tage im Oberland verbringen, kommen gern für eine Session nach München.",
+    ],
+    tipp: {
+      h2: "Im Urlaub in Bayern?",
+      text: "Wenn du deinen Urlaub im Oberland verbringst, kannst du einen Tag in München einplanen. Frag am besten schon vor deiner Reise an, damit wir einen Termin finden.",
+    },
+    faq: {
+      q: "Ich mache Urlaub in Garmisch. Kann ich vorher buchen?",
+      a: "Ja, gern. Frag einige Tage vorher an und nenne mir, an welchen Tagen du nach München kommen kannst.",
+    },
+  }),
+
+  allgaeu: cityPage({
+    path: "/domina-allgaeu",
+    name: "Allgäu",
+    aus: "dem Allgäu",
+    nach: "ins Allgäu",
+    in: "im Allgäu",
+    eyebrow: "Anreise aus dem Allgäu",
+    description:
+      "Aus Kempten, Kaufbeuren, Memmingen oder dem Allgäu zur Domina nach München: in rund 1,5 bis 2 Stunden bei Lady Vanilla Ice. Sessions nach Vereinbarung.",
+    intro:
+      "Kempten, Kaufbeuren, Memmingen, Füssen: Aus dem Allgäu ist München eine kleine Reise, und genau das macht die Session zu etwas Besonderem.",
+    anreise: [
+      "Mit dem Auto bist du über die A96 in etwa eineinhalb Stunden in München, mit dem Zug von Kempten in rund zwei Stunden. Aus Memmingen ist es meist etwas schneller.",
+      "Bei dieser Strecke lohnt sich eine längere Session, damit Fahrt und Erlebnis in gutem Verhältnis stehen.",
+    ],
+    tipp: {
+      h2: "Einmal richtig statt oft kurz",
+      text: "Viele Gäste aus dem Allgäu kommen seltener, dafür länger. Zwischen den Terminen halten wir mit Online-Erziehung Kontakt.",
+    },
+    faq: {
+      q: "Wie lange fahre ich aus dem Allgäu?",
+      a: "Mit dem Auto etwa eineinhalb Stunden, mit dem Zug von Kempten rund zwei Stunden.",
+    },
+  }),
+
+  ulm: cityPage({
+    path: "/domina-ulm",
+    name: "Ulm",
+    eyebrow: "Anreise aus Ulm",
+    description:
+      "Aus Ulm und Neu-Ulm zur Domina nach München: mit dem ICE in gut einer Stunde bei Lady Vanilla Ice. Diskrete Sessions, freie Termine online.",
+    intro:
+      "Ulm liegt direkt an der Schnellstrecke nach München. Für Gäste aus Ulm, Neu-Ulm und Umgebung ist eine Session bei mir unkompliziert zu planen.",
+    anreise: [
+      "Der ICE bringt dich in gut einer Stunde nach München. Mit dem Auto über die A8 brauchst du rund eineinhalb Stunden.",
+      "So passt eine Session sogar gut an einen freien Nachmittag.",
+    ],
+    tipp: {
+      h2: "Zwischen Baden-Württemberg und Bayern",
+      text: "Wer aus Ulm kommt, ist oft auch beruflich zwischen Stuttgart und München unterwegs. Sag mir einfach, wann du in München bist, dann schauen wir, was passt.",
+    },
+    faq: {
+      q: "Wie schnell bin ich aus Ulm in München?",
+      a: "Mit dem ICE in gut einer Stunde, mit dem Auto in etwa eineinhalb Stunden.",
+    },
+  }),
+
+  stuttgart: cityPage({
+    path: "/domina-stuttgart",
+    name: "Stuttgart",
+    eyebrow: "Anreise aus Stuttgart",
+    description:
+      "Aus Stuttgart zur Domina nach München: mit dem ICE in gut zwei Stunden bei Lady Vanilla Ice. Lohnt sich für längere Sessions, Duo oder ein Wochenende.",
+    intro:
+      "Von Stuttgart nach München ist es keine kurze Strecke, aber eine, die sich lohnt. Gerade für Gäste, die bewusst eine Domina außerhalb ihrer Stadt suchen.",
+    anreise: [
+      "Mit dem ICE bist du in gut zwei Stunden in München, mit dem Auto über die A8 rechnest du mit zweieinhalb Stunden oder mehr.",
+      "Bei dieser Anreise wählen viele Gäste 120 Minuten oder verbinden den Termin mit einem Wochenende in München.",
+    ],
+    tipp: {
+      h2: "Besonderes Erlebnis: Duo",
+      text: "Wenn du schon die Reise machst, kann eine Duo-Session mit einer zweiten Domina besonders reizvoll sein. Dafür brauche ich etwas mehr Vorlaufzeit.",
+    },
+    faq: {
+      q: "Lohnt sich die Fahrt aus Stuttgart?",
+      a: "Viele Gäste sagen ja, gerade wegen des Abstands zum Alltag. Plane dann am besten eine längere Session ein.",
+    },
+    related: [LINK.kalender, LINK.studio, LINK.duo, LINK.preise, LINK.onlineErziehung, LINK.buchung],
+  }),
+
+  wuerzburg: cityPage({
+    path: "/domina-wuerzburg",
+    name: "Würzburg",
+    eyebrow: "Anreise aus Würzburg",
+    description:
+      "Aus Würzburg und Unterfranken zur Domina nach München: mit dem ICE in rund zwei Stunden bei Lady Vanilla Ice. Sessions mit Vorgespräch, diskret.",
+    intro:
+      "Aus Unterfranken ist der Weg nach München etwas weiter. Dafür bekommst du bei mir eine Session, die ganz auf dich zugeschnitten ist, fernab von deinem gewohnten Umfeld.",
+    anreise: [
+      "Der ICE fährt von Würzburg in rund zwei Stunden nach München, teils mit Umstieg in Nürnberg. Mit dem Auto über A7 und A9 brauchst du etwa drei Stunden.",
+      "Eine Session von 90 oder 120 Minuten macht die Reise rund.",
+    ],
+    tipp: {
+      h2: "Zwischen den Besuchen",
+      text: "Wer nicht oft nach München fährt, bleibt mit der Langzeiterziehung trotzdem unter meiner Kontrolle: tägliche Meldungen, Aufgaben und Regeln.",
+    },
+    faq: {
+      q: "Wie komme ich aus Würzburg am besten?",
+      a: "Mit dem ICE in rund zwei Stunden. Das ist meist schneller und entspannter als das Auto.",
+    },
+    related: [LINK.kalender, LINK.studio, LINK.langzeit, LINK.preise, LINK.nuernberg, LINK.buchung],
+  }),
+
+  passau: cityPage({
+    path: "/domina-passau",
+    name: "Passau",
+    eyebrow: "Anreise aus Passau",
+    description:
+      "Aus Passau und dem Bayerischen Wald zur Domina nach München: in rund zwei Stunden bei Lady Vanilla Ice. Diskrete Sessions und Online-Angebote.",
+    intro:
+      "Aus Passau, Deggendorf oder dem Bayerischen Wald ist München ein Tagesausflug. Viele Gäste nutzen genau diesen Abstand für ihre Session.",
+    anreise: [
+      "Mit dem Zug bist du von Passau in rund zwei bis zweieinhalb Stunden in München. Mit dem Auto über A3 und A92 dauert es ähnlich lange.",
+      "Auch aus Oberösterreich, etwa aus Schärding, ist die Anreise über Passau gut machbar.",
+    ],
+    tipp: {
+      h2: "Lieber erst online?",
+      text: "Wenn dir die Fahrt für den Anfang zu weit ist, lern mich zuerst per Cam kennen. Danach weißt du genau, ob du nach München kommen willst.",
+    },
+    faq: {
+      q: "Kann ich dich erst online kennenlernen?",
+      a: "Ja, mit einer Cam-Session oder über meine Clips auf BestFans und Clips4Sale.",
+    },
+  }),
+
+  salzburg: cityPage({
+    path: "/domina-salzburg",
+    name: "Salzburg",
+    eyebrow: "Anreise aus Salzburg",
+    description:
+      "Aus Salzburg zur Domina nach München: mit Zug oder Auto in rund 1,5 Stunden bei Lady Vanilla Ice. Sessions in München, Cam und Online-Erziehung in Österreich.",
+    intro:
+      "Salzburg ist näher an München als an Wien. Für viele Gäste aus Salzburg ist eine Session bei mir deshalb ein entspannter Tagesausflug über die Grenze.",
+    anreise: [
+      "Mit dem Zug bist du in etwa eineinhalb bis zwei Stunden in München, mit dem Auto über die A8 in rund eineinhalb Stunden. Denk bei der Fahrt mit dem Auto an die Grenzkontrollen, die manchmal etwas Zeit kosten.",
+      "Die Anzahlung kannst du ganz normal per PayPal oder Überweisung von deinem österreichischen Konto machen.",
+    ],
+    tipp: {
+      h2: "Über die Grenze, weg vom Alltag",
+      text: "Gerade weil München in einem anderen Land liegt, fühlen sich viele Gäste aus Salzburg besonders frei. Niemand kennt dich, und was passiert, bleibt bei mir.",
+    },
+    faq: {
+      q: "Kann ich aus Österreich bezahlen?",
+      a: "Ja, die Anzahlung per PayPal oder Überweisung, den Rest vor der Session in bar.",
+    },
+    related: [LINK.oesterreich, LINK.kalender, LINK.studio, LINK.camDomina, LINK.onlineErziehung, LINK.buchung],
+  }),
+
+  innsbruck: cityPage({
+    path: "/domina-innsbruck",
+    name: "Innsbruck",
+    eyebrow: "Anreise aus Tirol",
+    description:
+      "Aus Innsbruck und Tirol zur Domina nach München: in knapp zwei Stunden bei Lady Vanilla Ice. Sessions in München, Cam und Online-Erziehung auch in Tirol.",
+    intro:
+      "Aus Innsbruck, Kufstein oder dem Tiroler Unterland reisen Gäste regelmäßig nach München. Die Strecke durchs Inntal ist schnell und bequem.",
+    anreise: [
+      "Mit dem Zug bist du von Innsbruck in knapp zwei Stunden in München, aus Kufstein in rund einer Stunde. Mit dem Auto geht es über die Inntalautobahn und die A8.",
+      "Die Anzahlung funktioniert per PayPal oder Überweisung, auch von einem österreichischen Konto.",
+    ],
+    tipp: {
+      h2: "Termin früh planen",
+      text: "Wer aus Tirol anreist, plant meist ein paar Tage voraus. Im Online-Kalender siehst du meine Studiotage und kannst Zug oder Auto passend dazu planen.",
+    },
+    faq: {
+      q: "Wie lange fahre ich aus Innsbruck?",
+      a: "Mit dem Zug knapp zwei Stunden, aus Kufstein etwa eine Stunde.",
+    },
+    related: [LINK.oesterreich, LINK.kalender, LINK.studio, LINK.camDomina, LINK.onlineErziehung, LINK.buchung],
+  }),
+
+  wien: cityPage({
+    path: "/domina-wien",
+    name: "Wien",
+    eyebrow: "Anreise aus Wien",
+    description:
+      "Aus Wien zur Domina nach München: mit dem Railjet in rund vier Stunden bei Lady Vanilla Ice. Ideal für ein Wochenende in München oder online per Cam.",
+    intro:
+      "Wien hat selbst eine große Szene. Wer trotzdem zu mir nach München kommt, sucht etwas Bestimmtes: meine Art, meine Handschrift und einen Ort weit weg vom eigenen Alltag.",
+    anreise: [
+      "Der Railjet fährt von Wien in rund vier Stunden direkt nach München. Viele Gäste verbinden die Session deshalb mit einem Wochenende oder einer Übernachtung.",
+      "Die Anzahlung funktioniert per PayPal oder Überweisung, auch von einem österreichischen Konto.",
+    ],
+    tipp: {
+      h2: "Ein Wochenende in München",
+      text: "Wenn du die lange Fahrt machst, lohnt sich eine Session von 120 Minuten oder sogar eine Duo-Session. Frag früh an, dann planen wir gemeinsam.",
+    },
+    faq: {
+      q: "Lohnt sich die Fahrt von Wien?",
+      a: "Für viele Gäste ja, gerade als besonderes Erlebnis an einem Wochenende. Für den Alltag dazwischen gibt es Cam und Online-Erziehung.",
+    },
+    related: [LINK.oesterreich, LINK.kalender, LINK.duo, LINK.camDomina, LINK.onlineErziehung, LINK.buchung],
+  }),
+
+  schweiz: cityPage({
+    path: "/domina-schweiz",
+    name: "Schweiz",
+    aus: "der Schweiz",
+    nach: "in die Schweiz",
+    in: "in der Schweiz",
+    eyebrow: "Anreise aus der Schweiz",
+    description:
+      "Aus Zürich, St. Gallen oder der Ostschweiz zur Domina nach München: in rund 3,5 Stunden bei Lady Vanilla Ice. Sessions in München, online von überall.",
+    intro:
+      "Aus Zürich, St. Gallen oder vom Bodensee kommen Gäste zu mir, die bewusst Abstand suchen. München ist dafür nah genug und weit genug weg.",
+    anreise: [
+      "Der Eurocity fährt von Zürich in rund dreieinhalb Stunden nach München, aus St. Gallen und vom Bodensee ist es kürzer. Mit dem Auto über Lindau und die A96 bist du ähnlich schnell.",
+      "Bei dieser Anreise planen die meisten Gäste eine längere Session oder eine Übernachtung ein.",
+    ],
+    tipp: {
+      h2: "Bezahlung in Euro",
+      text: "Die Anzahlung läuft per PayPal oder Überweisung in Euro, den Rest zahlst du vor der Session in bar. Plane dafür am besten Euro in bar ein.",
+    },
+    faq: {
+      q: "Kann ich aus der Schweiz anzahlen?",
+      a: "Ja, per PayPal oder Überweisung in Euro. Den Rest zahlst du vor der Session in bar in Euro.",
+    },
+  }),
 };
 
 export const seoLandingPages = {
@@ -834,8 +1267,86 @@ export const seoLandingPages = {
       },
       FAQ_DISKRETION,
     ],
-    related: [LINK.kalender, LINK.studio, LINK.camDomina, LINK.onlineErziehung, LINK.customClips, LINK.buchung],
+    related: [LINK.salzburg, LINK.innsbruck, LINK.wien, LINK.kalender, LINK.camDomina, LINK.onlineErziehung],
   },
+  kurzfristig: {
+    path: "/kurzfristige-domina-termine",
+    group: "studio",
+    footer: true,
+    title: "Kurzfristige Domina-Termine in München – heute & diese Woche",
+    description:
+      "Kurzfristig eine Domina in München gesucht? Bei Lady Vanilla Ice siehst du freie Termine für heute und diese Woche direkt online. Schnell und diskret anfragen.",
+    shortName: "Kurzfristige Termine",
+    eyebrow: "Heute / diese Woche frei",
+    h1: "Kurzfristige Domina-Termine in München",
+    intro:
+      "Manchmal kommt die Lust nicht mit Vorlauf. Wenn bei mir kurzfristig etwas frei wird, siehst du es sofort auf meiner Startseite und im Kalender.",
+    sections: [
+      {
+        h2: "So findest du freie Zeiten",
+        paragraphs: [
+          "Auf der Startseite zeige ich unter „Kurzfristig verfügbar“ die freien Zeiten für heute und diese Woche. Im Kalender siehst du alle Studiotage im Überblick.",
+          "Hast du etwas Passendes gefunden, frag direkt über das Buchungsformular, Telegram oder WhatsApp an. Je schneller du schreibst, desto besser.",
+        ],
+      },
+      {
+        h2: "Was auch kurzfristig gilt",
+        paragraphs: ["Auch bei spontanen Terminen bleibt es bei meinen Regeln:"],
+        bullets: [
+          "Mindestens 60 Minuten",
+          "Fest wird der Termin erst mit Eingang der Anzahlung",
+          "Vorgespräch über Wünsche und Grenzen vor Ort",
+          "Keine Garantie: Kurzfristige Termine sind möglich, aber nicht immer frei",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Geht ein Termin noch heute?",
+        a: "Manchmal. Schau auf der Startseite unter Kurzfristig verfügbar oder im Kalender und schreib mir schnell.",
+      },
+      FAQ_ANZAHLUNG,
+    ],
+    related: [LINK.kalender, LINK.buchung, LINK.preise, LINK.studio, LINK.flughafen, LINK.augsburg],
+  },
+
+  keuschhaltung: {
+    path: "/keuschhaltung-domina",
+    group: "online",
+    title: "Keuschhaltung & Orgasmuskontrolle – Lady Vanilla Ice",
+    description:
+      "Keuschhaltung und Orgasmuskontrolle bei Lady Vanilla Ice: in der Session in München oder über Wochen in der Online-Erziehung. Klare Regeln, klare Grenzen.",
+    shortName: "Keuschhaltung",
+    eyebrow: "Kontrolle über Zeit",
+    h1: "Keuschhaltung und Orgasmuskontrolle",
+    intro:
+      "Kontrolle wirkt am stärksten, wenn sie anhält. Keuschhaltung, Tease & Denial und Orgasmuskontrolle gehören zu den Spielarten, in denen ich besonders gern bestimme.",
+    sections: [
+      {
+        h2: "In der Session",
+        paragraphs: [
+          "In einer Session in München spiele ich mit Erwartung und Verzicht. Wie weit das geht, legen wir im Vorgespräch fest. Danach bestimme ich.",
+        ],
+      },
+      {
+        h2: "Über Tage und Wochen",
+        paragraphs: [
+          "Richtig spannend wird es, wenn die Kontrolle nicht an der Studiotür endet. In der Online-Erziehung meldest du dich regelmäßig bei mir und bekommst Regeln und Aufgaben, die ich mit Nachweis prüfe.",
+        ],
+        bullets: ["Regeln, die ich festlege", "Regelmäßige Meldungen", "Aufgaben mit Nachweis", "Konsequenzen bei Ungehorsam"],
+      },
+    ],
+    faq: [
+      {
+        q: "Geht das auch, wenn ich nicht in München wohne?",
+        a: "Ja. Über die Online-Erziehung und Cam-Sessions funktioniert das ortsunabhängig.",
+      },
+      FAQ_DISKRETION,
+    ],
+    related: [LINK.onlineErziehung, LINK.langzeit, LINK.erziehung, LINK.camDomina, LINK.leistungen, LINK.vorbereitung],
+  },
+
+  ...cityPages,
 } satisfies Record<string, SeoLandingPage>;
 
 export const seoLandingList: SeoLandingPage[] = Object.values(seoLandingPages);
