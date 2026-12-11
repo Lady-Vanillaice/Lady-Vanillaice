@@ -37,10 +37,16 @@ export const getVisitorChat = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await publicDb();
     const { chatBucket, readChat } = await import("./chat.server");
-    const bucket = await chatBucket(db);
-    if (!bucket) return null;
-    const chat = await readChat(bucket, data.id);
-    return chat ? visitorView(chat) : null;
+    const bucket0 = await chatBucket(db);
+    if (!bucket0) return null;
+    const found = await readChat(bucket0, data.id);
+    if (!found) {
+      // Nur Fehlversuche zählen: wer Chat-Codes durchprobiert, wird gebremst.
+      const { enforceRateLimit } = await import("./rate-limit.server");
+      await enforceRateLimit("chat-miss", 30, 60);
+      return null;
+    }
+    return visitorView(found);
   });
 
 /** Besucher: Nachricht schicken (legt beim ersten Mal den Chat an). */
@@ -58,6 +64,9 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const en = data.lang === "en";
+    // Schutz pro Internet-Adresse: höchstens 40 Nachrichten in 10 Minuten.
+    const { enforceRateLimit } = await import("./rate-limit.server");
+    await enforceRateLimit("chat-message", 40, 10, data.lang);
     const db = await publicDb();
     const { chatBucket, readChat, writeChat, listChatFiles, newChatId } = await import("./chat.server");
     const bucket = await chatBucket(db, true);
@@ -73,6 +82,8 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
     if (!chat) {
       const name = (data.name ?? "").trim();
       if (name.length < 2) throw new Error(en ? "Please enter your name." : "Bitte gib deinen Namen an.");
+      // Höchstens 5 neue Chats pro Stunde von derselben Internet-Adresse.
+      await enforceRateLimit("chat-new", 5, 60, data.lang);
       // Spam-Grenze: höchstens 25 neue Chats pro Stunde, 2000 insgesamt.
       const files = await listChatFiles(bucket);
       const hourAgo = now.getTime() - 60 * 60_000;

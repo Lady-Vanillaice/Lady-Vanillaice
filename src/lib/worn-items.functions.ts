@@ -30,6 +30,7 @@ const requestSchema = z.object({
 export const submitWornItemsRequest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => requestSchema.parse(input))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("worn-items", 5, 60); }
     if (data.website) return { ok: true };
     const email = data.email?.trim() || null;
     const whatsapp = data.whatsapp?.trim() || null;

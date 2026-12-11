@@ -36,6 +36,7 @@ function formatTime(value?: string | null) {
 export const sendBookingWhatsApp = createServerFn({ method: "POST" })
   .inputValidator((data) => whatsappBookingInput.parse(data))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("booking-whatsapp", 6, 60); }
     const accountSid = process.env.TWILIO_ACCOUNT_SID;
     const authToken = process.env.TWILIO_AUTH_TOKEN;
     const from = process.env.TWILIO_WHATSAPP_FROM;

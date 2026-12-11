@@ -16,6 +16,7 @@ const customInput = z.object({
 export const submitCustomRequest = createServerFn({ method: "POST" })
   .inputValidator((d) => customInput.parse(d))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("custom", 5, 60); }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const combinedMessage = [

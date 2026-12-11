@@ -84,6 +84,7 @@ async function saveEntries(entries: CalendarWaitlistEntry[]) {
 export const joinCalendarWaitlist = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => joinSchema.parse(input))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("waitlist", 10, 60); }
     const entries = await loadEntries();
     const email = data.email.trim().toLowerCase();
     const duplicate = entries.some(

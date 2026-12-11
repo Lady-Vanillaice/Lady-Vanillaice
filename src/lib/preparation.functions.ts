@@ -48,6 +48,7 @@ const requestSchema = z.object({
 export const submitPreparationRequest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => requestSchema.parse(input))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("preparation", 5, 60); }
     if (data.website) return { ok: true, preis: 0 };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;

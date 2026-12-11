@@ -31,6 +31,7 @@ const submitInput = z.object({
 export const submitTestimonial = createServerFn({ method: "POST" })
   .inputValidator((d) => submitInput.parse(d))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("testimonial", 5, 60); }
     const supabase = publicClient();
     const { error } = await supabase.from("testimonials").insert({
       pseudonym: data.pseudonym,

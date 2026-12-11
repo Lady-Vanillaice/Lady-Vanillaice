@@ -467,6 +467,7 @@ export const getSlotAvailability = createServerFn({ method: "POST" })
 export const proposeBookingTime = createServerFn({ method: "POST" })
   .inputValidator((d) => proposeInput.parse(d))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("propose", 10, 60); }
     const supabase = publicClient();
 
     const { data: slot } = await supabase
@@ -610,6 +611,7 @@ export const proposeBookingTime = createServerFn({ method: "POST" })
 export const submitBooking = createServerFn({ method: "POST" })
   .inputValidator((d) => bookingInput.parse(d))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("booking", 6, 60); }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     if (data.slot_id) {

@@ -14,6 +14,7 @@ const duoInput = z.object({
 export const submitDuoBooking = createServerFn({ method: "POST" })
   .inputValidator((d) => duoInput.parse(d))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("duo", 5, 60); }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const combinedMessage = [

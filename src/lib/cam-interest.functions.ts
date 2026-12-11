@@ -71,6 +71,7 @@ async function saveEntries(entries: CamInterestEntry[]) {
 export const joinCamInterest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => joinSchema.parse(input))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("cam-interest", 10, 60); }
     if (data.website) return { ok: true, alreadyRegistered: false };
     const entries = await loadEntries();
     const email = data.email?.trim().toLowerCase() || null;

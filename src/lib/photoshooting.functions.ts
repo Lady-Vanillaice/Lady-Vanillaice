@@ -15,6 +15,7 @@ const submitSchema = z.object({
 export const submitPhotoshootRequest = createServerFn({ method: "POST" })
   .inputValidator((data) => submitSchema.parse(data))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("photoshoot", 5, 60); }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("photoshoot_requests")

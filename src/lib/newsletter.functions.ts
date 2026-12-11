@@ -30,6 +30,7 @@ export async function requestNewsletterOptIn(name: string, email: string, source
 export const confirmNewsletter = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ token: z.string().min(20).max(200) }).parse(d))
   .handler(async ({ data }) => {
+    { const { enforceRateLimit } = await import("./rate-limit.server"); await enforceRateLimit("newsletter-confirm", 20, 60); }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin.from("newsletter_subscribers").update({ status: "confirmed", confirmed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("confirmation_token", data.token).select("id").maybeSingle();
     if (error || !row) throw new Error("Bestätigungslink ist ungültig.");
