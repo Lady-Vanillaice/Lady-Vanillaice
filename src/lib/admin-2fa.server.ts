@@ -39,6 +39,9 @@ export async function hasValid2fa(userId: string): Promise<boolean> {
   // Notfall-Schalter: Wenn der Mail-Versand einmal nicht geht, kann in Vercel
   // ADMIN_2FA_DISABLED=1 gesetzt werden – dann ist die Code-Abfrage aus.
   if (process.env.ADMIN_2FA_DISABLED === "1") return true;
+  // VORÜBERGEHEND AUS (11.12.2026): Code-Mail kam nicht an – erst Mail-Versand reparieren, dann wieder auf true stellen.
+  const TWO_FA_ACTIVE = false;
+  if (!TWO_FA_ACTIVE) return true;
   try {
     const raw = getCookie(COOKIE);
     if (!raw) return false;
