@@ -461,7 +461,7 @@ function PushNotificationsCard() {
             <h2 className="font-display text-xl">Benachrichtigung aufs Handy</h2>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-vanilla/55">
-            Bei jeder neuen Buchung und Anfrage (Session, Duo, Custom, Content-Dreh, Fotoshooting, Wäsche, Vorbereitung) und bei auslaufender Langzeiterziehung.
+            Bei jeder neuen Buchung und Anfrage (Session, Duo, Custom, Content-Dreh, Fotoshooting, Wäsche, Vorbereitung), bei Chat-Nachrichten und bei auslaufender Langzeiterziehung.
           </p>
         </div>
         {state === "off" && (
