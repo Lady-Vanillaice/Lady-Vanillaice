@@ -21,6 +21,7 @@ import { de, enUS } from "date-fns/locale";
 import { useTr, useLang } from "@/i18n";
 import { getTimelineLabelTicks } from "@/lib/calendar-timeline";
 import { formatSpecialCondition, listCalendarSpecials, type CalendarSpecial } from "@/lib/calendar-special.functions";
+import { listTentativeDays } from "@/lib/calendar-tentative-days.functions";
 import { joinCalendarWaitlist } from "@/lib/calendar-waitlist.functions";
 import { getSiteContent } from "@/lib/site-content.functions";
 import { PREP_MIN_DAYS, PREP_PACKAGES, PREP_PRICES_SLUG, daysBetween, parsePrepPrices, prepDates, prepMessageBlock, prepMessagesLabel, prepPrice, type PrepPaket } from "@/lib/preparation";
@@ -169,6 +170,14 @@ function KalenderPage() {
     staleTime: 30_000,
   });
 
+  const listTentative = useServerFn(listTentativeDays);
+  const tentativeQ = useQuery({
+    queryKey: ["calendar-tentative-days"],
+    queryFn: () => listTentative(),
+    staleTime: 30_000,
+  });
+  const tentativeDays = useMemo(() => new Set(tentativeQ.data ?? []), [tentativeQ.data]);
+
   const listCamTimes = useServerFn(listCalendarCamTimes);
   const camQ = useQuery({
     queryKey: ["calendar-cam-times"],
@@ -238,6 +247,7 @@ function KalenderPage() {
   const selectedSpecial = selectedKey ? specialByDay.get(selectedKey) ?? null : null;
   const selectedMinMinutes = minMinutesForDay(minDurationsQ.data, selectedDaySlot);
   const selectedCams = selectedKey ? camByDay.get(selectedKey) ?? [] : [];
+  const selectedIsTentative = Boolean(selectedKey && tentativeDays.has(selectedKey));
   const selectedIsFullyBooked = Boolean(
     selectedDaySlot?.is_fully_booked && !selectedDaySlot?.is_vacation,
   );
@@ -294,6 +304,7 @@ function KalenderPage() {
                   const isOther = !isSameMonth(day, cursor);
                   const isSel = selectedDay && isSameDay(day, selectedDay);
                   const isPast = day < new Date(new Date().toDateString());
+                  const isTentative = tentativeDays.has(key) && !isPast && !isVacation;
                   return (
                     <button
                       key={key}
@@ -317,7 +328,8 @@ function KalenderPage() {
                           : cams && !isPast
                           ? "border-purple-400/50 bg-purple-500/10 text-vanilla hover:border-purple-300 hover:bg-purple-500/15 cursor-pointer"
                           : "border-transparent text-vanilla/25 cursor-default"
-                      } ${isOther ? "opacity-40" : ""}`}
+                      } ${isOther ? "opacity-40" : ""} ${isTentative && !isSel ? "!border-dashed !border-amber-400/80" : ""}`}
+                      title={isTentative ? tr("Vorläufige Termine – noch nicht fix", "Tentative dates – not final yet") : undefined}
                     >
                       <span>{format(day, "d")}</span>
                       {isVacation && !isPast ? (
@@ -410,6 +422,15 @@ function KalenderPage() {
                   <p className="mt-3 text-sm leading-relaxed text-vanilla/75">
                     {tr("An diesem Tag biete ich Cam-Sessions an – Online-Erziehung live per Cam. ", "On this day I offer cam sessions – online training live via cam. ")}
                     <Link to="/cam" className="text-purple-300 hover:underline">{tr("Mehr erfahren & Interesse eintragen", "Learn more & register interest")}</Link>
+                  </p>
+                </div>
+              )}
+
+              {selectedDay && selectedIsTentative && (
+                <div className="mb-5 border border-dashed border-amber-400/80 bg-amber-500/10 p-4">
+                  <div className="eyebrow mb-1 !text-amber-300">{tr("Vorläufige Termine", "Tentative dates")}</div>
+                  <p className="text-sm leading-relaxed text-vanilla/85">
+                    {tr("Die Termine an diesem Tag sind noch nicht fix. Anfragen sind trotzdem erwünscht!", "The dates on this day are not final yet. Requests are still welcome!")}
                   </p>
                 </div>
               )}

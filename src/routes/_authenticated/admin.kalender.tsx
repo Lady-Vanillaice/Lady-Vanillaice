@@ -5,6 +5,7 @@ import { listHiddenDuoNames } from "@/lib/hidden-duo-names.functions";
 import { formatMinHours, listSlotMinDurations, minMinutesForDay, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { listCalendarSpecials } from "@/lib/calendar-special.functions";
 import { listManualBookedSlotIds, setSlotManualBooked } from "@/lib/slot-manual-booked.functions";
+import { listTentativeDays, setTentativeDay } from "@/lib/calendar-tentative-days.functions";
 import { isPrivateLocation, markPrivateLocation, PRIVATE_LOCATION_PUBLIC_TEXT, realLocation } from "@/lib/slot-location";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -214,6 +215,18 @@ function AdminKalenderPage() {
     },
   });
 
+  const listTentativeFn = useServerFn(listTentativeDays);
+  const tentativeQ = useQuery({
+    queryKey: ["calendar-tentative-days"],
+    queryFn: () => listTentativeFn(),
+  });
+  const tentativeDays = new Set(tentativeQ.data ?? []);
+  const setTentativeFn = useServerFn(setTentativeDay);
+  const tentativeMut = useMutation({
+    mutationFn: (v: { date: string; tentative: boolean }) => setTentativeFn({ data: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar-tentative-days"] }),
+  });
+
   const listMinDurationsFn = useServerFn(listSlotMinDurations);
   const minDurationsQ = useQuery({
     queryKey: ["slot-min-durations"],
@@ -355,6 +368,29 @@ function AdminKalenderPage() {
                     </h2>
                   </div>
                   <div className="flex flex-col items-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        tentativeMut.mutate({
+                          date: group.dayKey,
+                          tentative: !tentativeDays.has(group.dayKey),
+                        })
+                      }
+                      disabled={tentativeMut.isPending || tentativeQ.isLoading}
+                      aria-pressed={tentativeDays.has(group.dayKey)}
+                      title={
+                        tentativeDays.has(group.dayKey)
+                          ? "Hinweis „vorläufig“ wieder entfernen"
+                          : "Öffentlich anzeigen: Vorläufige Termine, noch nicht fix – Anfragen trotzdem erwünscht"
+                      }
+                      className={`border px-2.5 py-1.5 text-[0.6rem] uppercase tracking-[0.18em] transition disabled:opacity-40 ${
+                        tentativeDays.has(group.dayKey)
+                          ? "border-amber-400 bg-amber-500/25 text-vanilla"
+                          : "border-champagne/40 text-champagne hover:bg-champagne/10"
+                      }`}
+                    >
+                      {tentativeDays.has(group.dayKey) ? "Vorläufig ✓" : "Vorläufig"}
+                    </button>
                     <p className="text-xs text-vanilla/55">
                       {group.slots.length}{" "}
                       {group.slots.length === 1 ? "Zeitfenster" : "Zeitfenster"}{" "}
