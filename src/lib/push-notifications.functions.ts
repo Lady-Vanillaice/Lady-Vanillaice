@@ -17,10 +17,28 @@ export const getPushConfiguration = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await ensureAdmin(context.supabase, context.userId);
-    return {
-      configured: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
-      publicKey: process.env.VAPID_PUBLIC_KEY ?? null,
-    };
+    const { getVapidKeys, countPushDevices } = await import("@/lib/push-notifications.server");
+    try {
+      const keys = await getVapidKeys();
+      return { configured: true, publicKey: keys.publicKey as string | null, devices: await countPushDevices() };
+    } catch (error) {
+      console.error("[push] Schlüssel fehlen", error);
+      return { configured: false, publicKey: null as string | null, devices: 0 };
+    }
+  });
+
+/** Schickt eine Test-Mitteilung an alle eingeschalteten Geräte. */
+export const sendTestPush = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await ensureAdmin(context.supabase, context.userId);
+    const { sendAdminPush } = await import("@/lib/push-notifications.server");
+    const sent = await sendAdminPush({
+      title: "🔔 Test",
+      body: "So sehen deine Benachrichtigungen aus. Neue Buchungen und Anfragen kommen jetzt hier an.",
+      url: "/admin",
+    });
+    return { sent };
   });
 
 const subscriptionInput = z.object({

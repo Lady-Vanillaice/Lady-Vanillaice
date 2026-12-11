@@ -76,5 +76,12 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
       console.error("Failed to enqueue custom request emails", err);
     }
 
+    try {
+      const { sendNewBookingPush } = await import("@/lib/push-notifications.server");
+      await sendNewBookingPush({ bookingId: row.id, guestName: data.guest_name, kind: "Custom Content" });
+    } catch (err) {
+      console.error("Push fehlgeschlagen", err);
+    }
+
     return { id: row.id };
   });

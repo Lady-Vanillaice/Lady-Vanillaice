@@ -105,5 +105,12 @@ export const submitContentdrehBooking = createServerFn({ method: "POST" })
       console.error("Failed to enqueue contentdreh booking emails", err);
     }
 
+    try {
+      const { sendNewBookingPush } = await import("@/lib/push-notifications.server");
+      await sendNewBookingPush({ bookingId: row.id, guestName: data.guest_name, requestedStart: data.requested_start, kind: "Content Dreh" });
+    } catch (err) {
+      console.error("Push fehlgeschlagen", err);
+    }
+
     return { id: row.id };
   });

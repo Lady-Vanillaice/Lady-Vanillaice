@@ -54,6 +54,18 @@ export const submitPhotoshootRequest = createServerFn({ method: "POST" })
       console.error("Failed to enqueue photoshoot notification email", err);
     }
 
+    try {
+      const { sendAdminPush } = await import("@/lib/push-notifications.server");
+      await sendAdminPush({
+        title: "Neue Anfrage: Fotoshooting",
+        body: [data.name, data.shoot_type].filter(Boolean).join(" · "),
+        url: "/admin/fotoshooting",
+        tag: `photoshoot-${row?.id}`,
+      });
+    } catch (err) {
+      console.error("Push fehlgeschlagen", err);
+    }
+
     return { success: true };
   });
 

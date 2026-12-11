@@ -166,6 +166,13 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
     metadata: { automation: "longterm-task-reminder" },
   });
   if (!result.success) throw new Error(result.reason ?? "E-Mail fehlgeschlagen");
+  const { sendAdminPush } = await import("./push-notifications.server");
+  await sendAdminPush({
+    title: "Heute für Langzeiterziehung/Vorbereitung",
+    body: due.map((c) => c.kunde).join(", "),
+    url: "/admin/terminplan",
+    tag: markerSlug,
+  });
   await supabaseAdmin.from("site_content").upsert({ slug: markerSlug, body: now.toISOString(), updated_at: now.toISOString() });
   return { sent: 1 };
 }

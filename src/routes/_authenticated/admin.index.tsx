@@ -13,6 +13,7 @@ import {
   getPushConfiguration,
   removePushSubscription,
   savePushSubscription,
+  sendTestPush,
 } from "@/lib/push-notifications.functions";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
@@ -318,50 +319,99 @@ function PushNotificationsCard() {
   const getConfig = useServerFn(getPushConfiguration);
   const saveSubscription = useServerFn(savePushSubscription);
   const removeSubscription = useServerFn(removePushSubscription);
-  const [supported, setSupported] = useState(true);
-  const [enabled, setEnabled] = useState(false);
+  const testPush = useServerFn(sendTestPush);
+  const [state, setState] = useState<"loading" | "unsupported" | "ios-install" | "blocked" | "off" | "on">("loading");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const registerWorker = () => navigator.serviceWorker.register("/admin-sw.js", { updateViaCache: "none" });
+
+  const sameKey = (subscription: PushSubscription, key: string) => {
+    const current = subscription.options?.applicationServerKey;
+    if (!current) return true;
+    const a = new Uint8Array(current);
+    const b = urlBase64ToUint8Array(key);
+    return a.length === b.length && a.every((value, index) => value === b[index]);
+  };
+
+  const store = async (subscription: PushSubscription) => {
+    const json = subscription.toJSON();
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+      throw new Error("Das Gerät hat keine vollständige Push-Anmeldung geliefert.");
+    }
+    await saveSubscription({ data: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } } });
+  };
+
   useEffect(() => {
-    const available = "serviceWorker" in navigator && "PushManager" in window;
-    setSupported(available);
-    if (!available) return;
-    navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => setEnabled(Boolean(subscription)))
-      .catch(() => setSupported(false));
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
+    const app =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      setState(ios && !app ? "ios-install" : "unsupported");
+      return;
+    }
+    if (Notification.permission === "denied") {
+      setState("blocked");
+      return;
+    }
+    (async () => {
+      try {
+        const registration = await registerWorker();
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription || Notification.permission !== "granted") {
+          setState("off");
+          return;
+        }
+        // Anmeldung bei jedem Öffnen auffrischen – so geht sie nie verloren.
+        const config = await getConfig();
+        if (config.publicKey && !sameKey(subscription, config.publicKey)) {
+          await subscription.unsubscribe();
+          setState("off");
+          setMessage("Bitte einmal neu einschalten, damit die Mitteilungen wieder ankommen.");
+          return;
+        }
+        await store(subscription);
+        setState("on");
+      } catch {
+        setState("off");
+      }
+    })();
   }, []);
 
   async function enable() {
     setBusy(true);
     setMessage(null);
     try {
-      const config = await getConfig();
-      if (!config.configured || !config.publicKey) throw new Error("Push ist noch nicht konfiguriert.");
       const permission = await Notification.requestPermission();
-      if (permission !== "granted") throw new Error("Benachrichtigungen wurden nicht erlaubt.");
-      const registration = await navigator.serviceWorker.ready;
-      const subscription =
-        (await registration.pushManager.getSubscription()) ??
-        (await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(config.publicKey),
-        }));
-      const json = subscription.toJSON();
-      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-        throw new Error("Das Gerät hat keine vollständige Push-Anmeldung geliefert.");
+      if (permission !== "granted") {
+        setState("blocked");
+        return;
       }
-      await saveSubscription({
-        data: {
-          endpoint: json.endpoint,
-          keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
-        },
+      const config = await getConfig();
+      if (!config.configured || !config.publicKey) throw new Error("Push ist auf dem Server gerade nicht verfügbar.");
+      const registration = await registerWorker();
+      await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (subscription && !sameKey(subscription, config.publicKey)) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+      subscription ??= await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(config.publicKey),
       });
-      setEnabled(true);
-      setMessage("Push-Mitteilungen sind aktiv.");
+      await store(subscription);
+      setState("on");
+      const result = await testPush();
+      setMessage(
+        result.sent
+          ? "Eingeschaltet ✓ Du solltest gleich eine Test-Benachrichtigung sehen."
+          : "Eingeschaltet, aber der Test kam nicht an. Bitte Aus und wieder Einschalten.",
+      );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Push konnte nicht aktiviert werden.");
+      setMessage(`Hat nicht geklappt: ${error instanceof Error ? error.message : "unbekannter Fehler"}`);
     } finally {
       setBusy(false);
     }
@@ -371,14 +421,14 @@ function PushNotificationsCard() {
     setBusy(true);
     setMessage(null);
     try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
+      const registration = await navigator.serviceWorker.getRegistration("/admin-sw.js");
+      const subscription = await registration?.pushManager.getSubscription();
       if (subscription) {
         await removeSubscription({ data: { endpoint: subscription.endpoint } });
         await subscription.unsubscribe();
       }
-      setEnabled(false);
-      setMessage("Push-Mitteilungen sind ausgeschaltet.");
+      setState("off");
+      setMessage("Ausgeschaltet.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Push konnte nicht ausgeschaltet werden.");
     } finally {
@@ -386,33 +436,62 @@ function PushNotificationsCard() {
     }
   }
 
-  if (!supported) return null;
+  async function test() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await testPush();
+      setMessage(result.sent ? `Test geschickt ✓ (an ${result.sent} Gerät${result.sent === 1 ? "" : "e"})` : "Kein Gerät gefunden. Bitte Aus und wieder Einschalten.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Test ging nicht.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state === "loading") return null;
 
   return (
     <section className="mb-8 border border-champagne/30 bg-card p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-champagne">
-            {enabled ? <Bell size={17} /> : <BellOff size={17} />}
-            <h2 className="font-display text-xl">Buchungs-Push</h2>
+            {state === "on" ? <Bell size={17} /> : <BellOff size={17} />}
+            <h2 className="font-display text-xl">Benachrichtigung aufs Handy</h2>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-vanilla/55">
-            {enabled
-              ? "Du wirst auf diesem Gerät über neue Buchungsanfragen informiert."
-              : "Aktiviere Mitteilungen für neue Buchungsanfragen auf diesem Gerät."}
+            Bei jeder neuen Buchung und Anfrage (Session, Duo, Custom, Content-Dreh, Fotoshooting, Wäsche, Vorbereitung) und bei auslaufender Langzeiterziehung.
           </p>
-          {message && <p className="mt-2 text-xs text-vanilla/75">{message}</p>}
         </div>
-        <button
-          type="button"
-          onClick={enabled ? disable : enable}
-          disabled={busy}
-          className={enabled ? "btn-outline-gold shrink-0 !py-2.5 !px-5 !text-[0.65rem]" : "btn-gold shrink-0 !py-2.5 !px-5 !text-[0.65rem]"}
-        >
-          {enabled ? <BellOff size={13} /> : <Bell size={13} />}
-          {busy ? "Bitte warten…" : enabled ? "Ausschalten" : "Aktivieren"}
-        </button>
+        {state === "off" && (
+          <button type="button" onClick={enable} disabled={busy} className="btn-gold shrink-0 !py-2.5 !px-5 !text-[0.65rem]">
+            <Bell size={13} /> {busy ? "Bitte warten…" : "Einschalten"}
+          </button>
+        )}
+        {state === "on" && (
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-xs text-champagne">An ✓</span>
+            <button type="button" onClick={test} disabled={busy} className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">Test</button>
+            <button type="button" onClick={disable} disabled={busy} className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]"><BellOff size={13} /> Aus</button>
+          </div>
+        )}
       </div>
+      {state === "ios-install" && (
+        <p className="mt-3 text-xs leading-relaxed text-vanilla/75">
+          Auf dem iPhone geht das nur, wenn der Admin als App auf dem Home-Bildschirm liegt: in Safari unten auf <b>Teilen</b> tippen, dann <b>„Zum Home-Bildschirm“</b>. Danach den Admin über das neue Logo öffnen und hier auf <b>Einschalten</b> tippen.
+        </p>
+      )}
+      {state === "blocked" && (
+        <p className="mt-3 text-xs leading-relaxed text-vanilla/75">
+          Benachrichtigungen sind für diese Seite blockiert. iPhone: Einstellungen → Mitteilungen → LVI Admin → erlauben. Android: Schloss-Symbol neben der Adresse → Benachrichtigungen erlauben. Danach die Seite neu öffnen.
+        </p>
+      )}
+      {state === "unsupported" && (
+        <p className="mt-3 text-xs leading-relaxed text-vanilla/75">
+          Dieser Browser kann keine Benachrichtigungen. Bitte am Handy öffnen (iPhone: Safari, Android: Chrome).
+        </p>
+      )}
+      {message && <p className="mt-2 text-xs text-vanilla/75">{message}</p>}
     </section>
   );
 }

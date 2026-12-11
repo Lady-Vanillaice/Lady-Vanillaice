@@ -76,6 +76,13 @@ export const submitDuoBooking = createServerFn({ method: "POST" })
       console.error("Failed to enqueue duo booking emails", err);
     }
 
+    try {
+      const { sendNewBookingPush } = await import("@/lib/push-notifications.server");
+      await sendNewBookingPush({ bookingId: row.id, guestName: data.guest_name, requestedStart: data.requested_start, kind: "Duo Session" });
+    } catch (err) {
+      console.error("Push fehlgeschlagen", err);
+    }
+
     return { id: row.id };
   });
 
