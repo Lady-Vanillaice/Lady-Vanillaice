@@ -31,11 +31,14 @@ export function Footer() {
         <div>
           <div className="eyebrow mb-5">Themen</div>
           <ul className="space-y-2.5 text-sm text-vanilla/70">
-            {seoLandingList.map((page) => (
+            {seoLandingList.filter((page) => page.footer).map((page) => (
               <li key={page.path}>
                 <a href={page.path} className="hover:text-champagne transition">{page.shortName}</a>
               </li>
             ))}
+            <li>
+              <a href="/themen" className="text-champagne hover:text-vanilla transition">Alle Themen →</a>
+            </li>
           </ul>
         </div>
 

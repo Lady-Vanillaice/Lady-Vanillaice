@@ -7,8 +7,19 @@ export const SITE_URL = "https://lady-vanillaice.com";
 
 export type SeoLink = { to: string; label: string; text: string };
 
+export type SeoGroup = "studio" | "online" | "anreise";
+
+export const SEO_GROUP_LABELS: Record<SeoGroup, { title: string; text: string }> = {
+  studio: { title: "Sessions in München", text: "Persönliche Termine in meinem Studio in München und Umgebung." },
+  online: { title: "Online – von überall", text: "Angebote, für die du nicht nach München kommen musst." },
+  anreise: { title: "Anreise nach München", text: "Für Gäste, die zu einer Session nach München kommen." },
+};
+
 export type SeoLandingPage = {
   path: string;
+  group: SeoGroup;
+  /** im Footer zeigen */
+  footer?: boolean;
   /** Text im Browser-Tab und bei Google (max. ca. 60 Zeichen) */
   title: string;
   /** Text unter dem Link bei Google (max. ca. 155 Zeichen, nichts Explizites) */
@@ -45,6 +56,16 @@ const LINK = {
   fetisch: { to: "/fetisch-domina-muenchen", label: "Fetisch in München", text: "Nylon, Latex, Leder, Füße und Rollenspiele." },
   erziehung: { to: "/femdom-erziehung", label: "Femdom-Erziehung", text: "Disziplin, Keuschhaltung und Slave Training." },
   onlineDomina: { to: "/online-domina", label: "Online-Domina", text: "Cam, Langzeiterziehung und Custom Content." },
+  camDomina: { to: "/cam-domina", label: "Cam-Domina", text: "Live per Video geführt, egal wo du wohnst." },
+  onlineErziehung: { to: "/online-erziehung", label: "Online-Erziehung", text: "Meldungen, Aufgaben und Regeln im Alltag." },
+  customClips: { to: "/custom-clips", label: "Custom Clips", text: "Deine Fantasie als Clip, nur für dich." },
+  clips: { to: "/domina-clips", label: "Domina-Clips", text: "Videos auf BestFans, Clips4Sale und im Shop." },
+  waesche: { to: "/getragene-nylons", label: "Getragene Nylons", text: "Getragen, eingeschweißt, diskret verschickt." },
+  getrageneWaesche: { to: "/getragene-waesche", label: "Getragene Wäsche anfragen", text: "Zum Anfrageformular." },
+  studio: { to: "/domina-studio-muenchen", label: "Studio München", text: "Studiotage, Ablauf und freie Termine." },
+  nuernberg: { to: "/domina-nuernberg", label: "Gäste aus Nürnberg", text: "In rund einer Stunde mit dem ICE in München." },
+  oesterreich: { to: "/domina-oesterreich", label: "Gäste aus Österreich", text: "Anreise aus Salzburg, Innsbruck, Linz oder Wien." },
+  themen: { to: "/themen", label: "Alle Themen", text: "Alle Seiten im Überblick." },
 } satisfies Record<string, SeoLink>;
 
 const FAQ_DISKRETION = {
@@ -59,6 +80,7 @@ const FAQ_ANZAHLUNG = {
 export const seoLandingPages = {
   dominaMuenchen: {
     path: "/domina-muenchen",
+    group: "studio", footer: true,
     title: "Domina in München – Lady Vanilla Ice | Sessions & Termine",
     description:
       "Domina in München und Umgebung: persönliche Sessions mit Vorgespräch, klaren Grenzen und echter Diskretion. Freie Termine ansehen und anfragen.",
@@ -111,6 +133,7 @@ export const seoLandingPages = {
 
   bdsmMuenchen: {
     path: "/bdsm-muenchen",
+    group: "studio",
     title: "BDSM in München – Sessions bei Lady Vanilla Ice",
     description:
       "BDSM-Sessions in München mit Lady Vanilla Ice: Kontrolle, Disziplin und Kopfkino mit Vorgespräch und klaren Grenzen. Diskret, sicher und individuell.",
@@ -161,6 +184,7 @@ export const seoLandingPages = {
 
   anfaenger: {
     path: "/domina-fuer-anfaenger",
+    group: "studio", footer: true,
     title: "Domina für Anfänger in München – deine erste Session",
     description:
       "Zum ersten Mal zu einer Domina? Lady Vanilla Ice führt dich in München ruhig und Schritt für Schritt durch deine erste Session. Ohne Vorwissen, ganz diskret.",
@@ -214,6 +238,7 @@ export const seoLandingPages = {
 
   fetisch: {
     path: "/fetisch-domina-muenchen",
+    group: "studio",
     title: "Fetisch-Domina in München – Nylon, Latex & Leder",
     description:
       "Fetisch-Sessions in München mit Lady Vanilla Ice: Nylon, Latex, Lack, Leder, Fuß- und Schuherotik sowie Rollenspiele. Individuell und diskret.",
@@ -260,6 +285,7 @@ export const seoLandingPages = {
 
   erziehung: {
     path: "/femdom-erziehung",
+    group: "online",
     title: "Femdom-Erziehung & Slave Training – Lady Vanilla Ice",
     description:
       "Femdom-Erziehung bei Lady Vanilla Ice: Regeln, Aufgaben, Disziplin und Keuschhaltung. In der Session in München oder als Langzeiterziehung online.",
@@ -308,6 +334,7 @@ export const seoLandingPages = {
 
   onlineDomina: {
     path: "/online-domina",
+    group: "online", footer: true,
     title: "Online-Domina – Cam, Erziehung & Custom Content",
     description:
       "Lady Vanilla Ice online erleben: Cam-Sessions, Langzeiterziehung per Nachricht und individuell erstellte Bilder und Videos. Ortsunabhängig und diskret.",
@@ -348,13 +375,474 @@ export const seoLandingPages = {
     ],
     related: [LINK.cam, LINK.langzeit, LINK.custom, LINK.online, LINK.erziehung, LINK.dominaMuenchen],
   },
+  camDomina: {
+    path: "/cam-domina",
+    group: "online",
+    footer: true,
+    title: "Cam-Domina – Cam-Session mit Lady Vanilla Ice",
+    description:
+      "Cam-Session mit Lady Vanilla Ice: live per Video geführt, egal wo du wohnst. Trag dich in die Liste ein und erfahre zuerst, wenn Cam-Termine frei sind.",
+    shortName: "Cam-Domina",
+    eyebrow: "Online per Cam",
+    h1: "Cam-Domina – live geführt, egal wo du bist",
+    intro:
+      "Du wohnst nicht in der Nähe von München oder willst erst einmal online erleben, wie ich führe? Bei einer Cam-Session bin ich live bei dir, über deinen Bildschirm.",
+    sections: [
+      {
+        h2: "So läuft eine Cam-Session ab",
+        paragraphs: ["Eine Cam-Session ist kurz, direkt und ganz auf dich ausgerichtet:"],
+        bullets: [
+          "Du trägst dich auf der Cam-Seite in die Interessentenliste ein.",
+          "Sobald Termine frei sind, melde ich mich bei dir.",
+          "Wir klären kurz Wünsche, Grenzen und dein Safeword.",
+          "Bezahlt wird vor der Session.",
+          "Dann gebe ich dir live Anweisungen und behalte dich im Blick.",
+        ],
+      },
+      {
+        h2: "Für wen ist das passend?",
+        paragraphs: [
+          "Für alle, die weiter weg wohnen, zum Beispiel in Österreich oder Norddeutschland. Für alle, die vor einer echten Session erst einmal reinschnuppern möchten. Und für alle, die zwischen zwei Terminen nicht ohne meine Kontrolle sein wollen.",
+          "In der Langzeiterziehung Premium ist jeden Monat eine Cam-Session schon enthalten.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Wann sind Cam-Termine frei?",
+        a: "Cam-Termine sind begrenzt. Trag dich in die Interessentenliste ein, dann bekommst du als Erster Bescheid.",
+      },
+      {
+        q: "Muss ich dafür nach München kommen?",
+        a: "Nein. Die Cam-Session funktioniert von überall, du brauchst nur eine Kamera und eine stabile Verbindung.",
+      },
+      FAQ_DISKRETION,
+    ],
+    related: [LINK.cam, LINK.langzeit, LINK.onlineErziehung, LINK.onlineDomina, LINK.custom, LINK.oesterreich],
+  },
+
+  onlineErziehung: {
+    path: "/online-erziehung",
+    group: "online",
+    footer: true,
+    title: "Online-Erziehung – Aufgaben & Kontrolle | Lady Vanilla Ice",
+    description:
+      "Online-Erziehung bei Lady Vanilla Ice: tägliche Meldungen, Aufgaben mit Fotonachweis und klare Regeln über Wochen. Ortsunabhängig, im Voraus bezahlt.",
+    shortName: "Online-Erziehung",
+    eyebrow: "Erziehung aus der Ferne",
+    h1: "Online-Erziehung – meine Regeln in deinem Alltag",
+    intro:
+      "Erziehung endet bei mir nicht an der Studiotür. Mit der Online-Erziehung bin ich jeden Tag ein Teil deines Lebens, egal ob du in München, Nürnberg oder Wien wohnst.",
+    sections: [
+      {
+        h2: "Wie die Online-Erziehung funktioniert",
+        paragraphs: [
+          "Bevor wir starten, besprechen wir deine Tabus, deine Grenzen und dein Safeword. Danach meldest du dich regelmäßig schriftlich bei mir, bekommst Aufgaben und weist sie mit Fotos nach. Wann ich antworte, bestimme ich.",
+        ],
+      },
+      {
+        h2: "Drei Stufen",
+        paragraphs: ["Du wählst, wie eng ich dich führe:"],
+        bullets: [
+          "Basis: einmal täglich melden, jede Woche eine neue Aufgabe",
+          "Intensiv: morgens und abends melden, 3 Aufgaben pro Woche mit Fotonachweis",
+          "Premium: wie Intensiv, aber 5 Aufgaben pro Woche und eine Cam-Session im Monat",
+        ],
+      },
+      {
+        h2: "Online und Studio verbinden",
+        paragraphs: [
+          "Viele meiner Gäste kombinieren die Online-Erziehung mit Sessions in München. So bleibt die Spannung auch zwischen den Terminen. Bezahlt wird immer im Voraus. Ohne Zahlung keine Erziehung.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Muss ich in der Nähe von München wohnen?",
+        a: "Nein. Die Online-Erziehung läuft komplett über Nachrichten und auf Wunsch per Cam.",
+      },
+      {
+        q: "Was passiert, wenn ich eine Aufgabe nicht erfülle?",
+        a: "Ungehorsam wird bestraft. Wie, entscheide ich, immer innerhalb der Grenzen, die wir vorher festgelegt haben.",
+      },
+    ],
+    related: [LINK.langzeit, LINK.camDomina, LINK.erziehung, LINK.vorbereitung, LINK.onlineDomina, LINK.nuernberg],
+  },
+
+  customClips: {
+    path: "/custom-clips",
+    group: "online",
+    title: "Custom Clips & Bilder nach deinen Wünschen | Lady Vanilla Ice",
+    description:
+      "Persönliche Clips und Bilder von Lady Vanilla Ice, nur für dich erstellt. Auf Wunsch auch mit einer Kollegin. Diskret anfragen, egal wo du wohnst.",
+    shortName: "Custom Clips",
+    eyebrow: "Nur für dich",
+    h1: "Custom Clips – deine Fantasie, von mir umgesetzt",
+    intro:
+      "Du hast eine ganz bestimmte Szene im Kopf, die du sonst nirgends findest? Dann erstelle ich Bilder oder Videos genau nach deinen Wünschen, exklusiv für dich.",
+    sections: [
+      {
+        h2: "So bekommst du deinen Clip",
+        paragraphs: ["Der Weg zu deinem persönlichen Content ist einfach:"],
+        bullets: [
+          "Du beschreibst deine Wunschvorstellung im Anfrageformular.",
+          "Ich sage dir ehrlich, was möglich ist, und nenne dir den Preis.",
+          "Nach der Vorauszahlung setze ich deine Idee um.",
+          "Du bekommst deinen fertigen Content digital.",
+        ],
+      },
+      {
+        h2: "Ideen für deinen Custom Content",
+        paragraphs: [
+          "Zum Beispiel ein bestimmtes Outfit aus Nylon, Latex oder Leder, eine Ansprache mit deinem Namen, ein Rollenspiel oder eine Aufgabe nur für dich. Auf Wunsch drehe ich auch zusammen mit einer Kollegin.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Wird mein Clip veröffentlicht?",
+        a: "Custom Content ist für dich erstellt. Deine Anfrage und deine Daten behandle ich vertraulich.",
+      },
+      {
+        q: "Wie wird bezahlt?",
+        a: "Custom Content wird immer im Voraus bezahlt. Die Zahlungsinfos bekommst du nach meinem Angebot.",
+      },
+    ],
+    related: [LINK.custom, LINK.clips, LINK.fetisch, LINK.onlineDomina, LINK.waesche, LINK.online],
+  },
+
+  clips: {
+    path: "/domina-clips",
+    group: "online",
+    title: "Domina-Clips & Videos – Lady Vanilla Ice online",
+    description:
+      "Videos und Fotos von Lady Vanilla Ice auf BestFans, Clips4Sale und im Onlineshop. Meine dominante und devote Seite, Fetisch-Clips und mehr.",
+    shortName: "Domina-Clips",
+    eyebrow: "Clips & Videos",
+    h1: "Domina-Clips und Videos von Lady Vanilla Ice",
+    intro:
+      "Du willst mich erleben, bevor du eine Session buchst, oder einfach zwischendurch? Auf meinen Plattformen findest du Einblicke in meine Welt.",
+    sections: [
+      {
+        h2: "Wo du meine Clips findest",
+        paragraphs: ["Jede Plattform zeigt eine andere Seite von mir:"],
+        bullets: [
+          "BestFans: meine private Welt, dominant und devot, und der einzige Ort, an dem ich chatte",
+          "Clips4Sale: Videos zu Sessions, Fetisch und mehr",
+          "Onlineshop: meine Kollektion von A bis Z",
+          "Telegram und Instagram: Updates und Einblicke",
+        ],
+      },
+      {
+        h2: "Mehr als Clips",
+        paragraphs: [
+          "Wenn dir ein Clip nicht reicht: Ich erstelle auch Custom Content nur für dich, biete Cam-Sessions an und verschicke getragene Wäsche. Und wenn du mich live erleben willst, findest du freie Termine in meinem Kalender.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Wo kann ich mit dir chatten?",
+        a: "Chats führe ich ausschließlich über BestFans. Für Termine nutzt du das Buchungsformular, Telegram oder E-Mail.",
+      },
+    ],
+    related: [LINK.online, LINK.customClips, LINK.camDomina, LINK.waesche, LINK.onlineDomina, LINK.dominaMuenchen],
+  },
+
+  waesche: {
+    path: "/getragene-nylons",
+    group: "online",
+    title: "Getragene Nylons & Wäsche einer Domina | Lady Vanilla Ice",
+    description:
+      "Getragene Nylons, Socken, Höschen oder Latex von Lady Vanilla Ice: nach deinem Wunsch getragen, luftdicht verpackt und diskret verschickt.",
+    shortName: "Getragene Nylons",
+    eyebrow: "Getragene Wäsche",
+    h1: "Getragene Nylons und Wäsche von Lady Vanilla Ice",
+    intro:
+      "Ein Stück von mir, das direkt zu dir nach Hause kommt. Du wünschst dir Material und Farbe, ich trage es und schicke es dir diskret zu.",
+    sections: [
+      {
+        h2: "So funktioniert es",
+        paragraphs: [],
+        bullets: [
+          "Du schreibst mir, was du dir wünschst: Socken, Nylons, Höschen, Latex und mehr.",
+          "Ich schicke dir einen Preisvorschlag und sage ehrlich, was machbar ist.",
+          "Bezahlt wird im Voraus.",
+          "Ich trage dein Stück und schweiße es luftdicht ein, damit der Duft erhalten bleibt.",
+          "Der Versand erfolgt diskret in neutraler Verpackung.",
+        ],
+      },
+      {
+        h2: "Was ich trage und wie lange",
+        paragraphs: [
+          "Deine Wünsche nehme ich ernst, zum Beispiel zwei Tage getragen oder nach dem Training. Was ich am Ende trage und wie lange, entscheide ich.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Wie wird verschickt?",
+        a: "Luftdicht eingeschweißt und in neutraler Verpackung, damit niemand erkennt, was drin ist.",
+      },
+      {
+        q: "Wie frage ich an?",
+        a: "Über das Formular auf der Seite Getragene Wäsche. Gib deine E-Mail oder WhatsApp-Nummer an, dann melde ich mich mit einem Preisvorschlag.",
+      },
+    ],
+    related: [LINK.getrageneWaesche, LINK.fetisch, LINK.customClips, LINK.clips, LINK.onlineDomina, LINK.online],
+  },
+
+  studio: {
+    path: "/domina-studio-muenchen",
+    group: "studio",
+    title: "Domina-Studio München – Session-Termine | Lady Vanilla Ice",
+    description:
+      "Domina-Session im Studio in München: feste Studiotage, freie Termine im Online-Kalender, 60 bis 120 Minuten. Die Adresse erfährst du nach Bestätigung.",
+    shortName: "Studio München",
+    eyebrow: "Studio in München",
+    h1: "Domina-Studio in München – deine Session bei mir",
+    intro:
+      "Meine Sessions finden an festen Studiotagen in München und Umgebung statt. Ruhig, diskret und mit allem, was wir für deine Session brauchen.",
+    sections: [
+      {
+        h2: "Studiotage und freie Termine",
+        paragraphs: [
+          "Wann ich im Studio bin, siehst du jederzeit im Online-Kalender. Dort findest du auch kurzfristig frei gewordene Zeiten. Termine gibt es nur nach Vereinbarung.",
+          "Die genaue Adresse bekommst du erst nach der Bestätigung deines Termins. So bleibt alles diskret, für dich und für mich.",
+        ],
+      },
+      {
+        h2: "Ablauf vor Ort",
+        paragraphs: [],
+        bullets: [
+          "Ankommen und ein ehrliches Vorgespräch über Wünsche und Grenzen",
+          "Resttribut in bar, danach kannst du dich frisch machen",
+          "Deine Session, 60, 90 oder 120 Minuten",
+          "Ruhiger Nachklang zum Ankommen",
+        ],
+      },
+      {
+        h2: "Auch für Gäste von weiter weg",
+        paragraphs: [
+          "Viele meiner Gäste reisen an, zum Beispiel aus Nürnberg oder Österreich. Plan deinen Termin dann am besten etwas früher, damit Anreise und Session gut zusammenpassen.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Wo genau ist das Studio?",
+        a: "In München. Die Adresse schicke ich dir nach der Bestätigung deines Termins.",
+      },
+      FAQ_ANZAHLUNG,
+      FAQ_DISKRETION,
+    ],
+    related: [LINK.kalender, LINK.preise, LINK.dominaMuenchen, LINK.nuernberg, LINK.oesterreich, LINK.buchung],
+  },
+
+  bizarrlady: {
+    path: "/bizarrlady-muenchen",
+    group: "studio",
+    title: "Bizarrlady & Herrin in München – Lady Vanilla Ice",
+    description:
+      "Bizarrlady, Herrin oder Domina in München: Lady Vanilla Ice bietet persönliche Sessions mit Kopfkino, Disziplin und Fetisch. Diskret und individuell.",
+    shortName: "Bizarrlady München",
+    eyebrow: "Herrin, Domina, Bizarrlady",
+    h1: "Bizarrlady und Herrin in München",
+    intro:
+      "Ob du nach einer Bizarrlady, einer Herrin oder einer Domina suchst: Gemeint ist eine Frau, die führt. Ich bin Lady Vanilla Ice und biete genau das in München.",
+    sections: [
+      {
+        h2: "Was mich ausmacht",
+        paragraphs: [
+          "Ich bin hart, weich und unberechenbar. Elegant, mit einem Hauch Bayern. Keine Session folgt einem festen Drehbuch, ich lese dich und entscheide, wohin wir gehen.",
+        ],
+      },
+      {
+        h2: "Meine Spielwelten",
+        paragraphs: [],
+        bullets: [
+          "Psychologische Dominanz und Kopfkino",
+          "Disziplin, Regeln und Konsequenzen",
+          "Fetisch: Nylon, Latex, Lack, Leder, Füße",
+          "Rollenspiele und Verwandlung",
+          "Behutsamer Einstieg für Anfänger",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Was ist der Unterschied zwischen Bizarrlady und Domina?",
+        a: "Im Alltag werden die Begriffe meist gleich verwendet. Beide stehen für eine Frau, die in einer Session führt und bestimmt.",
+      },
+      FAQ_DISKRETION,
+    ],
+    related: [LINK.ueberMich, LINK.leistungen, LINK.dominaMuenchen, LINK.studio, LINK.erfahrungen, LINK.kalender],
+  },
+
+  duoDomina: {
+    path: "/duo-domina-muenchen",
+    group: "studio",
+    title: "Duo-Domina in München – zwei Herrinnen, eine Session",
+    description:
+      "Duo-Session in München: Lady Vanilla Ice zusammen mit einer zweiten Domina. Doppelte Aufmerksamkeit, doppelte Kontrolle. Etwas längere Vorlaufzeit.",
+    shortName: "Duo-Domina München",
+    eyebrow: "Duo Sessions",
+    h1: "Duo-Domina in München – doppelte Kontrolle",
+    intro:
+      "Zwei Dominas, ein Gast. In einer Duo-Session bist du von beiden Seiten umgeben und kannst dich nirgends verstecken.",
+    sections: [
+      {
+        h2: "Wie eine Duo-Session funktioniert",
+        paragraphs: [
+          "Ich lade eine Kollegin ein, mit der ich gern zusammenarbeite. Gemeinsam planen wir deine Session und spielen uns die Bälle zu. Das macht eine Duo-Session besonders intensiv.",
+          "Weil zwei Kalender zusammenpassen müssen, brauchen Duo-Sessions etwas mehr Vorlaufzeit. Nenne in deiner Anfrage am besten einen groben Zeitraum.",
+        ],
+      },
+      {
+        h2: "Für wen ist ein Duo passend?",
+        paragraphs: [
+          "Für Gäste, die schon etwas Erfahrung haben und mehr wollen. Aber auch als besonderes Erlebnis für ein ganz bestimmtes Kopfkino, zum Beispiel ein Rollenspiel mit zwei Rollen.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Wie frage ich eine Duo-Session an?",
+        a: "Über das Formular auf der Seite Duo Sessions. Gib einen groben Zeitraum und deine Wünsche an.",
+      },
+      FAQ_DISKRETION,
+    ],
+    related: [LINK.duo, LINK.dominaMuenchen, LINK.preise, LINK.kalender, LINK.bdsmMuenchen, LINK.customClips],
+  },
+
+  feminisierung: {
+    path: "/feminisierung-domina",
+    group: "studio",
+    title: "Feminisierung & Rollenspiele bei der Domina in München",
+    description:
+      "Feminisierung und Rollenspiele mit Lady Vanilla Ice in München: Outfits, neue Rollen und Aufgaben, behutsam oder streng. Diskret und ohne Urteil.",
+    shortName: "Feminisierung",
+    eyebrow: "Deine Verwandlung",
+    h1: "Feminisierung und Rollenspiele",
+    intro:
+      "Rollen, Aufgaben und neue Seiten an dir. Bei der Verwandlung bestimme ich die Richtung, du darfst dich fallen lassen.",
+    sections: [
+      {
+        h2: "Was dich erwartet",
+        paragraphs: [
+          "Ob du dich zum ersten Mal traust oder schon lange davon träumst: Wir besprechen vorher genau, wie weit du gehen willst. Dann führe ich dich Schritt für Schritt, mit Outfits, Haltung und Aufgaben.",
+        ],
+        bullets: ["Outfits aus Nylon, Lack oder Latex", "Neue Rolle, neuer Name, neue Regeln", "Aufgaben und Training", "Rollenspiele ganz nach deinem Kopfkino"],
+      },
+      {
+        h2: "Auch online möglich",
+        paragraphs: [
+          "Aufgaben rund um deine Verwandlung lassen sich gut in die Online-Erziehung einbauen. So geht die Verwandlung auch zu Hause weiter.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Muss ich eigene Kleidung mitbringen?",
+        a: "Sprich es in deiner Anfrage an. Ich sage dir, was du mitbringen sollst und was ich vorbereite.",
+      },
+      FAQ_DISKRETION,
+    ],
+    related: [LINK.leistungen, LINK.fetisch, LINK.onlineErziehung, LINK.anfaenger, LINK.dominaMuenchen, LINK.buchung],
+  },
+
+  nuernberg: {
+    path: "/domina-nuernberg",
+    group: "anreise",
+    footer: true,
+    title: "Domina für Gäste aus Nürnberg – Sessions in München",
+    description:
+      "Aus Nürnberg zur Domina nach München: Lady Vanilla Ice empfängt dich in München, mit dem ICE in rund einer Stunde erreichbar. Online-Angebote auch von zu Hause.",
+    shortName: "Gäste aus Nürnberg",
+    eyebrow: "Anreise aus Nürnberg",
+    h1: "Domina für Gäste aus Nürnberg",
+    intro:
+      "Viele meiner Gäste kommen aus Nürnberg und Franken. Meine Sessions finden in München statt, und das ist schneller erreicht, als du denkst.",
+    sections: [
+      {
+        h2: "Von Nürnberg nach München",
+        paragraphs: [
+          "Mit dem ICE bist du in rund einer Stunde in München, mit dem Auto über die A9 in etwa zwei Stunden. Für viele ist genau dieser Abstand ideal: weit genug weg vom Alltag, nah genug für einen Abstecher.",
+          "Plane deinen Termin am besten ein paar Tage im Voraus. Im Kalender siehst du meine Studiotage, dann kannst du Zug oder Fahrt passend buchen.",
+        ],
+      },
+      {
+        h2: "Zwischen den Terminen: online",
+        paragraphs: [
+          "Wenn du nicht jede Woche nach München fahren willst, bleiben wir trotzdem in Kontakt: mit Online-Erziehung, Cam-Sessions oder Custom Content. So spürst du meine Kontrolle auch in Nürnberg.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Kommst du auch nach Nürnberg?",
+        a: "Aktuell biete ich Sessions nur in München und Umgebung an. Online-Angebote wie Cam-Sessions und Online-Erziehung kannst du von Nürnberg aus nutzen.",
+      },
+      {
+        q: "Wie früh sollte ich buchen, wenn ich anreise?",
+        a: "Am besten einige Tage vorher, damit du Anreise und Termin gut planen kannst.",
+      },
+      FAQ_ANZAHLUNG,
+    ],
+    related: [LINK.kalender, LINK.studio, LINK.onlineErziehung, LINK.camDomina, LINK.preise, LINK.buchung],
+  },
+
+  oesterreich: {
+    path: "/domina-oesterreich",
+    group: "anreise",
+    footer: true,
+    title: "Domina für Gäste aus Österreich – Sessions in München",
+    description:
+      "Aus Salzburg, Innsbruck, Linz oder Wien zur Domina nach München: Lady Vanilla Ice empfängt dich in München. Cam und Online-Erziehung auch in Österreich.",
+    shortName: "Gäste aus Österreich",
+    eyebrow: "Anreise aus Österreich",
+    h1: "Domina für Gäste aus Österreich",
+    intro:
+      "Ob Salzburg, Innsbruck, Linz oder Wien: Viele meiner Gäste reisen aus Österreich zu mir nach München. Und wer nicht reisen will, erlebt mich online.",
+    sections: [
+      {
+        h2: "Von Österreich nach München",
+        paragraphs: [
+          "Von Salzburg bist du mit dem Zug in rund eineinhalb Stunden in München, von Innsbruck in knapp zwei Stunden. Aus Linz oder Wien lohnt sich die Anreise besonders für längere Sessions von 90 oder 120 Minuten.",
+          "Im Online-Kalender siehst du meine Studiotage. So kannst du Zug oder Auto rechtzeitig planen. Die Anzahlung funktioniert per PayPal oder Überweisung, auch von einem österreichischen Konto.",
+        ],
+      },
+      {
+        h2: "Online-Angebote in ganz Österreich",
+        paragraphs: ["Für alles, was ohne Anreise geht:"],
+        bullets: [
+          "Cam-Sessions, live per Video",
+          "Online-Erziehung mit Meldungen und Aufgaben",
+          "Custom Clips nur für dich",
+          "Meine Clips auf BestFans und Clips4Sale",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Kommst du auch nach Österreich?",
+        a: "Aktuell biete ich Sessions nur in München und Umgebung an. Online-Angebote kannst du von überall in Österreich nutzen.",
+      },
+      {
+        q: "Kann ich aus Österreich anzahlen?",
+        a: "Ja, per PayPal oder Banküberweisung. Den Rest zahlst du vor der Session in bar.",
+      },
+      FAQ_DISKRETION,
+    ],
+    related: [LINK.kalender, LINK.studio, LINK.camDomina, LINK.onlineErziehung, LINK.customClips, LINK.buchung],
+  },
 } satisfies Record<string, SeoLandingPage>;
 
 export const seoLandingList: SeoLandingPage[] = Object.values(seoLandingPages);
 
 export function seoLandingHead(page: SeoLandingPage) {
   const url = `${SITE_URL}${page.path}`;
-  const local = page.path !== "/online-domina";
+  const local = page.group !== "online";
   return {
     meta: [
       { title: page.title },

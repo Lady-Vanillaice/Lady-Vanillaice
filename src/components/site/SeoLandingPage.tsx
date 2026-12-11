@@ -68,6 +68,9 @@ export function SeoLandingPage({ page }: { page: SeoLandingPageData }) {
               </a>
             ))}
           </div>
+          <div className="mt-8 text-center">
+            <a href="/themen" className="btn-outline-gold">Alle Themen ansehen</a>
+          </div>
         </div>
       </section>
     </>
