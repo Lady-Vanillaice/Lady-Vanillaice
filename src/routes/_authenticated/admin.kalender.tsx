@@ -519,8 +519,30 @@ function AdminKalenderPage() {
                           <div className="text-xs text-vanilla/55 mt-1 flex flex-wrap items-center gap-3">
                             <span className="inline-flex items-center gap-1 min-w-0">
                               <MapPin size={11} />{" "}
-                              <span className="truncate">{realLocation(s.location)}{isPrivateLocation(s.location) ? " (öffentlich verborgen)" : ""}</span>
+                              <span className="truncate">{realLocation(s.location)}{isPrivateLocation(s.location) ? " (versteckt)" : ""}</span>
                             </span>
+                            {realLocation(s.location) && (
+                              <label
+                                className="inline-flex items-center gap-1.5 cursor-pointer"
+                                title="Haken an: Studio steht im öffentlichen Kalender. Haken aus: Studio nur im Admin, öffentlich steht „Ort wird nach der Buchungsbestätigung bekannt gegeben“."
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={!isPrivateLocation(s.location)}
+                                  disabled={updateTimesMut.isPending}
+                                  onChange={(e) =>
+                                    updateTimesMut.mutate({
+                                      id: s.id,
+                                      starts_at: new Date(s.starts_at).toISOString(),
+                                      ends_at: new Date(s.ends_at).toISOString(),
+                                      location: markPrivateLocation(realLocation(s.location) as string, !e.target.checked),
+                                    })
+                                  }
+                                />
+                                {isPrivateLocation(s.location) ? <EyeOff size={12} /> : <Eye size={12} />}
+                                Studio im Kalender anzeigen
+                              </label>
+                            )}
                             {s.is_duo && (
                               <span className="text-champagne uppercase tracking-[0.2em]">
                                 {s.duo_partner?.startsWith("OPTIONAL_DUO::") ? "Flex" : "Nur Duo"}
@@ -1441,12 +1463,12 @@ function SlotTimeEditor({
         <label className="flex items-start gap-3 text-xs text-vanilla/70 cursor-pointer border border-champagne/15 bg-anthracite/30 p-3">
           <input
             type="checkbox"
-            checked={hideLocation}
-            onChange={(e) => setHideLocation(e.target.checked)}
+            checked={!hideLocation}
+            onChange={(e) => setHideLocation(!e.target.checked)}
             className="mt-0.5 accent-[var(--color-champagne)]"
           />
           <span>
-            Ort <span className="text-champagne">öffentlich verstecken</span> — auf der Homepage steht dann „{PRIVATE_LOCATION_PUBLIC_TEXT.de}“. Du siehst den Ort weiterhin hier im Admin.
+            <span className="text-champagne">Studio im Kalender anzeigen</span> — Haken aus: auf der Homepage steht dann „{PRIVATE_LOCATION_PUBLIC_TEXT.de}“. Du siehst das Studio weiterhin hier im Admin.
           </span>
         </label>
       </div>

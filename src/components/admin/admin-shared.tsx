@@ -477,12 +477,12 @@ export function NewSlotForm({
       <label className="flex items-start gap-3 text-xs text-vanilla/70 cursor-pointer border border-champagne/15 bg-anthracite/30 p-3">
         <input
           type="checkbox"
-          checked={hideLocation}
-          onChange={(e) => setHideLocation(e.target.checked)}
+          checked={!hideLocation}
+          onChange={(e) => setHideLocation(!e.target.checked)}
           className="mt-0.5 accent-[var(--color-champagne)]"
         />
         <span>
-          Standort <span className="text-champagne">öffentlich nicht anzeigen</span> — im Kalender auf der Homepage steht dann „Ort wird nach der Buchungsbestätigung bekannt gegeben“. Du siehst den Standort weiterhin hier im Admin, und er steht in der Bestätigung an den Kunden.
+          <span className="text-champagne">Studio im Kalender anzeigen</span> — Haken aus: auf der Homepage steht dann „Ort wird nach der Buchungsbestätigung bekannt gegeben“. Du siehst das Studio weiterhin hier im Admin, und es steht in der Bestätigung an den Kunden.
         </span>
       </label>
       </div>
