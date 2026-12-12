@@ -25,6 +25,7 @@ import {
 } from "@/lib/calendar-reshape.functions";
 import { useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
+import { JumpCalendar, scrollToId } from "@/components/admin/JumpCalendar";
 import {
   NewSlotForm,
   StatusBadge,
@@ -355,6 +356,17 @@ function AdminKalenderPage() {
             >
               + Neues Zeitfenster anlegen
             </button>
+            {groupedSlots.length > 0 && (
+              <JumpCalendar
+                todayKey={berlinDayKey(new Date())}
+                marks={new Map(groupedSlots.map((group) => [group.dayKey, group.slots.length]))}
+                onPick={(dayKey) => {
+                  // Tag aufklappen und hinscrollen.
+                  setOpenDays((prev) => new Set(prev).add(dayKey));
+                  scrollToId(`kalender-tag-${dayKey}`);
+                }}
+              />
+            )}
             {slotsQ.isLoading && (
               <p className="text-vanilla/50 text-sm">Lade…</p>
             )}
@@ -366,7 +378,8 @@ function AdminKalenderPage() {
             {groupedSlots.map((group) => (
               <section
                 key={group.dayKey}
-                className="border border-champagne/15 bg-card"
+                id={`kalender-tag-${group.dayKey}`}
+                className="scroll-mt-24 border border-champagne/15 bg-card"
               >
                 <header className={`flex flex-wrap items-end justify-between gap-2 px-4 py-3 ${openDays.has(group.dayKey) ? "border-b border-champagne/15" : ""}`}>
                   <button

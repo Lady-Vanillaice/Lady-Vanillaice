@@ -18,6 +18,7 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { ManualBookingForm, type ManualBookingValues } from "@/components/admin/admin-shared";
 import { CustomContentForm } from "@/components/admin/custom-content-form";
+import { JumpCalendar, scrollToId } from "@/components/admin/JumpCalendar";
 import { saveCanvasAsPng } from "@/lib/download-image.client";
 import { createManualBooking } from "@/lib/booking.functions";
 import { listBookingSessionClosures } from "@/lib/booking-session-closure.functions";
@@ -204,6 +205,11 @@ function TerminplanPage() {
         <div className="container-luxe max-w-3xl">
           <LongtermOverview />
           <PreparationOverview />
+          <JumpCalendar
+            todayKey={todayKey}
+            marks={new Map(groups.map((g) => [g.dayKey, g.items.length]))}
+            onPick={(dayKey) => scrollToId(`terminplan-tag-${dayKey}`)}
+          />
           <div className="mb-8">
             <Link to="/admin" className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">
               <ArrowLeft size={12} /> Zum Admin-Bereich
@@ -243,7 +249,7 @@ function TerminplanPage() {
 
           <div className="space-y-8">
             {groups.map((g) => (
-              <div key={g.dayKey}>
+              <div key={g.dayKey} id={`terminplan-tag-${g.dayKey}`} className="scroll-mt-24">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-champagne/20 pb-3">
                   <div className="flex flex-wrap items-baseline gap-3">
                     <div className="font-display text-2xl text-champagne">
@@ -633,7 +639,16 @@ function LongtermOverview() {
   const fmt = (iso: string) => iso.split("-").reverse().join(".");
   // Abgelaufene nur noch 14 Tage lang zeigen, damit man ans Verlängern denkt.
   const rows = (q.data ?? []).filter((c) => daysLeft(c.bis) >= -14);
-  if (q.isLoading || rows.length === 0) return null;
+  if (q.isLoading) return null;
+  // Niemand drin: zugeklappt, damit der Terminplan aufgeräumt bleibt.
+  if (rows.length === 0) {
+    return (
+      <details className="mb-8 border border-champagne/40 bg-champagne/[0.06]">
+        <summary className="eyebrow cursor-pointer px-4 py-3 text-champagne">Langzeiterziehung</summary>
+        <p className="px-4 pb-4 text-xs text-vanilla/50">Gerade läuft keine Langzeiterziehung. Sobald jemand drin ist, ist dieser Bereich automatisch offen.</p>
+      </details>
+    );
+  }
   // Gemeinsame Aufgaben-Tage aller laufenden Kunden (nächste 14 Tage).
   const horizon = new Date(Date.parse(`${todayKey}T12:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
   const upcoming = new Map<string, string[]>();
@@ -765,6 +780,9 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label }: { kunde: st
 function PreparationOverview() {
   const listFn = useServerFn(listPreparationClients);
   const q = useQuery({ queryKey: ["preparation-clients"], queryFn: () => listFn(), refetchInterval: 5 * 60_000 });
+  const requestsFn = useServerFn(listPreparationRequests);
+  const requestsQ = useQuery({ queryKey: ["preparation-requests"], queryFn: () => requestsFn(), refetchInterval: 5 * 60_000 });
+  const openRequests = (requestsQ.data ?? []).filter((r) => r.status === "open").length;
   const todayKey = berlinDayKey(new Date());
   // Nach der Session noch 3 Tage zeigen, dann verschwindet der Eintrag.
   const rows = (q.data ?? []).filter((c) => c.sessionKey >= new Date(Date.parse(`${todayKey}T12:00:00Z`) - 3 * 86_400_000).toISOString().slice(0, 10));
@@ -778,14 +796,23 @@ function PreparationOverview() {
   }
   const upcomingDays = [...upcoming.entries()].sort(([a], [b]) => a.localeCompare(b));
   const fmt = (iso: string) => iso.split("-").reverse().join(".");
+  // Niemand drin (keine laufende Vorbereitung, keine offene Anfrage): zugeklappt.
+  if (q.isLoading || requestsQ.isLoading) return null;
+  if (rows.length === 0 && openRequests === 0) {
+    return (
+      <details className="mb-8 border border-champagne/40 bg-champagne/[0.06]">
+        <summary className="eyebrow cursor-pointer px-4 py-3 text-champagne">Vorbereitung</summary>
+        <div className="px-4 pb-4">
+          <p className="mb-2 text-xs text-vanilla/50">Gerade läuft keine Vorbereitung. Sie erscheint hier, sobald du eine Buchung mit Vorbereitung bestätigst oder eine Anfrage als bezahlt markierst. Dann ist dieser Bereich automatisch offen.</p>
+          <PreparationPriceForm />
+        </div>
+      </details>
+    );
+  }
   return (
     <div className="mb-8 border border-champagne/40 bg-champagne/[0.06] p-4">
       <div className="eyebrow mb-3 text-champagne">Vorbereitung</div>
       <PreparationRequests />
-      {q.isLoading && <p className="text-xs text-vanilla/50">Lade…</p>}
-      {!q.isLoading && rows.length === 0 && (
-        <p className="mb-2 text-xs text-vanilla/50">Gerade läuft keine Vorbereitung. Sie erscheint hier, sobald du eine Buchung mit Vorbereitung bestätigst oder eine Anfrage als bezahlt markierst.</p>
-      )}
       {upcomingDays.length > 0 && (
         <div className="mb-3 border-b border-champagne/20 pb-3">
           <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-vanilla/50">Nächste Nachrichten-Tage (Erinnerung kommt am Tag per E-Mail)</div>
