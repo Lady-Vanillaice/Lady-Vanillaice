@@ -50,7 +50,8 @@ import {
   Plane,
   ChevronDown,
 } from "lucide-react";
-import { exportCalendarImage, saveCanvasAsPng, setImageDuoNames } from "@/lib/download-image.client";
+import { exportCalendarImage, saveCanvasAsPng, setImageDuoNames, setImageShareText } from "@/lib/download-image.client";
+import { buildWhatsappStatusText, STATUS_TEXT_VARIANTS } from "@/lib/whatsapp-status-text";
 import { listUpcomingSlots } from "@/lib/public-booking.functions";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -976,15 +977,31 @@ function FreeSlotImageExport({
   const daysForMonth = dayKeys.filter((day) => day.startsWith(`${activeMonth}-`));
   const activeDay = daysForMonth.includes(dayKey) ? dayKey : (daysForMonth[0] ?? "");
 
-  // Duo-/Flex-Tage der aktuellen Auswahl (für die Namensfrage).
-  function duoDaysInSelection() {
-    const selected = freeSlots.filter((slot) => {
+  // Offene Zeitfenster der aktuellen Auswahl.
+  function slotsInSelection() {
+    return freeSlots.filter((slot) => {
       const key = format(new Date(slot.starts_at), "yyyy-MM-dd");
       if (choice === "day") return key === activeDay;
       if (choice === "month" || choice === "calendar") return key.startsWith(`${activeMonth}-`);
       if (choice === "year") return key.startsWith(`${year}-`);
       return true;
     });
+  }
+
+  // Text für den WhatsApp-Status: wechselt per Knopf, kann frei geändert werden.
+  const [statusVariant, setStatusVariant] = useState(() => Math.floor(Math.random() * STATUS_TEXT_VARIANTS));
+  const [statusTextEdited, setStatusTextEdited] = useState<string | null>(null);
+  const [statusCopied, setStatusCopied] = useState(false);
+  function statusTextFor(names: Record<string, string>) {
+    return statusTextEdited ?? buildWhatsappStatusText(slotsInSelection(), names, statusVariant);
+  }
+  function visibleNamesInSelection() {
+    return Object.fromEntries(duoDaysInSelection().filter((day) => day.name && !day.hidden).map((day) => [day.dayKey, day.name]));
+  }
+
+  // Duo-/Flex-Tage der aktuellen Auswahl (für die Namensfrage).
+  function duoDaysInSelection() {
+    const selected = slotsInSelection();
     const byDay = new Map<string, { dayKey: string; flex: boolean; name: string; include: boolean; hidden: boolean }>();
     for (const slot of selected) {
       if (!slot.is_duo) continue;
@@ -1127,6 +1144,12 @@ function FreeSlotImageExport({
     setNameAsk(null);
     setExporting(true);
     setImageDuoNames(names);
+    // Text gleich in die Zwischenablage (falls WhatsApp ihn nicht automatisch übernimmt) und beim Teilen mitgeben.
+    const shareText = statusTextFor(names);
+    setImageShareText(shareText);
+    if (shareText.trim()) {
+      navigator.clipboard?.writeText(shareText).then(() => setStatusCopied(true), () => setStatusCopied(false));
+    }
     try {
       if (choice === "calendar") {
         await downloadCalendarGrid(names);
@@ -1150,6 +1173,7 @@ function FreeSlotImageExport({
       );
     } finally {
       setImageDuoNames({});
+      setImageShareText("");
       setExporting(false);
     }
   }
@@ -1229,6 +1253,50 @@ function FreeSlotImageExport({
             ))}
           </select>
         )}
+
+        <div className="border border-champagne/25 bg-anthracite/20 p-4 space-y-2">
+          <label className="block text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/55">
+            Text für den WhatsApp-Status
+          </label>
+          <textarea
+            className="input-luxe min-h-[11rem] text-sm leading-relaxed"
+            value={statusTextFor(visibleNamesInSelection())}
+            onChange={(event) => { setStatusTextEdited(event.target.value); setStatusCopied(false); }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => { setStatusTextEdited(null); setStatusVariant((v) => (v + 1) % STATUS_TEXT_VARIANTS); setStatusCopied(false); }}
+              className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"
+            >
+              🔄 Anderer Text
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const text = statusTextFor(visibleNamesInSelection());
+                navigator.clipboard?.writeText(text).then(() => setStatusCopied(true), () => alert("Kopieren ging nicht. Bitte Text markieren und kopieren."));
+              }}
+              className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"
+            >
+              📋 Text kopieren
+            </button>
+            {statusTextEdited !== null && (
+              <button
+                type="button"
+                onClick={() => { setStatusTextEdited(null); setStatusCopied(false); }}
+                className="text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/50 hover:text-vanilla"
+              >
+                Zurück zum automatischen Text
+              </button>
+            )}
+          </div>
+          <p className="text-[0.7rem] text-vanilla/50">
+            {statusCopied
+              ? "✅ Text ist kopiert. Falls er in WhatsApp nicht schon drinsteht: ins Textfeld tippen und einfügen."
+              : "Der Text geht beim Teilen automatisch mit und wird zusätzlich kopiert. Versteckte Duo-Namen kommen nur dazu, wenn du sie unten auswählst."}
+          </p>
+        </div>
 
         {nameAsk ? (
           <div className="border border-champagne/40 bg-anthracite/30 p-4 space-y-3">

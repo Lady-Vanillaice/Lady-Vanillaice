@@ -316,6 +316,12 @@ async function addCalendarTimeline(source: HTMLCanvasElement): Promise<HTMLCanva
   }
 }
 
+// Begleittext (z. B. für den WhatsApp-Status), gilt nur für das nächste Teilen.
+let imageShareText = "";
+export function setImageShareText(text: string) {
+  imageShareText = text;
+}
+
 export async function saveCanvasAsPng(canvas: HTMLCanvasElement, filename: string) {
   const outputCanvas = filename.includes("freie-termine")
     ? await addCalendarTimeline(canvas)
@@ -339,8 +345,9 @@ export async function saveCanvasAsPng(canvas: HTMLCanvasElement, filename: strin
     && (!sharingNavigator.canShare || sharingNavigator.canShare({ files: [file] }))
   ) {
     try {
-      // Kein Titel/Text mitgeben: sonst füllt WhatsApp das Beschriftungsfeld vor.
-      await sharingNavigator.share({ files: [file] });
+      // Nur den gewünschten Status-Text mitgeben (kein Titel), damit WhatsApp genau diesen Text vorbelegt.
+      const text = imageShareText.trim();
+      await sharingNavigator.share(text ? { files: [file], text } : { files: [file] });
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
