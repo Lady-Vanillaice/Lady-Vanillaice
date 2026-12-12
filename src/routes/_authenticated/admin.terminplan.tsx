@@ -203,8 +203,8 @@ function TerminplanPage() {
       />
       <section className="py-16">
         <div className="container-luxe max-w-3xl">
-          <LongtermOverview />
           <PreparationOverview />
+          <LongtermOverview />
           <JumpCalendar
             todayKey={todayKey}
             marks={new Map(groups.map((g) => [g.dayKey, g.items.length]))}
