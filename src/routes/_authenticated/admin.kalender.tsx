@@ -1274,7 +1274,7 @@ function FreeSlotImageExport({
             Text für den WhatsApp-Status
           </label>
           <textarea
-            className="input-luxe min-h-[11rem] text-sm leading-relaxed"
+            className="input-luxe min-h-[8rem] text-sm leading-relaxed"
             value={statusTextFor(visibleNamesInSelection())}
             onChange={(event) => { setStatusTextEdited(event.target.value); setStatusCopied(false); }}
           />
