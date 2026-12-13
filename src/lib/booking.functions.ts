@@ -389,6 +389,11 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
             .update({ status: "open" })
             .eq("id", booking.slot_id)
             .neq("status", "open");
+          // Storno/Absage: versteckte Termin-Zeitfenster wieder als verfügbar freigeben.
+          if (["declined", "cancelled"].includes(data.status)) {
+            const { releaseCancelledHiddenSlot } = await import("./slot-sync.server");
+            await releaseCancelledHiddenSlot(supabaseAdmin, booking.slot_id);
+          }
         }
       } catch (slotErr) {
         console.error("Failed to reopen slot after booking status change", slotErr);

@@ -102,3 +102,92 @@ export async function syncBookedSlotsToBookings(db: Db) {
   }
   return changed;
 }
+
+// Storno: Ein verstecktes Termin-Zeitfenster (z. B. aus „Termin eintragen“), an
+// dem kein aktiver Termin mehr hängt, wird wieder als verfügbar freigegeben.
+// Gibt es ein direkt angrenzendes offenes Zeitfenster, wird dieses verlängert;
+// sonst wird das Zeitfenster selbst sichtbar und offen.
+export async function releaseCancelledHiddenSlot(db: Db, slotId: string) {
+  const { data: slot, error } = await db
+    .from("availability_slots")
+    .select("id, starts_at, ends_at, status, is_hidden, location")
+    .eq("id", slotId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!slot || !slot.is_hidden || slot.location === "__URLAUB__") return false;
+  if (new Date(slot.ends_at).getTime() <= Date.now()) return false;
+
+  const { data: bookings, error: bookingsErr } = await db
+    .from("bookings")
+    .select("id, status, updated_at")
+    .eq("slot_id", slotId);
+  if (bookingsErr) throw new Error(bookingsErr.message);
+  const rows = (bookings ?? []) as Array<{ status: string | null; updated_at: string | null }>;
+  // Nur Zeitfenster, an denen wirklich ein (stornierter) Termin hing. Von Hand
+  // unsichtbar angelegte Zeitfenster ohne Termin bleiben unsichtbar.
+  if (rows.length === 0) return false;
+  if (!rows.some((b) => b.status === "cancelled" || b.status === "declined")) return false;
+  if (rows.some((b) => ["pending", "waiting_deposit", "confirmed"].includes(b.status ?? "") && isActiveBlockingBooking(b))) return false;
+
+  const startMs = new Date(slot.starts_at).getTime();
+  const endMs = new Date(slot.ends_at).getTime();
+  const { data: neighbours, error: nErr } = await db
+    .from("availability_slots")
+    .select("id, starts_at, ends_at")
+    .eq("status", "open")
+    .eq("is_hidden", false)
+    .neq("id", slotId)
+    .lte("starts_at", slot.ends_at)
+    .gte("ends_at", slot.starts_at);
+  if (nErr) throw new Error(nErr.message);
+  const list = (neighbours ?? []) as Array<{ id: string; starts_at: string; ends_at: string }>;
+  const ms = (value: string) => new Date(value).getTime();
+  if (list.some((row) => ms(row.starts_at) <= startMs && ms(row.ends_at) >= endMs)) {
+    // Bereits von einem offenen Zeitfenster abgedeckt.
+    if (slot.status !== "open") {
+      await db.from("availability_slots").update({ status: "open" }).eq("id", slotId);
+    }
+    return true;
+  }
+  const left = list.find((row) => ms(row.ends_at) === startMs);
+  const right = list.find((row) => ms(row.starts_at) === endMs);
+  if (left) {
+    const { error: updErr } = await db.from("availability_slots").update({ ends_at: slot.ends_at }).eq("id", left.id);
+    if (updErr) throw new Error(updErr.message);
+  } else if (right) {
+    const { error: updErr } = await db.from("availability_slots").update({ starts_at: slot.starts_at }).eq("id", right.id);
+    if (updErr) throw new Error(updErr.message);
+  } else {
+    const { error: updErr } = await db
+      .from("availability_slots")
+      .update({ status: "open", is_hidden: false })
+      .eq("id", slotId);
+    if (updErr) throw new Error(updErr.message);
+    return true;
+  }
+  if (slot.status !== "open") {
+    await db.from("availability_slots").update({ status: "open" }).eq("id", slotId);
+  }
+  return true;
+}
+
+// Repariert frühere Stornos: kommende versteckte Termin-Zeitfenster ohne
+// aktiven Termin werden wieder freigegeben.
+export async function releaseAllCancelledHiddenSlots(db: Db) {
+  const { data: slots, error } = await db
+    .from("availability_slots")
+    .select("id")
+    .eq("is_hidden", true)
+    .gt("ends_at", new Date().toISOString())
+    .limit(300);
+  if (error) throw new Error(error.message);
+  let released = 0;
+  for (const slot of (slots ?? []) as Array<{ id: string }>) {
+    try {
+      if (await releaseCancelledHiddenSlot(db, slot.id)) released += 1;
+    } catch (err) {
+      console.error("Release cancelled hidden slot failed", slot.id, err);
+    }
+  }
+  return released;
+}

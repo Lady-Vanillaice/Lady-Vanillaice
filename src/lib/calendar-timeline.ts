@@ -4,10 +4,14 @@ export function getTimelineBounds(
   dayEnd: number,
   starts: number[],
   ends: number[],
+  // Zeitfenster dieses Tages dürfen über Mitternacht hinausgehen (z. B. bis
+  // 2:00 Uhr früh). Dann endet die Zeitleiste erst dort statt um 0:00 Uhr.
+  allowedEnd: number = dayEnd,
 ) {
+  const maxEnd = Math.max(dayEnd, allowedEnd);
   return {
     start: Math.max(dayStart, Math.min(...starts)),
-    end: Math.min(dayEnd, Math.max(...ends)),
+    end: Math.min(maxEnd, Math.max(...ends)),
   };
 }
 

@@ -424,8 +424,21 @@ export const getSlotAvailability = createServerFn({ method: "POST" })
       }));
     });
 
-    const sortedOpen = [...timelineSlots]
+    // Bereits abgelaufene, ungebuchte Zeitfenster (z. B. ein versehentlich
+    // angelegtes 0:00–2:00-Fenster am frühen Morgen) dürfen die Zeitleiste
+    // nicht mehr auf 0:00 Uhr aufziehen.
+    const nowForBounds = Date.now();
+    const relevantTimelineSlots = timelineSlots.filter(
+      (s) => s.status !== "open" || new Date(s.ends_at).getTime() > nowForBounds,
+    );
+    const sortedOpen = [...(relevantTimelineSlots.length ? relevantTimelineSlots : timelineSlots)]
       .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
+    // Ein Zeitfenster, das an diesem Tag beginnt, darf über Mitternacht gehen
+    // (höchstens 12 Stunden in den Folgetag).
+    const overnightEnd = Math.min(
+      dayEnd.getTime() + 12 * 60 * 60_000,
+      Math.max(dayEnd.getTime(), ...sortedOpen.map((s) => new Date(s.ends_at).getTime())),
+    );
     // The visible availability defines what can still be requested, but it must
     // not cap the timeline. Manually entered/confirmed bookings can sit outside
     // that window (including across midnight), so include every blocking range
@@ -434,18 +447,26 @@ export const getSlotAvailability = createServerFn({ method: "POST" })
     // confirmed = red, waiting_deposit ("Reservieren") = grey. Every other
     // minute inside the released day window remains gold.
     const blockingRanges = busyFromBookings;
+    // Termine, die an einem anderen Tag liegen (z. B. verschobene Buchungen,
+    // die noch an einem Zeitfenster dieses Tages hängen), bestimmen die
+    // Grenzen der Zeitleiste nicht – sonst beginnt sie fälschlich um 0:00 Uhr.
+    const boundRanges = blockingRanges.filter((range) => {
+      const rs = new Date(range.start).getTime();
+      const re = new Date(range.end).getTime();
+      return rs < overnightEnd && re > dayStart.getTime() && rs >= dayStart.getTime();
+    });
     const starts = [
       ...sortedOpen.map((s) => new Date(s.starts_at).getTime()),
-      ...blockingRanges.map((range) => new Date(range.start).getTime()),
+      ...boundRanges.map((range) => new Date(range.start).getTime()),
     ];
     const ends = [
       ...sortedOpen.map((s) => new Date(s.ends_at).getTime()),
-      ...blockingRanges.map((range) => new Date(range.end).getTime()),
+      ...boundRanges.map((range) => new Date(range.end).getTime()),
     ];
     // Neighbouring slots and overnight bookings must not expand this day's
     // occupancy bar into yesterday or tomorrow.
     const { start: timelineStart, end: timelineEnd } = getTimelineBounds(
-      dayStart.getTime(), dayEnd.getTime(), starts, ends,
+      dayStart.getTime(), dayEnd.getTime(), starts, ends, overnightEnd,
     );
     return {
       starts_at: new Date(timelineStart).toISOString(),
@@ -852,8 +873,9 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
     const { supabaseAdmin: syncDb } = await import("@/integrations/supabase/client.server");
     const { activatePaidDeferredBookings } = await import("./deferred-booking.server");
     await activatePaidDeferredBookings(syncDb);
-    const { syncBookedSlotsToBookings } = await import("./slot-sync.server");
+    const { syncBookedSlotsToBookings, releaseAllCancelledHiddenSlots } = await import("./slot-sync.server");
     await syncBookedSlotsToBookings(syncDb);
+    await releaseAllCancelledHiddenSlots(syncDb);
   } catch (syncError) {
     console.error("Slot sync failed", syncError);
   }

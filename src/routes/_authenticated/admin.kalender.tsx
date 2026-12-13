@@ -61,6 +61,13 @@ import { CalendarCamAdmin } from "@/components/admin/calendar-cam-admin";
 import { CalendarWaitlistAdmin } from "@/components/admin/calendar-waitlist-admin";
 import { CamInterestAdmin } from "@/components/admin/cam-interest-admin";
 
+// Ein Zeitfenster, das um 23:59 beginnt, ist eine Nacht-Verlängerung ab 0:00 Uhr
+// (siehe „Zeitfenster anlegen“) und wird als 00:00 angezeigt.
+function slotStartHm(value: string) {
+  const hm = format(new Date(value), "HH:mm");
+  return hm === "23:59" ? "00:00" : hm;
+}
+
 function berlinDayKey(value: string | Date) {
   return new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Berlin",
@@ -261,8 +268,18 @@ function AdminKalenderPage() {
   const vacationSlots = allSlots.filter((slot) => slot.location === "__URLAUB__");
   const regularSlots = allSlots.filter((slot) => slot.location !== "__URLAUB__");
 
-  const slotsByDay = new Map<string, Slot[]>();
+  // Im Tab „Zeitfenster“ nur noch freie (offene) Zeitfenster zeigen.
+  // Gebuchte/reservierte Zeitfenster stehen im Terminplan. Wird ein Termin
+  // storniert, ist sein Zeitfenster wieder offen und erscheint hier erneut.
+  const availableSlots = regularSlots.filter((slot) => slot.status === "open");
+  const bookedCountByDay = new Map<string, number>();
   for (const slot of regularSlots) {
+    if (slot.status === "open") continue;
+    const key = berlinDayKey(slot.starts_at);
+    bookedCountByDay.set(key, (bookedCountByDay.get(key) ?? 0) + 1);
+  }
+  const slotsByDay = new Map<string, Slot[]>();
+  for (const slot of availableSlots) {
     // Ein Zeitfenster gehört immer zum Berliner Starttag, auch wenn es
     // nach Mitternacht am Folgetag endet.
     const dayKey = berlinDayKey(slot.starts_at);
@@ -275,7 +292,7 @@ function AdminKalenderPage() {
   }));
 
   const calendarTabs = [
-    { id: "termine", label: "Zeitfenster", badge: regularSlots.length || null },
+    { id: "termine", label: "Zeitfenster", badge: availableSlots.length || null },
     { id: "neu", label: "Neu anlegen" },
     { id: "urlaub", label: "Urlaub", badge: vacationSlots.length || null },
     { id: "specials", label: "Specials & Cam" },
@@ -371,7 +388,7 @@ function AdminKalenderPage() {
             {slotsQ.isLoading && (
               <p className="text-vanilla/50 text-sm">Lade…</p>
             )}
-            {regularSlots.length === 0 && (
+            {availableSlots.length === 0 && (
               <p className="text-vanilla/50 text-sm border border-dashed border-champagne/20 p-6 text-center">
                 Noch keine Zeitfenster angelegt.
               </p>
@@ -382,7 +399,7 @@ function AdminKalenderPage() {
                 id={`kalender-tag-${group.dayKey}`}
                 className="scroll-mt-24 border border-champagne/15 bg-card"
               >
-                <header className={`flex flex-wrap items-end justify-between gap-2 px-4 py-3 ${openDays.has(group.dayKey) ? "border-b border-champagne/15" : ""}`}>
+                <header className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-end sm:justify-between ${openDays.has(group.dayKey) ? "border-b border-champagne/15" : ""}`}>
                   <button
                     type="button"
                     onClick={() => toggleDay(group.dayKey)}
@@ -402,13 +419,13 @@ function AdminKalenderPage() {
                       </span>
                       <span className="mt-0.5 block text-xs text-vanilla/60">
                         {group.slots
-                          .map((slot) => `${format(new Date(slot.starts_at), "HH:mm")}–${format(new Date(slot.ends_at), "HH:mm")}`)
+                          .map((slot) => `${slotStartHm(slot.starts_at)}–${format(new Date(slot.ends_at), "HH:mm")}`)
                           .join(" · ")}
                         {group.slots.some((slot) => slot.is_duo) && (
                           <span className="text-champagne"> · Duo</span>
                         )}
-                        {group.slots.some((slot) => slot.status === "booked") && (
-                          <span className="text-champagne"> · gebucht</span>
+                        {(bookedCountByDay.get(group.dayKey) ?? 0) > 0 && (
+                          <span className="text-champagne"> · {bookedCountByDay.get(group.dayKey)} gebucht (ausgeblendet)</span>
                         )}
                         {group.slots.some((slot) => slot.is_hidden) && (
                           <span className="text-vanilla/45"> · unsichtbar</span>
@@ -416,7 +433,7 @@ function AdminKalenderPage() {
                       </span>
                     </span>
                   </button>
-                  <div className="flex flex-col items-end gap-2">
+                  <div className="flex w-full flex-col items-end gap-2 sm:w-auto sm:shrink-0">
                     <button
                       type="button"
                       onClick={() =>
@@ -452,7 +469,7 @@ function AdminKalenderPage() {
                           const first = group.slots[0];
                           const last = group.slots[group.slots.length - 1];
                           const confirmed = confirm(
-                            `Alle ${group.slots.length} Zeitfenster von ${format(new Date(first.starts_at), "HH:mm")} bis ${format(new Date(last.ends_at), "HH:mm")} Uhr verbinden? Vorhandene Buchungszeiten bleiben unverändert. Bisherige Lücken werden anschließend buchbar.`,
+                            `Alle ${group.slots.length} Zeitfenster von ${slotStartHm(first.starts_at)} bis ${format(new Date(last.ends_at), "HH:mm")} Uhr verbinden? Vorhandene Buchungszeiten bleiben unverändert. Bisherige Lücken werden anschließend buchbar.`,
                           );
                           if (confirmed) {
                             mergeMut.mutate({
@@ -462,9 +479,9 @@ function AdminKalenderPage() {
                           }
                         }}
                         disabled={mergeMut.isPending || splitMut.isPending}
-                        className="btn-outline-gold !py-2 !px-3 !text-[0.58rem] disabled:opacity-40"
+                        className="btn-outline-gold !py-2 !px-3 !text-[0.58rem] max-w-full whitespace-normal text-center disabled:opacity-40"
                       >
-                        <Combine size={13} />
+                        <Combine size={13} className="shrink-0" />
                         {mergeMut.isPending
                           ? "Wird verbunden…"
                           : "Zeitfenster zusammenführen"}
@@ -478,8 +495,8 @@ function AdminKalenderPage() {
                     const durationMinutes = Math.round(
                       (new Date(s.ends_at).getTime() -
                         new Date(s.starts_at).getTime()) /
-                        60_000,
-                    );
+                        (5 * 60_000),
+                    ) * 5;
                     const durationLabel =
                       durationMinutes >= 60
                         ? `${Math.floor(durationMinutes / 60)} Std.${durationMinutes % 60 ? ` ${durationMinutes % 60} Min.` : ""}`
@@ -497,9 +514,7 @@ function AdminKalenderPage() {
                               Zeitfenster
                             </span>
                             <span>
-                              {format(new Date(s.starts_at), "HH:mm", {
-                                locale: de,
-                              })}
+                              {slotStartHm(s.starts_at)}
                               {" – "}
                               {format(new Date(s.ends_at), "HH:mm", {
                                 locale: de,

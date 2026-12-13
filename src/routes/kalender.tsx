@@ -752,7 +752,8 @@ function BookingPanel({
   const duoPartner = duoIsOptional ? slot.duo_partner?.slice(OPTIONAL_DUO_PREFIX.length) || null : slot.duo_partner;
   const applyingProposalRef = useRef(false);
 
-  const slotStartHm = formatMunichTime(slot.starts_at);
+  // 23:59 = Nacht-Verlängerung ab 0:00 Uhr (im Admin so angelegt).
+  const slotStartHm = formatMunichTime(slot.starts_at) === "23:59" ? "00:00" : formatMunichTime(slot.starts_at);
   const slotEndHm = formatMunichTime(slot.ends_at);
 
   useEffect(() => {
@@ -819,12 +820,24 @@ function BookingPanel({
       const toIso = (hm: string) => {
         return munichWallTimeToIso(slot.starts_at, hm);
       };
+      // Zeitfenster über Mitternacht: Uhrzeiten vor dem Beginn des
+      // Zeitfensters (z. B. 1:00 bei 22:00–2:00) liegen am Folgetag.
+      const dayMs = 24 * 60 * 60_000;
+      const slotStartMs = new Date(slot.starts_at).getTime();
+      const slotCrossesMidnight = formatMunichCalendarKey(slot.ends_at) !== formatMunichCalendarKey(slot.starts_at);
+      const anchored = (hm: string) => {
+        const ms = new Date(toIso(hm)).getTime();
+        return slotCrossesMidnight && ms < slotStartMs ? ms + dayMs : ms;
+      };
+      const earliestMs = anchored(earliest);
+      let latestMs = anchored(latest);
+      if (latestMs <= earliestMs) latestMs += dayMs;
       return propose({
         data: {
           slot_id: slot.id,
           duration_minutes: effectiveDuration,
-          earliest_start_iso: toIso(earliest),
-          latest_end_iso: toIso(latest),
+          earliest_start_iso: new Date(earliestMs).toISOString(),
+          latest_end_iso: new Date(latestMs).toISOString(),
         },
       });
     },

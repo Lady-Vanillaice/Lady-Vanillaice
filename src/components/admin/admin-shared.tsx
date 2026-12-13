@@ -357,8 +357,33 @@ export function NewSlotForm({
       setErr("Bitte ein Datum wählen.");
       return;
     }
-    const starts_at = berlinWallTimeToDate(date, start);
-    const ends_at = berlinWallTimeToDate(date, end, end <= start);
+    let starts_at = berlinWallTimeToDate(date, start);
+    let ends_at = berlinWallTimeToDate(date, end, end <= start);
+    // Zeiten zwischen 0:00 und 6:00 Uhr: meistens ist die Nacht NACH dem
+    // gewählten Tag gemeint (z. B. Verlängerung bis 2:00 Uhr früh).
+    if (start < "06:00" && !hasSecondWindow) {
+      const [y, m, d] = date.split("-").map(Number);
+      const label = `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.`;
+      const nextLabel = (() => {
+        const next = new Date(Date.UTC(y, m - 1, d + 1));
+        return `${String(next.getUTCDate()).padStart(2, "0")}.${String(next.getUTCMonth() + 1).padStart(2, "0")}.`;
+      })();
+      const nightAfter = confirm(
+        `${start}–${end} Uhr: Meinst du die Nacht nach dem ${label} (also ${nextLabel} früh)?\n\nOK = Nacht nach dem ${label}${start === "00:00" ? " – das Zeitfenster hängt dann direkt am " + label + " und wird dort angezeigt" : ""}\nAbbrechen = ${label} früh morgens`,
+      );
+      if (nightAfter) {
+        // Ab 0:00 Uhr: Start eine Minute vor Mitternacht, damit das Zeitfenster
+        // zum gewählten Tag gehört (Kunden sehen trotzdem ab 0:00 Uhr).
+        starts_at = start === "00:00"
+          ? berlinWallTimeToDate(date, "23:59")
+          : berlinWallTimeToDate(date, start, true);
+        ends_at = berlinWallTimeToDate(date, end, true);
+        if (ends_at.getTime() <= starts_at.getTime()) {
+          setErr("Bitte eine Endzeit nach der Startzeit wählen.");
+          return;
+        }
+      }
+    }
     const secondStartsAt = berlinWallTimeToDate(date, secondStart);
     const secondEndsAt = berlinWallTimeToDate(
       date,
@@ -455,6 +480,9 @@ export function NewSlotForm({
           </div>
         )}
 
+        <p className="text-[0.65rem] text-vanilla/45">
+          Über Mitternacht? Einfach z. B. 22:00 bis 02:00 eintragen – das Zeitfenster bleibt beim gewählten Tag. Ist das letzte Zeitfenster schon gebucht, kannst du auch 00:00 bis 02:00 für denselben Tag anlegen.
+        </p>
         <button
           type="button"
           onClick={() => setHasSecondWindow((value) => !value)}
