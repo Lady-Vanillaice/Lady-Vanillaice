@@ -177,6 +177,9 @@ export const listCashBookEntries = createServerFn({ method: "GET" })
       if (liegezeitSurcharge && !/Liegezeit/.test(common.art)) common.art = `${common.art} + Liegezeit ${formatEuro(liegezeitSurcharge)}`;
       const prepSurcharge = parsePrepSurcharge(b.admin_note);
       if (prepSurcharge) common.art = `${common.art} + Vorbereitung ${formatEuro(prepSurcharge)}`;
+      // Bi-Session (zwei Kunden gleichzeitig): jede Buchung ist ein eigener Kassenbuch-Eintrag.
+      const biPartner = typeof b.admin_note === "string" ? b.admin_note.match(/(?:^|\n)Bi-Session mit:\s*([^\n]+)/)?.[1]?.trim() : null;
+      if (biPartner) common.art = common.art.replace(/^Single/, `Bi-Session (mit ${biPartner})`);
       // For the cash book, the dated payment is the source of truth.
       // A rescheduling workflow may leave/reset the legacy boolean flag even
       // though the deposit was actually received. If a payment date exists,

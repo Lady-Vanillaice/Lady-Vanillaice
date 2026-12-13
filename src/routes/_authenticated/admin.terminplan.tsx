@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/site/PageHeader";
-import { ArrowLeft, CalendarPlus, Download, Crown } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Download, Crown, Users } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { ManualBookingForm, type ManualBookingValues } from "@/components/admin/admin-shared";
@@ -25,6 +25,9 @@ import { listBookingSessionClosures } from "@/lib/booking-session-closure.functi
 import { SessionClosureControls } from "@/components/admin/SessionClosureControls";
 import { listCustomers, type CustomerRow } from "@/lib/customers.functions";
 import { listStudios } from "@/lib/studio.functions";
+import { BiSessionForm, type BiSessionValues } from "@/components/admin/bi-session-form";
+import { createBiSession } from "@/lib/bi-session.functions";
+import { parseBiSessionPartner } from "@/lib/bi-session";
 
 export const Route = createFileRoute("/_authenticated/admin/terminplan")({
   head: () => ({ meta: [{ title: "Terminplan — Admin" }, { name: "robots", content: "noindex,nofollow" }] }),
@@ -75,6 +78,20 @@ function TerminplanPage() {
   const closuresQ = useQuery({ queryKey: ["booking-session-closures"], queryFn: () => listClosures() });
   const closures = new Map((closuresQ.data ?? []).map(item => [item.booking_id, item]));
   const createManualBookingFn = useServerFn(createManualBooking);
+  const createBiSessionFn = useServerFn(createBiSession);
+  const biSessionMut = useMutation({
+    mutationFn: (input: BiSessionValues) => createBiSessionFn({ data: input }),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-terminplan"], refetchType: "all" }),
+        qc.invalidateQueries({ queryKey: ["admin-bookings"], refetchType: "all" }),
+        qc.invalidateQueries({ queryKey: ["admin-slots"], refetchType: "all" }),
+        qc.invalidateQueries({ queryKey: ["cashbook"], refetchType: "all" }),
+        qc.invalidateQueries({ queryKey: ["customers"], refetchType: "all" }),
+        qc.invalidateQueries({ queryKey: ["public-slots"], refetchType: "all" }),
+      ]);
+    },
+  });
   const listCustomersFn = useServerFn(listCustomers);
   const listStudiosFn = useServerFn(listStudios);
   const studiosQ = useQuery({ queryKey: ["admin-studios"], queryFn: () => listStudiosFn() });
@@ -223,6 +240,16 @@ function TerminplanPage() {
             </summary>
             <div className="p-5 border-t border-champagne/15">
               <ManualBookingForm onCreate={(values) => manualMut.mutateAsync(values)} pending={manualMut.isPending} customers={customersQ.data ?? []} studios={studiosQ.data} />
+            </div>
+          </details>
+
+          <details className="mb-8 bg-card border border-champagne/25">
+            <summary className="cursor-pointer px-5 py-4 text-sm text-vanilla/80 hover:text-champagne flex items-center gap-2">
+              <Users size={16} className="text-champagne" />
+              Bi-Session eintragen (2 Kunden gleichzeitig)
+            </summary>
+            <div className="p-5 border-t border-champagne/15">
+              <BiSessionForm onCreate={(values) => biSessionMut.mutateAsync(values)} pending={biSessionMut.isPending} customers={customersQ.data ?? []} studios={studiosQ.data} />
             </div>
           </details>
 
@@ -513,6 +540,7 @@ function EntryCard({ e, closure }: { e: Entry; closure?: { report_decision: stri
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-lg text-vanilla">{e.guest_name}</span>
           {e.is_liegezeit_only ? <span className="border border-champagne bg-champagne/15 px-2 py-1 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-champagne">Liegezeit · keine Session</span> : null}
+          {parseBiSessionPartner(e.admin_note) ? <span className="border border-purple-300/60 bg-purple-900/30 px-2 py-1 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-purple-100">Bi-Session · mit {parseBiSessionPartner(e.admin_note)}</span> : null}
           <span
             className={`text-[0.5rem] uppercase tracking-[0.16em] px-1.5 py-0.5 ${
               e.anzahlung_paid || hasNoDeposit(e)
