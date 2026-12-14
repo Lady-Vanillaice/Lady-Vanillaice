@@ -184,9 +184,32 @@ export async function activatePaidDeferredBookings(db: Db) {
     .gt("requested_start", new Date(Date.now() - 24 * 60 * 60_000).toISOString())
     .limit(100);
   if (error) throw new Error(error.message);
+  const list = ((rows ?? []) as Array<{ id: string; status: string; anzahlung_paid: boolean | null }>)
+    .filter((row) => !(row.status === "waiting_deposit" && !row.anzahlung_paid));
+  if (list.length === 0) return 0;
+  // Bestätigte Termine ohne vorgemerkte Kalenderdaten werden ohnehin übersprungen.
+  // Statt für jeden einzeln im Speicher nachzusehen (langsam), einmal die Liste
+  // der vorgemerkten Dateien holen.
+  let storedIds: Set<string> | null = null;
+  if (list.some((row) => row.status === "confirmed")) {
+    try {
+      const bucket = await privateLocationBucket(db);
+      storedIds = new Set<string>();
+      if (bucket) {
+        const { data: files, error: listErr } = await bucket.list("", { search: "deferred-slot-", limit: 1000 });
+        if (listErr) storedIds = null;
+        else for (const f of (files ?? []) as Array<{ name: string }>) {
+          const m = /^deferred-slot-(.+)\.json$/.exec(f.name);
+          if (m) storedIds.add(m[1]);
+        }
+      }
+    } catch {
+      storedIds = null;
+    }
+  }
   let activated = 0;
-  for (const row of (rows ?? []) as Array<{ id: string; status: string; anzahlung_paid: boolean | null }>) {
-    if (row.status === "waiting_deposit" && !row.anzahlung_paid) continue;
+  for (const row of list) {
+    if (row.status === "confirmed" && storedIds && !storedIds.has(row.id)) continue;
     try {
       if (await activateDeferredBooking(db, row.id, null)) activated += 1;
     } catch (err) {

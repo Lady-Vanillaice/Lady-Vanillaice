@@ -869,16 +869,21 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
   // Gekürzte oder verschobene Termine automatisch nachziehen, damit frei
   // gewordene Zeit sofort öffentlich sichtbar ist. Fehler hier dürfen den
   // Kalender nie blockieren.
-  try {
-    const { supabaseAdmin: syncDb } = await import("@/integrations/supabase/client.server");
-    const { activatePaidDeferredBookings } = await import("./deferred-booking.server");
-    await activatePaidDeferredBookings(syncDb);
-    const { syncBookedSlotsToBookings, releaseAllCancelledHiddenSlots } = await import("./slot-sync.server");
-    await syncBookedSlotsToBookings(syncDb);
-    await releaseAllCancelledHiddenSlots(syncDb);
-  } catch (syncError) {
-    console.error("Slot sync failed", syncError);
-  }
+  // Höchstens 3 Sekunden warten: dauert das Nachziehen länger, läuft es im
+  // Hintergrund weiter und der Kalender lädt trotzdem sofort.
+  const syncWork = (async () => {
+    try {
+      const { supabaseAdmin: syncDb } = await import("@/integrations/supabase/client.server");
+      const { activatePaidDeferredBookings } = await import("./deferred-booking.server");
+      await activatePaidDeferredBookings(syncDb);
+      const { syncBookedSlotsToBookings, releaseAllCancelledHiddenSlots } = await import("./slot-sync.server");
+      await syncBookedSlotsToBookings(syncDb);
+      await releaseAllCancelledHiddenSlots(syncDb);
+    } catch (syncError) {
+      console.error("Slot sync failed", syncError);
+    }
+  })();
+  await Promise.race([syncWork, new Promise((resolve) => setTimeout(resolve, 3000))]);
 
   const { data, error } = await supabase
     .from("availability_slots")
