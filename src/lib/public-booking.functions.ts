@@ -996,7 +996,7 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
   const closedSlots = closedSlotsResult.data;
 
   const closedRangesBySlot = await closedSlotBusyRanges(supabaseAdmin, closedSlots ?? []);
-  console.log("[kalender] listUpcomingSlots queries done in", Date.now() - t0, "ms");
+  console.log("[kalender] listUpcomingSlots queries done in", Date.now() - t0, "ms", process.env.VERCEL_REGION ?? "");
 
   const bookingsBySlot = new Map<string, BusyRange[]>();
   if (slotIds.length > 0) {
