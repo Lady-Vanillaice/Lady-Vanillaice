@@ -20,7 +20,7 @@ import {
 import { de, enUS } from "date-fns/locale";
 import { useTr, useLang } from "@/i18n";
 import { getTimelineLabelTicks } from "@/lib/calendar-timeline";
-import { formatSpecialCondition, listCalendarSpecials, type CalendarSpecial } from "@/lib/calendar-special.functions";
+import { formatSpecialCondition, listCalendarSpecials, specialHiddenReason, type CalendarSpecialWithStatus } from "@/lib/calendar-special.functions";
 import { listTentativeDays } from "@/lib/calendar-tentative-days.functions";
 import { joinCalendarWaitlist } from "@/lib/calendar-waitlist.functions";
 import { getSiteContent } from "@/lib/site-content.functions";
@@ -220,11 +220,16 @@ function KalenderPage() {
     return map;
   }, [slotsQ.data]);
 
+  // Ausgebuchte SPECIALS (eingetragene Anzahl erreicht) und SPECIALS ohne
+  // passende freie Zeit (vorbei, voll oder zu kurz) werden nicht angezeigt.
   const specialByDay = useMemo(() => {
-    const map = new Map<string, CalendarSpecial>();
-    (specialsQ.data ?? []).forEach((special) => map.set(special.date, special));
+    const map = new Map<string, CalendarSpecialWithStatus>();
+    (specialsQ.data ?? []).forEach((special) => {
+      if (specialHiddenReason(special, slotByDay.get(special.date) as any)) return;
+      map.set(special.date, special);
+    });
     return map;
-  }, [specialsQ.data]);
+  }, [specialsQ.data, slotByDay]);
 
   const camByDay = useMemo(() => {
     const map = new Map<string, CalendarCamTime[]>();

@@ -969,6 +969,9 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
   const MIN_DURATION_MS = 60 * 60_000;
   const STEP_MS = 15 * 60_000;
 
+  // Längste noch freie Zeit (Minuten) pro Zeitfenster, z. B. damit ein
+  // SPECIAL mit Mindestdauer ausgeblendet wird, wenn es nicht mehr reinpasst.
+  const longestFreeBySlot = new Map<string, number>();
   const enrichedSlots = slots.map((slot) => {
       const winStart = new Date(slot.starts_at).getTime();
       const winEnd = new Date(slot.ends_at).getTime();
@@ -997,6 +1000,20 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
     if (liegezeitHoles.length) busyRanges.splice(0, busyRanges.length, ...subtractHoles(busyRanges, liegezeitHoles, buffer));
     // Im Admin per „Belegt“-Knopf markierte Zeitfenster gelten öffentlich als komplett belegt.
     if (manualBookedIds.has(slot.id)) busyRanges.push({ s: winStart, e: winEnd });
+
+    {
+      const sortedBusy = [...busyRanges].sort((x, y) => x.s - y.s);
+      let freeCursor = Math.ceil(Math.max(winStart, nowMs) / STEP_MS) * STEP_MS;
+      let longest = 0;
+      for (const range of sortedBusy) {
+        if (range.e <= freeCursor) continue;
+        if (range.s > freeCursor) longest = Math.max(longest, Math.min(range.s, winEnd) - freeCursor);
+        freeCursor = Math.max(freeCursor, range.e);
+        if (freeCursor >= winEnd) break;
+      }
+      if (freeCursor < winEnd) longest = Math.max(longest, winEnd - freeCursor);
+      longestFreeBySlot.set(slot.id, Math.max(0, Math.floor(longest / 60_000)));
+    }
 
     let hasFree = false;
     for (let t = winStart; t + MIN_DURATION_MS <= winEnd; t += STEP_MS) {
@@ -1058,6 +1075,7 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
       has_booking: daySlots.some((s) => s.has_booking),
       is_fully_booked: !daySlots.some((s) => s.status === "open" && !s.is_fully_booked),
       is_reserved: false,
+      longest_free_minutes: Math.max(0, ...daySlots.map((s) => longestFreeBySlot.get(s.id) ?? 0)),
     };
   });
 

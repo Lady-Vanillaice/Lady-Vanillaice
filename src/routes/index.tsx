@@ -7,7 +7,7 @@ import { AdminLoginWidget } from "@/components/site/AdminLoginWidget";
 import { useT, useTr, useLang } from "@/i18n";
 import { recordHomepageVisit } from "@/lib/visitor-stats.functions";
 import { getSlotAvailability, listUpcomingSlots } from "@/lib/public-booking.functions";
-import { listCalendarSpecials } from "@/lib/calendar-special.functions";
+import { listCalendarSpecials, specialHiddenReason } from "@/lib/calendar-special.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,8 +64,22 @@ function Index() {
     ])
       .then(async ([slots, specials]) => {
         if (!cancelled) {
+          // Ausgebuchte SPECIALS oder ohne passende freie Zeit nicht anzeigen.
+          const slotByDayKey = new Map<string, any>();
+          for (const slot of Array.isArray(slots) ? slots : []) {
+            if (!slot?.starts_at) continue;
+            const key = new Intl.DateTimeFormat("sv-SE", {
+              timeZone: "Europe/Berlin",
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }).format(new Date(slot.starts_at));
+            if (!slotByDayKey.has(key)) slotByDayKey.set(key, slot);
+          }
           setSpecialDates(new Set(
-            (Array.isArray(specials) ? specials : []).map((special: any) => special.date),
+            (Array.isArray(specials) ? specials : [])
+              .filter((special: any) => !specialHiddenReason(special, slotByDayKey.get(special.date)))
+              .map((special: any) => special.date),
           ));
         }
         if (cancelled || !Array.isArray(slots)) return;

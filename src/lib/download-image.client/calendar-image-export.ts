@@ -305,7 +305,8 @@ async function loadData(mode: CalendarExportMode) {
   });
   if (slots.length === 0) throw new Error("Für diese Auswahl gibt es keine offenen Termine.");
 
-  const specials = await listCalendarSpecials();
+  // Ausgebuchte SPECIALS (eingetragene Anzahl erreicht) nicht aufs Bild.
+  const specials = (await listCalendarSpecials()).filter((special) => !special.soldOut);
   const specialsByDay = new Map<string, CalendarSpecial>(
     specials.map((special) => [special.date, special]),
   );

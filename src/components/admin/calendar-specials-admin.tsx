@@ -6,9 +6,12 @@ import {
   deleteCalendarSpecial,
   formatSpecialCondition,
   listCalendarSpecials,
+  parseSpecialMaxCount,
   parseSpecialMinHours,
   saveCalendarSpecial,
+  specialHiddenReason,
 } from "@/lib/calendar-special.functions";
+import { listUpcomingSlots } from "@/lib/public-booking.functions";
 
 export function CalendarSpecialsAdmin() {
   const qc = useQueryClient();
@@ -19,11 +22,33 @@ export function CalendarSpecialsAdmin() {
     queryKey: ["calendar-specials"],
     queryFn: () => listFn(),
   });
+  // Öffentlicher Kalender, um zu zeigen, ob ein SPECIAL dort gerade sichtbar ist.
+  const listPublicSlots = useServerFn(listUpcomingSlots);
+  const publicSlotsQ = useQuery({
+    queryKey: ["public-slots", "admin-specials"],
+    queryFn: () => listPublicSlots(),
+    staleTime: 60_000,
+  });
+  const publicSlotByDay = useMemo(() => {
+    const map = new Map<string, any>();
+    for (const slot of (publicSlotsQ.data ?? []) as any[]) {
+      if (!slot?.starts_at) continue;
+      const key = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Europe/Berlin",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date(slot.starts_at));
+      if (!map.has(key)) map.set(key, slot);
+    }
+    return map;
+  }, [publicSlotsQ.data]);
   const [date, setDate] = useState("");
   const [title, setTitle] = useState("SPECIAL");
   const [description, setDescription] = useState("");
   const [outfit, setOutfit] = useState("");
   const [minHoursInput, setMinHoursInput] = useState("");
+  const [maxCountInput, setMaxCountInput] = useState("");
   const [editingDate, setEditingDate] = useState<string | null>(null);
 
   const resetForm = () => {
@@ -32,6 +57,7 @@ export function CalendarSpecialsAdmin() {
     setDescription("");
     setOutfit("");
     setMinHoursInput("");
+    setMaxCountInput("");
     setEditingDate(null);
   };
 
@@ -42,11 +68,14 @@ export function CalendarSpecialsAdmin() {
 
   const minHours = parseSpecialMinHours(minHoursInput);
   const minHoursInvalid = minHours !== null && (Number.isNaN(minHours) || minHours < 0.5 || minHours > 24);
+  const maxCount = parseSpecialMaxCount(maxCountInput);
+  const maxCountInvalid = maxCount !== null && (Number.isNaN(maxCount) || maxCount < 1 || maxCount > 99);
   const conditionPreview = minHoursInvalid ? "" : formatSpecialCondition(minHours, "de");
 
   const saveMut = useMutation({
     mutationFn: async () => {
       if (minHoursInvalid) throw new Error("Bitte bei der Bedingung eine Zahl zwischen 0,5 und 24 eingeben.");
+      if (maxCountInvalid) throw new Error("Bitte bei der Anzahl eine ganze Zahl zwischen 1 und 99 eingeben.");
       if (editingDate && editingDate !== date) {
         await deleteFn({ data: { date: editingDate } });
       }
@@ -57,6 +86,7 @@ export function CalendarSpecialsAdmin() {
           description: description.trim(),
           outfit: outfit.trim() || null,
           minHours: minHours ?? null,
+          maxCount: maxCount ?? null,
         },
       });
     },
@@ -89,7 +119,7 @@ export function CalendarSpecialsAdmin() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!date || !description.trim() || minHoursInvalid) return;
+          if (!date || !description.trim() || minHoursInvalid || maxCountInvalid) return;
           saveMut.mutate();
         }}
         className="grid gap-3"
@@ -134,6 +164,26 @@ export function CalendarSpecialsAdmin() {
           )}
         </label>
         <label className="grid gap-1 text-xs text-vanilla/65">
+          Anzahl: Wie viele gibt es von diesem SPECIAL? (optional)
+          <input
+            inputMode="numeric"
+            value={maxCountInput}
+            onChange={(event) => setMaxCountInput(event.target.value)}
+            placeholder="z. B. 2"
+            className="luxe-input"
+            aria-invalid={maxCountInvalid}
+          />
+          {maxCountInvalid ? (
+            <span className="text-bordeaux">Bitte eine ganze Zahl zwischen 1 und 99 eingeben.</span>
+          ) : maxCount ? (
+            <span className="text-champagne/80">
+              Nach {maxCount} {maxCount === 1 ? "Buchung" : "Buchungen"} an diesem Tag verschwindet das SPECIAL aus dem Kalender. Stornos geben wieder frei.
+            </span>
+          ) : (
+            <span className="text-vanilla/40">Leer lassen, wenn es beliebig viele gibt.</span>
+          )}
+        </label>
+        <label className="grid gap-1 text-xs text-vanilla/65">
           Outfit (optional)
           <input
             maxLength={200}
@@ -158,7 +208,7 @@ export function CalendarSpecialsAdmin() {
         <div className="flex flex-wrap gap-2">
           <button
             type="submit"
-            disabled={saveMut.isPending || !date || !description.trim() || minHoursInvalid}
+            disabled={saveMut.isPending || !date || !description.trim() || minHoursInvalid || maxCountInvalid}
             className="btn-gold inline-flex w-fit items-center gap-2 disabled:opacity-40"
           >
             {saveMut.isPending ? <Save size={15} /> : editingDate ? <Save size={15} /> : <Plus size={15} />}
@@ -204,6 +254,22 @@ export function CalendarSpecialsAdmin() {
                     Bedingung: {formatSpecialCondition(special.minHours, "de")}
                   </p>
                 )}
+                {special.maxCount != null && (
+                  <p className="mt-1 text-xs text-champagne/80">
+                    Gebucht: {special.bookedCount} von {special.maxCount}
+                  </p>
+                )}
+                {(() => {
+                  if (!publicSlotsQ.data) return null;
+                  const reason = specialHiddenReason(special, publicSlotByDay.get(special.date));
+                  if (reason === "soldOut") {
+                    return <p className="mt-1 text-xs text-bordeaux">Ausgebucht – im Kalender ausgeblendet</p>;
+                  }
+                  if (reason === "noTime") {
+                    return <p className="mt-1 text-xs text-vanilla/45">Im Kalender ausgeblendet: an dem Tag ist (nicht mehr) genug freie Zeit</p>;
+                  }
+                  return <p className="mt-1 text-xs text-emerald-300/80">Im Kalender sichtbar</p>;
+                })()}
                 {special.outfit && (
                   <p className="mt-1 text-xs text-champagne/80">
                     Outfit: {special.outfit}
@@ -222,6 +288,7 @@ export function CalendarSpecialsAdmin() {
                     setTitle(special.title);
                     setOutfit(special.outfit ?? "");
                     setMinHoursInput(special.minHours != null ? String(special.minHours).replace(".", ",") : "");
+                    setMaxCountInput(special.maxCount != null ? String(special.maxCount) : "");
                     setDescription(special.description);
                   }}
                   disabled={saveMut.isPending || deleteMut.isPending}
