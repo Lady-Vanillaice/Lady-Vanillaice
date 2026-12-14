@@ -205,7 +205,7 @@ if (proposalFnStart >= 0) {
 }
 
 const oldBusy = '    const busy = bookingsBySlot.get(slot.id) ?? [];';
-const newBusy = `    const berlinDayKey = (value: string) => new Intl.DateTimeFormat("sv-SE", {\n      timeZone: "Europe/Berlin",\n      year: "numeric",\n      month: "2-digit",\n      day: "2-digit",\n    }).format(new Date(value));\n    const slotDayKey = berlinDayKey(slot.starts_at);\n    // bookingsBySlot now contains every appointment in the requested date range.\n    // Flatten all source-slot buckets and keep only appointments on this Berlin day.\n    const busy = [...bookingsBySlot.values()]\n      .flat()\n      .filter((range) => berlinDayKey(range.starts_at) === slotDayKey);`;
+const newBusy = `    // bookingsBySlot now contains every appointment in the requested date range.\n    // Keep only appointments on this Berlin day (pre-grouped once, fast).\n    const busy = busyForBerlinDay(bookingsBySlot, slot.starts_at);`;
 if (source.includes(oldBusy)) {
   source = source.replace(oldBusy, newBusy);
 }
@@ -213,7 +213,7 @@ if (source.includes(oldBusy)) {
 if (!source.includes('gte("requested_start", rangeStart.toISOString())')) {
   throw new Error("Day-wide booking query patch could not be applied");
 }
-if (!source.includes("const busy = [...bookingsBySlot.values()]")) {
+if (!source.includes("const busy = busyForBerlinDay(bookingsBySlot, slot.starts_at);")) {
   throw new Error("Day-wide booking lookup patch could not be applied");
 }
 // Safety check: proposeBookingTime must still use slotIds/daySlots. The

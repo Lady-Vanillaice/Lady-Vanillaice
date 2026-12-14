@@ -819,19 +819,81 @@ export const submitBooking = createServerFn({ method: "POST" })
  * Open slots are flagged 'is_fully_booked' when no 60-minute window is free
  * any more (considering pending/confirmed bookings + buffer).
  */
+// Schnelle Variante für scripts/fix-daywide-free-windows.mjs: alle Termine
+// eines Berliner Tages. Ein einziger Datums-Formatierer und ein Zwischenspeicher
+// pro Abruf statt für jedes Zeitfenster jeden Termin neu umzurechnen.
+const berlinDayFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Berlin",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const busyByDayCache = new WeakMap<Map<string, BusyRange[]>, Map<string, BusyRange[]>>();
+function busyForBerlinDay(bookingsBySlot: Map<string, BusyRange[]>, startsAt: string): BusyRange[] {
+  let byDay = busyByDayCache.get(bookingsBySlot);
+  if (!byDay) {
+    byDay = new Map();
+    for (const range of [...bookingsBySlot.values()].flat()) {
+      const key = berlinDayFormatter.format(new Date(range.starts_at));
+      const list = byDay.get(key) ?? [];
+      list.push(range);
+      byDay.set(key, list);
+    }
+    busyByDayCache.set(bookingsBySlot, byDay);
+  }
+  return byDay.get(berlinDayFormatter.format(new Date(startsAt))) ?? [];
+}
+
+let lastBackgroundSlotSync = 0;
+function startBackgroundSlotSync() {
+  if (Date.now() - lastBackgroundSlotSync < 60_000) return;
+  lastBackgroundSlotSync = Date.now();
+  void (async () => {
+    try {
+      const { supabaseAdmin: syncDb } = await import("@/integrations/supabase/client.server");
+      const { activatePaidDeferredBookings } = await import("./deferred-booking.server");
+      await activatePaidDeferredBookings(syncDb);
+      const { syncBookedSlotsToBookings, releaseAllCancelledHiddenSlots } = await import("./slot-sync.server");
+      await syncBookedSlotsToBookings(syncDb);
+      await releaseAllCancelledHiddenSlots(syncDb);
+    } catch (syncError) {
+      console.error("Slot sync failed", syncError);
+    }
+  })();
+}
+
 export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = publicClient();
   const now = new Date().toISOString();
   const nowMs = Date.now();
+  const t0 = Date.now();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const { data: vacationRows, error: vacationError } = await supabaseAdmin
-    .from("availability_slots")
-    .select("id, starts_at, ends_at")
-    .eq("location", "__URLAUB__")
-    .eq("status", "booked")
-    .gt("ends_at", now)
-    .order("starts_at", { ascending: true });
+  // Gekürzte/verschobene/stornierte Termine nachziehen. Das läuft im
+  // Hintergrund (höchstens alle 60 s) und bremst das Laden des Kalenders nicht.
+  // Stornos geben ihre Zeit ohnehin sofort beim Absagen frei; das hier ist nur
+  // die Reserve. Ergebnis ist spätestens beim nächsten Laden sichtbar.
+  startBackgroundSlotSync();
+
+  // Urlaub und offene Zeitfenster gleichzeitig laden.
+  const [vacationResult, slotsResult] = await Promise.all([
+    supabaseAdmin
+      .from("availability_slots")
+      .select("id, starts_at, ends_at")
+      .eq("location", "__URLAUB__")
+      .eq("status", "booked")
+      .gt("ends_at", now)
+      .order("starts_at", { ascending: true }),
+    supabase
+      .from("availability_slots")
+      .select("id, starts_at, ends_at, location, buffer_minutes, status, is_duo, is_content_shoot, duo_partner")
+      .eq("status", "open")
+      .eq("is_hidden", false)
+      .gt("ends_at", now)
+      .order("starts_at", { ascending: true })
+      .limit(200),
+  ]);
+  const { data: vacationRows, error: vacationError } = vacationResult;
 
   if (vacationError) {
     console.error("Vacation calendar read failed", vacationError.message);
@@ -866,33 +928,8 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
     return entries;
   });
 
-  // Gekürzte oder verschobene Termine automatisch nachziehen, damit frei
-  // gewordene Zeit sofort öffentlich sichtbar ist. Fehler hier dürfen den
-  // Kalender nie blockieren.
-  // Höchstens 3 Sekunden warten: dauert das Nachziehen länger, läuft es im
-  // Hintergrund weiter und der Kalender lädt trotzdem sofort.
-  const syncWork = (async () => {
-    try {
-      const { supabaseAdmin: syncDb } = await import("@/integrations/supabase/client.server");
-      const { activatePaidDeferredBookings } = await import("./deferred-booking.server");
-      await activatePaidDeferredBookings(syncDb);
-      const { syncBookedSlotsToBookings, releaseAllCancelledHiddenSlots } = await import("./slot-sync.server");
-      await syncBookedSlotsToBookings(syncDb);
-      await releaseAllCancelledHiddenSlots(syncDb);
-    } catch (syncError) {
-      console.error("Slot sync failed", syncError);
-    }
-  })();
-  await Promise.race([syncWork, new Promise((resolve) => setTimeout(resolve, 3000))]);
 
-  const { data, error } = await supabase
-    .from("availability_slots")
-    .select("id, starts_at, ends_at, location, buffer_minutes, status, is_duo, is_content_shoot, duo_partner")
-    .eq("status", "open")
-    .eq("is_hidden", false)
-    .gt("ends_at", now)
-    .order("starts_at", { ascending: true })
-    .limit(200);
+  const { data, error } = slotsResult;
 
   if (error) {
     console.error("Public slot read failed, using server fallback", error.message);
@@ -926,31 +963,44 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
   const { dayEnd: rangeEnd } = getBerlinCalendarDayBounds(lastDaySlot.starts_at);
 
   const slotIds = openSlots.map((s) => s.id);
-  const { loadManualBookedSlotIds } = await import("./slot-manual-booked.functions");
-  const manualBookedIds = await loadManualBookedSlotIds();
-  const { loadFreeLiegezeitHoles } = await import("./session-plan.server");
-  const { subtractHoles } = await import("./session-plan");
-  const liegezeitHoles = await loadFreeLiegezeitHoles(rangeStart.getTime(), rangeEnd.getTime());
-
-  const { data: closedSlots } = await supabaseAdmin
-    .from("availability_slots")
-    .select("id, starts_at, ends_at, status")
-    .in("status", ["held", "booked"])
-    .lt("starts_at", rangeEnd.toISOString())
-    .gt("ends_at", rangeStart.toISOString())
-    .order("starts_at", { ascending: true });
-
-  const closedRangesBySlot = await closedSlotBusyRanges(supabaseAdmin, closedSlots ?? []);
-
-  const bookingsBySlot = new Map<string, BusyRange[]>();
-  if (slotIds.length > 0) {
-    const { data: bookings } = await supabaseAdmin
+  const [{ loadManualBookedSlotIds }, { loadFreeLiegezeitHoles }, { subtractHoles }] = await Promise.all([
+    import("./slot-manual-booked.functions"),
+    import("./session-plan.server"),
+    import("./session-plan"),
+  ]);
+  // Hinweis: scripts/fix-daywide-free-windows.mjs ersetzt beim Build die
+  // slot_id-Zeile dieser Abfrage durch einen Zeitraum-Filter. Einrückung und
+  // Zeilen deshalb so lassen.
+  const bookingsQuery = slotIds.length > 0
+    ? supabaseAdmin
       .from("bookings")
       .select("slot_id, requested_start, duration_minutes, status, updated_at")
       .in("slot_id", slotIds)
       .in("status", ["pending", "waiting_deposit", "confirmed"])
       .not("requested_start", "is", null)
-      .not("duration_minutes", "is", null);
+      .not("duration_minutes", "is", null)
+    : Promise.resolve({ data: [] as any[] });
+  // Alle weiteren Abfragen gleichzeitig statt nacheinander.
+  const [manualBookedIds, liegezeitHoles, closedSlotsResult, bookingsResult] = await Promise.all([
+    loadManualBookedSlotIds(),
+    loadFreeLiegezeitHoles(rangeStart.getTime(), rangeEnd.getTime()),
+    supabaseAdmin
+      .from("availability_slots")
+      .select("id, starts_at, ends_at, status")
+      .in("status", ["held", "booked"])
+      .lt("starts_at", rangeEnd.toISOString())
+      .gt("ends_at", rangeStart.toISOString())
+      .order("starts_at", { ascending: true }),
+    bookingsQuery,
+  ]);
+  const closedSlots = closedSlotsResult.data;
+
+  const closedRangesBySlot = await closedSlotBusyRanges(supabaseAdmin, closedSlots ?? []);
+  console.log("[kalender] listUpcomingSlots queries done in", Date.now() - t0, "ms");
+
+  const bookingsBySlot = new Map<string, BusyRange[]>();
+  if (slotIds.length > 0) {
+    const { data: bookings } = bookingsResult;
 
     (bookings ?? []).forEach((b) => {
       if (!isActiveBlockingBooking(b)) return;
