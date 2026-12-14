@@ -151,7 +151,7 @@ export const listCashBookEntries = createServerFn({ method: "GET" })
       const depositDate = dateOnly(b.anzahlung_paid_at) ??
         (b.anzahlung_paid === true && plannedDeposit > 0 ? dateOnly(b.created_at) : null);
       const cashDate = dateOnly(b.cash_received_at) ?? (b.fully_paid ? dateOnly(b.completed_at) : null);
-      const onsiteMethodFromNote = typeof b.admin_note === "string" ? b.admin_note.match(/(?:^|\n)Vor Ort Zahlungsmethode:\s*([^\n]+)/)?.[1]?.trim() ?? null : null;
+      const onsiteMethodFromNote = typeof b.admin_note === "string" ? b.admin_note.match(/\[RESTZAHLUNG:\s*([^\]]+)\]/i)?.[1]?.trim() ?? b.admin_note.match(/(?:^|\n)Vor Ort Zahlungsmethode:\s*([^\n]+)/)?.[1]?.trim() ?? null : null;
       const exemptionFromNote = typeof b.admin_note === "string" && /(?:^|\n)Anzahlungsregel: Spontaner Termin(?:\n|$)/.test(b.admin_note) ? "spontaneous" : b.deposit_exemption_reason ?? null;
       const status: CashBookEntry["status"] = b.status === "cancelled" ? "cancelled" : b.status === "rescheduling" || /(?:^|\n)\s*(?:status\s*:\s*)?(?:umplanen|umplanung|rescheduling)(?:\s|$)/i.test(b.admin_note ?? "") ? "rescheduling" : b.fully_paid || b.completed_at ? "completed" : "open";
       const art = slot?.is_duo ? (slot?.is_content_shoot ? "Duo + Content" : "Duo") : (slot?.is_content_shoot ? "Single + Content" : "Single");

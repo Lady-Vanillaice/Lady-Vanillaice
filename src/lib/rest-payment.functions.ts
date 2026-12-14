@@ -104,6 +104,25 @@ function onsiteUpdate(data: { amount: number; paid_at: string | null }) {
   };
 }
 
+const REST_METHOD_MARKER = "[RESTZAHLUNG:";
+function restMethodFromNote(note: string | null | undefined) {
+  const match = note?.match(/\[RESTZAHLUNG:\s*([^\]]+)\]/i);
+  return match?.[1]?.trim() || null;
+}
+function withRestMethodMarker(note: string | null | undefined, method: string | null) {
+  const clean = (note ?? "").replace(/(?:^|\n)\[RESTZAHLUNG:\s*[^\]]+\]\s*/gi, "").trim();
+  const marker = method?.trim() ? `[RESTZAHLUNG: ${method.trim()}]` : "";
+  return [clean, marker].filter(Boolean).join("\n") || null;
+}
+
+// „Session abschließen“: Zahlungsart der Restzahlung so in die Notiz schreiben,
+// wie das Kassenbuch sie liest (sonst wird z. B. PayPal als „Bar“ angezeigt).
+function withOnsiteMethodNote(note: string | null | undefined, method: string | null) {
+  const clean = (note ?? "").replace(/(?:^|\n)Vor Ort Zahlungsmethode:\s*[^\n]*/g, "").trim();
+  const line = method?.trim() ? `Vor Ort Zahlungsmethode: ${method.trim()}` : "";
+  return withRestMethodMarker([clean, line].filter(Boolean).join("\n"), method);
+}
+
 export const updateBookingOnsitePayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => onsitePaymentInput.extend({ id: z.string().uuid() }).parse(value))
@@ -112,7 +131,7 @@ export const updateBookingOnsitePayment = createServerFn({ method: "POST" })
     const db = context.supabase as any;
     const { data: booking, error: fetchError } = await db
       .from("bookings")
-      .select("anzahlung, anzahlung_paid, deposit_exemption_reason")
+      .select("anzahlung, anzahlung_paid, deposit_exemption_reason, admin_note")
       .eq("id", data.id)
       .maybeSingle();
     if (fetchError) throw new Error(fetchError.message);
@@ -123,6 +142,8 @@ export const updateBookingOnsitePayment = createServerFn({ method: "POST" })
       .update({
         ...onsiteUpdate(data),
         restzahlung_method: data.method?.trim() || null,
+        admin_note: withOnsiteMethodNote(booking.admin_note, data.amount > 0 ? data.method?.trim() || null : null),
+        ...(isNoDepositBooking(booking) && data.amount > 0 ? { anzahlung_method: data.method?.trim() || null } : {}),
         ...(data.paid_at ? {
           fully_paid: Boolean(data.amount > 0 && (booking.anzahlung_paid || booking.deposit_exemption_reason)),
         } : {}),
@@ -140,7 +161,7 @@ export const updateBookingOnsitePaymentBySlot = createServerFn({ method: "POST" 
     const db = context.supabase as any;
     const { data: bookings, error: fetchError } = await db
       .from("bookings")
-      .select("id, anzahlung, anzahlung_paid, deposit_exemption_reason")
+      .select("id, anzahlung, anzahlung_paid, deposit_exemption_reason, admin_note")
       .eq("slot_id", data.slot_id);
     if (fetchError) throw new Error(fetchError.message);
 
