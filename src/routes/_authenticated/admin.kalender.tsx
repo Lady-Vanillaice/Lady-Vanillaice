@@ -523,9 +523,12 @@ function AdminKalenderPage() {
                             <span className="text-xs text-vanilla/45">
                               ({durationLabel})
                             </span>
-                            {s.is_duo && s.duo_partner && (
+                            {s.is_duo && (s.duo_partner?.replace("OPTIONAL_DUO::", "").trim() || hiddenDuoNames[berlinDayKey(s.starts_at)]) && (
                               <span className="text-champagne">
-                                · mit {s.duo_partner}
+                                · mit {s.duo_partner?.replace("OPTIONAL_DUO::", "").trim() || hiddenDuoNames[berlinDayKey(s.starts_at)]}
+                                {!s.duo_partner?.replace("OPTIONAL_DUO::", "").trim() && (
+                                  <span className="text-xs text-vanilla/45"> (versteckt)</span>
+                                )}
                               </span>
                             )}
                             {minDurationsQ.data?.[s.id] && (
@@ -611,8 +614,6 @@ function AdminKalenderPage() {
                             {s.is_duo && (
                               <span className="text-champagne uppercase tracking-[0.2em]">
                                 {s.duo_partner?.startsWith("OPTIONAL_DUO::") ? "Flex" : "Nur Duo"}
-                                {s.duo_partner?.replace("OPTIONAL_DUO::", "") ? ` · ${s.duo_partner.replace("OPTIONAL_DUO::", "")}` : ""}
-                                {!s.duo_partner?.replace("OPTIONAL_DUO::", "") && hiddenDuoNames[berlinDayKey(s.starts_at)] ? ` · ${hiddenDuoNames[berlinDayKey(s.starts_at)]} (versteckt)` : ""}
                               </span>
                             )}
                             {s.is_content_shoot && (
@@ -1760,7 +1761,8 @@ function DayTypeEditor({
   const [saved, setSaved] = useState(false);
   const setDayTypeFn = useServerFn(setSlotDayType);
   const mut = useMutation({
-    mutationFn: () => setDayTypeFn({ data: { id: slotId, mode, partner: mode === "single" ? null : partner.trim() || null, hide_partner: hidePartner } }),
+    mutationFn: (hideOverride?: boolean) =>
+      setDayTypeFn({ data: { id: slotId, mode, partner: mode === "single" ? null : partner.trim() || null, hide_partner: hideOverride ?? hidePartner } }),
     onSuccess: () => {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -1791,7 +1793,17 @@ function DayTypeEditor({
       )}
       {mode !== "single" && partner.trim() && (
         <label className="inline-flex items-center gap-1.5 cursor-pointer" title="Haken an: Name steht im öffentlichen Kalender. Haken aus: Name nur im Admin, öffentlich steht nur Duo/Flex. Beim Kalenderbild wirst du dann gefragt, ob der Name mit drauf soll.">
-          <input type="checkbox" checked={!hidePartner} onChange={(e) => setHidePartner(!e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={!hidePartner}
+            disabled={mut.isPending}
+            onChange={(e) => {
+              const hide = !e.target.checked;
+              setHidePartner(hide);
+              // Nur der Haken geändert: sofort speichern (wie beim Studio-Haken)
+              if (mode === initialMode && partner.trim() === initialPartner) mut.mutate(hide);
+            }}
+          />
           {hidePartner ? <EyeOff size={12} /> : <Eye size={12} />}
           Name im Kalender anzeigen
         </label>
@@ -1800,7 +1812,7 @@ function DayTypeEditor({
         <button
           type="button"
           disabled={mut.isPending}
-          onClick={() => mut.mutate()}
+          onClick={() => mut.mutate(undefined)}
           className="border border-champagne/40 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-champagne hover:bg-champagne/10 disabled:opacity-40"
         >
           {mut.isPending ? "Speichere…" : "Für ganzen Tag speichern"}
