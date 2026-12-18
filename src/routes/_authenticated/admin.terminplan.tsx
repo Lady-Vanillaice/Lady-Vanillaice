@@ -220,6 +220,12 @@ function TerminplanPage() {
       />
       <section className="py-16">
         <div className="container-luxe max-w-3xl">
+          {/* Pfeil zurück zum Admin ganz oben (Wunsch 18.12.2026). */}
+          <div className="mb-6">
+            <Link to="/admin" className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">
+              <ArrowLeft size={14} /> Zum Admin-Bereich
+            </Link>
+          </div>
           <PreparationOverview />
           <LongtermOverview />
           <JumpCalendar
@@ -227,11 +233,6 @@ function TerminplanPage() {
             marks={new Map(groups.map((g) => [g.dayKey, g.items.length]))}
             onPick={(dayKey) => scrollToId(`terminplan-tag-${dayKey}`)}
           />
-          <div className="mb-8">
-            <Link to="/admin" className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">
-              <ArrowLeft size={12} /> Zum Admin-Bereich
-            </Link>
-          </div>
 
           <details className="mb-8 bg-card border border-champagne/25">
             <summary className="cursor-pointer px-5 py-4 text-sm text-vanilla/80 hover:text-champagne flex items-center gap-2">
