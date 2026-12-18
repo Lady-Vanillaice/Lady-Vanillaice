@@ -74,7 +74,21 @@ const newBookingInsert = `    const bookingId = crypto.randomUUID();
       .from("bookings")
       .insert(primaryPayload);
 
-    if (insertError && insertData.slot_id) {
+    // Die Datenbank kennt manche neuen Spalten (z. B. preferred_language)
+    // noch nicht. Dann diese Spalte weglassen und nochmal speichern, statt
+    // die Anfrage des Kunden scheitern zu lassen.
+    let retryPayload: Record<string, unknown> = { ...primaryPayload };
+    for (let attempt = 0; attempt < 5 && insertError && insertError.code === "PGRST204"; attempt++) {
+      const missing = /'([^']+)' column/.exec(insertError.message ?? "")?.[1];
+      if (!missing || !(missing in retryPayload)) break;
+      console.error("Booking insert: column missing in database, retrying without it", missing);
+      delete retryPayload[missing];
+      ({ error: insertError } = await supabaseAdmin
+        .from("bookings")
+        .insert(retryPayload as any));
+    }
+
+    if (insertError) {
       console.error("Primary booking insert failed; retrying without slot link", {
         code: insertError.code,
         message: insertError.message,
