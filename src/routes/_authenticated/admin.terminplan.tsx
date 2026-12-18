@@ -665,8 +665,8 @@ function LongtermOverview() {
   const todayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
   const daysLeft = (bis: string) => Math.round((Date.parse(`${bis}T00:00:00Z`) - Date.parse(`${todayKey}T00:00:00Z`)) / 86_400_000);
   const fmt = (iso: string) => iso.split("-").reverse().join(".");
-  // Abgelaufene nur noch 14 Tage lang zeigen, damit man ans Verlängern denkt.
-  const rows = (q.data ?? []).filter((c) => daysLeft(c.bis) >= -14);
+  // Abgelaufene ausblenden (Wunsch 18.12.2026): nur laufende Langzeiterziehungen zeigen.
+  const rows = (q.data ?? []).filter((c) => daysLeft(c.bis) >= 0);
   if (q.isLoading) return null;
   // Niemand drin: zugeklappt, damit der Terminplan aufgeräumt bleibt.
   if (rows.length === 0) {
