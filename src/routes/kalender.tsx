@@ -495,6 +495,12 @@ function KalenderPage() {
                 <WaitlistForm
                   date={selectedKey}
                   dateLabel={format(selectedDay, "dd.MM.yyyy")}
+                  locations={Array.from(new Set(
+                    (selectedDaySlot?.windows?.length ? selectedDaySlot.windows : selectedDaySlot ? [selectedDaySlot] : [])
+                      .map((w) => w.location)
+                      .filter((loc): loc is string => Boolean(loc && loc.trim()))
+                      .map((loc) => (isPrivateLocation(loc) ? "__PRIVAT__" : loc)),
+                  ))}
                 />
               )}
 
@@ -569,7 +575,7 @@ function KalenderPage() {
   );
 }
 
-function WaitlistForm({ date, dateLabel }: { date: string; dateLabel: string }) {
+function WaitlistForm({ date, dateLabel, locations = [] }: { date: string; dateLabel: string; locations?: string[] }) {
   const tr = useTr();
   const join = useServerFn(joinCalendarWaitlist);
   const [name, setName] = useState("");
@@ -624,6 +630,16 @@ function WaitlistForm({ date, dateLabel }: { date: string; dateLabel: string }) 
       <h3 className="font-display text-xl text-vanilla">
         {tr("Dieser Tag ist belegt", "This date is fully booked")}
       </h3>
+      {locations.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1 text-xs text-vanilla/60">
+          {locations.map((loc) => (
+            <div key={loc} className="flex items-start gap-1.5">
+              <MapPin size={11} className="text-champagne mt-0.5 shrink-0" />
+              <span>{loc === "__PRIVAT__" ? tr(PRIVATE_LOCATION_PUBLIC_TEXT.de, PRIVATE_LOCATION_PUBLIC_TEXT.en) : loc}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <p className="mt-2 text-sm leading-relaxed text-vanilla/60">
         {tr(
           "Trag dich ein, wenn du am " + dateLabel + " einspringen könntest. Gib bitte auch an, von wann bis wann du an diesem Tag verfügbar wärst.",
