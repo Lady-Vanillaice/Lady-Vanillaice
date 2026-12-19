@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { realLocation } from "./slot-location";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { splitCustomerAdminNote } from "@/lib/customer-special-rules";
+import { profileFromMessage, rememberCustomerProfile } from "@/lib/remember-customer-profile";
 import { z } from "zod";
 import { sessionPriceForMinutes } from "@/lib/session-pricing";
 import { loadPriceItems } from "@/lib/email-price-items";
@@ -357,6 +358,20 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
       .update(updatePayload)
       .eq("id", data.id);
     if (error) throw new Error(error.message);
+
+    // Bestätigte Anfrage: Vorlieben & Tabus des Kunden dauerhaft merken.
+    if (data.status === "confirmed" || data.status === "waiting_deposit") {
+      const startIso = booking.requested_start ?? (booking as any).availability_slots?.starts_at ?? null;
+      await rememberCustomerProfile(context.supabase, {
+        email: booking.guest_email,
+        name: booking.guest_name,
+        ...profileFromMessage(
+          ((await context.supabase.from("bookings").select("message").eq("id", data.id).maybeSingle()).data as { message?: string | null } | null)?.message ?? null,
+        ),
+        mode: "merge",
+        dateLabel: startIso ? new Date(startIso).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }) : null,
+      });
+    }
 
     // „Anzahlung fehlt noch“: Bestätigt oder Anzahlung eingetragen → jetzt im Kalender blockieren.
     if (!booking.slot_id && (data.status === "confirmed" || (data.status === "waiting_deposit" && data.anzahlung_paid_at))) {
@@ -845,6 +860,50 @@ export const sendContentdrehReply = createServerFn({ method: "POST" })
     if (!result.success) {
       throw new Error(`Email konnte nicht versendet werden: ${result.reason}`);
     }
+    return { ok: true };
+  });
+
+
+export const updateBookingPersonalDetails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    id: z.string().uuid(),
+    preferences: z.string().trim().max(2000).optional().nullable(),
+    taboos: z.string().trim().max(2000).optional().nullable(),
+    health_notes: z.string().trim().max(2000).optional().nullable(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context.supabase, context.userId);
+    const { data: current, error: fetchError } = await context.supabase.from("bookings").select("message, guest_email, guest_name, requested_start").eq("id", data.id).maybeSingle();
+    if (fetchError) throw new Error(fetchError.message);
+    if (!current) throw new Error("Buchung nicht gefunden.");
+    const stripSection = (value: string, heading: string) => value.replace(
+      new RegExp("(?:^|\\n\\n)" + heading + ":\\n[\\s\\S]*?(?=\\n\\n(?:Vorlieben & Wünsche|Tabus & Grenzen|Gesundheitliche Hinweise|—)|$)", "g"), ""
+    );
+    let base = current.message ?? "";
+    for (const heading of ["Vorlieben & Wünsche", "Tabus & Grenzen", "Gesundheitliche Hinweise"]) base = stripSection(base, heading);
+    base = base.replace(/\n{3,}/g, "\n\n").trim();
+    const sections = [
+      data.preferences ? "Vorlieben & Wünsche:\n" + data.preferences : null,
+      data.taboos ? "Tabus & Grenzen:\n" + data.taboos : null,
+      data.health_notes ? "Gesundheitliche Hinweise:\n" + data.health_notes : null,
+    ].filter(Boolean);
+    const manualMarker = "—\nManuell durch Admin eingetragen.";
+    const markerIndex = base.indexOf(manualMarker);
+    const beforeMarker = markerIndex >= 0 ? base.slice(0, markerIndex).trim() : base;
+    const afterMarker = markerIndex >= 0 ? manualMarker : "";
+    const message = [beforeMarker, ...sections, afterMarker].filter(Boolean).join("\n\n").slice(0, 2000);
+    const { error } = await context.supabase.from("bookings").update({ message }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    // Vorlieben & Tabus auch dauerhaft beim Kunden merken (für nächste Termine).
+    await rememberCustomerProfile(context.supabase, {
+      email: current.guest_email,
+      name: current.guest_name,
+      vorlieben: data.preferences ?? null,
+      tabus: data.taboos ?? null,
+      gesundheit: data.health_notes ?? null,
+      mode: "replace",
+    });
     return { ok: true };
   });
 
@@ -1460,8 +1519,26 @@ export const createManualBooking = createServerFn({ method: "POST" })
     if (durationMinutes < 15) {
       throw new Error("Termin muss mindestens 15 Minuten dauern.");
     }
+    // Eine feste E-Mail-Kennung für diesen Kunden, damit Vorlieben & Tabus
+    // dauerhaft beim Kunden gemerkt werden können.
+    const profileEmail = data.guest_email?.trim() ||
+      `manuell+${crypto.randomUUID().slice(0, 8)}@intern.local`;
+    const rememberProfile = () =>
+      data.booking_type === "custom_content"
+        ? Promise.resolve()
+        : rememberCustomerProfile(context.supabase, {
+            email: profileEmail,
+            name: data.guest_name,
+            vorlieben: data.preferences ?? null,
+            tabus: data.taboos ?? null,
+            gesundheit: data.health_notes ?? null,
+            safeword: data.internal_note?.match(/^\s*Safeword:\s*(.+)$/im)?.[1]?.trim() ?? null,
+            mode: "replace",
+          });
     if (data.deposit_pending && !data.liegezeit_only) {
-      return createDeferredManualBooking(data, durationMinutes);
+      const deferredResult = await createDeferredManualBooking({ ...data, guest_email: profileEmail }, durationMinutes);
+      await rememberProfile();
+      return deferredResult;
     }
     if (!depositExemptionReason && data.deposit_amount > 0 && !data.deposit_paid_at) {
       throw new Error("Das Eingangsdatum der Zahlung fehlt.");
@@ -1476,8 +1553,8 @@ export const createManualBooking = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const contact = data.guest_contact?.trim() ?? "";
-    const guestEmail = data.guest_email?.trim() ||
-      `manuell+${crypto.randomUUID().slice(0, 8)}@intern.local`;
+    const guestEmail = profileEmail;
+    await rememberProfile();
     const profileSections = [
       data.outfit ? `Outfit / Kleidung:\n${data.outfit}` : null,
       data.preferences ? `${data.booking_type === "custom_content" ? "Custom-Content-Wunsch" : "Vorlieben & Wünsche"}:\n${data.preferences}` : null,

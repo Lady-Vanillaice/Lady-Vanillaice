@@ -439,7 +439,7 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
         .from("customer_notes")
         .update(payload)
         .eq("id", existing.id);
-      if (error?.message?.includes("does not exist")) {
+      if (/does not exist|could not find|schema cache/i.test(error?.message ?? "")) {
         const retry = await context.supabase.from("customer_notes").update(legacyPayload).eq("id", existing.id);
         error = retry.error;
       }
@@ -453,7 +453,7 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
       .insert(payload)
       .select("id")
       .single();
-    if (error?.message?.includes("does not exist")) {
+    if (/does not exist|could not find|schema cache/i.test(error?.message ?? "")) {
       const retry = await context.supabase.from("customer_notes").insert(legacyPayload).select("id").single();
       inserted = retry.data;
       error = retry.error;
