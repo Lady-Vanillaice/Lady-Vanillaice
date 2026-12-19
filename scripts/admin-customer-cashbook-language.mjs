@@ -16,7 +16,7 @@ const bookingFns = "src/lib/booking.functions.ts";
 apply(
   bookingFns,
   `export const updateBookingNote = createServerFn({ method: "POST" })`,
-  `export const updateBookingGuestName = createServerFn({ method: "POST" })\n  .middleware([requireSupabaseAuth])\n  .inputValidator((d) => z.object({ id: z.string().uuid(), guest_name: z.string().trim().min(1).max(120) }).parse(d))\n  .handler(async ({ data, context }) => {\n    await ensureAdmin(context.supabase, context.userId);\n    const { error } = await context.supabase.from("bookings").update({ guest_name: data.guest_name.trim() }).eq("id", data.id);\n    if (error) throw new Error(error.message);\n    return { ok: true };\n  });\n\nexport const updateBookingNote = createServerFn({ method: "POST" })`,
+  `export const updateBookingGuestName = createServerFn({ method: "POST" })\n  .middleware([requireSupabaseAuth])\n  .inputValidator((d) => z.object({ id: z.string().uuid(), guest_name: z.string().trim().min(1).max(120) }).parse(d))\n  .handler(async ({ data, context }) => {\n    await ensureAdmin(context.supabase, context.userId);\n    const { data: beforeRename } = await context.supabase.from("bookings").select("guest_name").eq("id", data.id).maybeSingle();\n    const { error } = await context.supabase.from("bookings").update({ guest_name: data.guest_name.trim() }).eq("id", data.id);\n    if (error) throw new Error(error.message);\n    // Echter Name eingetragen: Vorlieben & Tabus beim bestehenden Kunden ergänzen.\n    await rememberProfileAfterRename(context.supabase, data.id, beforeRename?.guest_name ?? null);\n    return { ok: true };\n  });\n\nexport const updateBookingNote = createServerFn({ method: "POST" })`,
   "editable customer name server function",
 );
 

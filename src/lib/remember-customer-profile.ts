@@ -21,6 +21,8 @@ export type RememberProfileInput = {
   safeword?: string | null;
   mode: "replace" | "merge";
   dateLabel?: string | null;
+  /** Zuerst den Kunden mit diesem Namen suchen (z. B. nach Umbenennen auf den echten Namen). */
+  preferName?: boolean;
 };
 
 const SECTION_HEADINGS = ["Vorlieben & Wünsche", "Vorlieben", "Tabus & Grenzen", "Tabus", "Gesundheitliche Hinweise", "Safeword"];
@@ -85,9 +87,15 @@ export async function rememberCustomerProfile(supabase: any, input: RememberProf
     };
 
     let found = await load("email", email);
-    // Manuell eingetragene Termine ohne echte E-Mail: über den Namen dem
-    // bestehenden Kunden zuordnen, statt einen zweiten Eintrag anzulegen.
-    if (!found.row && /@intern\.local$/i.test(email) && name && name.length >= 2) {
+    // Kein Eintrag zur E-Mail (z. B. manueller Termin oder neue Adresse) oder
+    // ausdrücklich gewünscht: über den Namen dem bestehenden Kunden zuordnen,
+    // statt einen zweiten Eintrag anzulegen.
+    // Ohne Treffer zur E-Mail nur bei manuellen Terminen oder vollem Namen
+    // (Vor- und Nachname), damit Fantasienamen wie „Sklave“ nicht beim
+    // falschen Kunden landen.
+    const looksLikeFullName = !!name && name.trim().split(/\s+/).length >= 2;
+    const allowNameFallback = /@intern\.local$/i.test(email) || looksLikeFullName;
+    if (((!found.row && allowNameFallback) || input.preferName) && name && name.length >= 2) {
       const byName = await load("pseudonym", name);
       if (byName.row) found = byName;
     }
@@ -130,5 +138,93 @@ export async function rememberCustomerProfile(supabase: any, input: RememberProf
     }
   } catch (error) {
     console.error("[rememberCustomerProfile]", error instanceof Error ? error.message : error);
+  }
+}
+
+/**
+ * Nach dem Umbenennen eines Termins (Fantasiename → echter Name): Vorlieben,
+ * Tabus usw. aus dem Termin beim bestehenden Kunden mit dem echten Namen
+ * ergänzen. Ein automatisch unter dem Fantasienamen angelegter Doppel-Eintrag
+ * wird in den echten Kunden übernommen und entfernt.
+ */
+export async function rememberProfileAfterRename(supabase: any, bookingId: string, oldName: string | null) {
+  try {
+    const { data: booking, error } = await supabase
+      .from("bookings")
+      .select("guest_name, guest_email, message, requested_start, created_at")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (error || !booking) return;
+    const newName = String(booking.guest_name ?? "").trim();
+    const email = String(booking.guest_email ?? "").trim().toLowerCase();
+    const previous = (oldName ?? "").trim();
+    if (!newName || newName.toLocaleLowerCase("de-DE") === previous.toLocaleLowerCase("de-DE")) return;
+    const escapeLike = (value: string) => value.replace(/[%_\\]/g, "\\$&");
+
+    const { data: realRows } = await supabase
+      .from("customer_notes")
+      .select("id, email")
+      .ilike("pseudonym", escapeLike(newName))
+      .limit(1);
+    const real = realRows?.[0] ?? null;
+
+    // Automatisch angelegter Eintrag unter dem Fantasienamen (gleiche E-Mail).
+    let duplicate: Record<string, string | null> | null = null;
+    if (email && previous) {
+      const { data: dupRows } = await supabase
+        .from("customer_notes")
+        .select("id, email, pseudonym, vorlieben, tabus, admin_note")
+        .ilike("email", escapeLike(email))
+        .ilike("pseudonym", escapeLike(previous))
+        .limit(1);
+      duplicate = dupRows?.[0] ?? null;
+    }
+
+    if (!real && duplicate) {
+      // Noch kein Kunde mit echtem Namen: den Eintrag einfach umbenennen.
+      await supabase.from("customer_notes").update({ pseudonym: newName }).eq("id", duplicate.id);
+      duplicate = null;
+    }
+
+    const when = booking.requested_start ?? booking.created_at ?? null;
+    const dateLabel = when ? new Date(when).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }) : null;
+
+    if (real && duplicate && duplicate.id !== real.id) {
+      const { adminNote } = splitCustomerAdminNote(duplicate.admin_note);
+      const extras = splitCustomerProfileExtras(adminNote);
+      await rememberCustomerProfile(supabase, {
+        email: real.email,
+        name: newName,
+        vorlieben: duplicate.vorlieben,
+        tabus: duplicate.tabus,
+        gesundheit: extras.gesundheit,
+        safeword: extras.safeword,
+        mode: "merge",
+        dateLabel,
+        preferName: true,
+      });
+      if (extras.note) {
+        const { data: target } = await supabase.from("customer_notes").select("admin_note").eq("id", real.id).maybeSingle();
+        const split = splitCustomerAdminNote(target?.admin_note);
+        if (!split.adminNote.includes(extras.note)) {
+          await supabase
+            .from("customer_notes")
+            .update({ admin_note: combineCustomerAdminNote([split.adminNote, extras.note].filter(Boolean).join("\n\n"), split.specialRules) })
+            .eq("id", real.id);
+        }
+      }
+      await supabase.from("customer_notes").delete().eq("id", duplicate.id);
+    }
+
+    await rememberCustomerProfile(supabase, {
+      email: real?.email ?? email,
+      name: newName,
+      ...profileFromMessage(booking.message),
+      mode: "merge",
+      dateLabel,
+      preferName: true,
+    });
+  } catch (error) {
+    console.error("[rememberProfileAfterRename]", error instanceof Error ? error.message : error);
   }
 }

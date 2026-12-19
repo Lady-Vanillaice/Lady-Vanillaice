@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { realLocation } from "./slot-location";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
-import { profileFromMessage, rememberCustomerProfile } from "@/lib/remember-customer-profile";
+import { profileFromMessage, rememberCustomerProfile, rememberProfileAfterRename } from "@/lib/remember-customer-profile";
 import { z } from "zod";
 import { sessionPriceForMinutes } from "@/lib/session-pricing";
 import { loadPriceItems } from "@/lib/email-price-items";
