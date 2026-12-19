@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { combineCustomerAdminNote, splitCustomerAdminNote } from "@/lib/customer-special-rules";
+import { combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
   const { data } = await ctx.supabase
@@ -198,7 +198,7 @@ export const listCustomers = createServerFn({ method: "GET" })
         if (when && (!existing.last_booking_at || when > existing.last_booking_at)) existing.last_booking_at = when;
         continue;
       }
-      map.set(`cashbook:${row.id}`, {
+      map.set(`cashbook+${row.id}@intern.local`, {
         email: `cashbook+${row.id}@intern.local`,
         names: [name],
         phones: [],
@@ -243,15 +243,17 @@ export const listCustomers = createServerFn({ method: "GET" })
       const key = (n.email ?? "").toLowerCase();
       if (!key) continue;
       const existing = map.get(key);
-      const { adminNote, specialRules } = splitCustomerAdminNote(n.admin_note);
+      const { adminNote: rawAdminNote, specialRules } = splitCustomerAdminNote(n.admin_note);
+      const extras = splitCustomerProfileExtras(rawAdminNote);
+      const adminNote = extras.note;
       const noteData = {
         id: n.id,
         pseudonym: n.pseudonym,
         phone: n.phone,
         vorlieben: n.vorlieben,
         tabus: n.tabus,
-        gesundheit: n.gesundheit,
-        safeword: n.safeword,
+        gesundheit: n.gesundheit || extras.gesundheit,
+        safeword: n.safeword || extras.safeword,
         admin_note: adminNote || null,
         special_rules: specialRules || null,
         updated_at: n.updated_at,
@@ -420,11 +422,7 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
       safeword: data.safeword ?? null,
       admin_note: savedAdminNote,
     };
-    const legacyAdminNote = [
-      data.admin_note ?? null,
-      data.gesundheit ? `Gesundheit: ${data.gesundheit}` : null,
-      data.safeword ? `Safeword: ${data.safeword}` : null,
-    ].filter(Boolean).join("\n");
+    const legacyAdminNote = combineCustomerProfileExtras(data.admin_note ?? null, data.gesundheit ?? null, data.safeword ?? null);
     const legacyPayload = {
       email: emailLower,
       pseudonym: data.pseudonym ?? null,

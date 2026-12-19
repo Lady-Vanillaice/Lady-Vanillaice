@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { realLocation } from "./slot-location";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { splitCustomerAdminNote } from "@/lib/customer-special-rules";
+import { splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
 import { profileFromMessage, rememberCustomerProfile } from "@/lib/remember-customer-profile";
 import { z } from "zod";
 import { sessionPriceForMinutes } from "@/lib/session-pricing";
@@ -1845,9 +1845,9 @@ export const getBookingDetail = createServerFn({ method: "GET" })
           name: crmNote.pseudonym,
           vorlieben: crmNote.vorlieben,
           tabus: crmNote.tabus,
-          gesundheit: crmNote.gesundheit ?? null,
-          safeword: crmNote.safeword ?? null,
-          adminNote: crmSplit.adminNote || null,
+          gesundheit: crmNote.gesundheit ?? splitCustomerProfileExtras(crmSplit.adminNote).gesundheit,
+          safeword: crmNote.safeword ?? splitCustomerProfileExtras(crmSplit.adminNote).safeword,
+          adminNote: splitCustomerProfileExtras(crmSplit.adminNote).note || null,
           matchedBy: booking.guest_email && crmNote.email?.toLowerCase() === String(booking.guest_email).toLowerCase() ? "email" : "name",
         }
       : null;

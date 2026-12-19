@@ -152,7 +152,13 @@ function AdminKundenPage() {
       admin_note?: string | null;
       special_rules?: string | null;
     }) => upsertFn({ data: v }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-customers"] }),
+    onSuccess: async () => {
+      // Auch Terminplan/Buchungsdetails sollen sofort die neuen Angaben zeigen.
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-customers"] }),
+        qc.invalidateQueries({ queryKey: ["customers"] }),
+      ]);
+    },
   });
 
   const nameOf = (c: CustomerRow) => c.note?.pseudonym || c.names[0] || c.email.split("@")[0];

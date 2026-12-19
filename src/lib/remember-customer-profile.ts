@@ -1,4 +1,4 @@
-import { combineCustomerAdminNote, splitCustomerAdminNote } from "@/lib/customer-special-rules";
+import { combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
 
 /**
  * Vorlieben, Tabus, Gesundheit und Safeword aus einem Termin dauerhaft beim
@@ -112,23 +112,13 @@ export async function rememberCustomerProfile(supabase: any, input: RememberProf
       payload.gesundheit = merge(existing?.gesundheit, incoming.gesundheit);
       payload.safeword = merge(existing?.safeword, incoming.safeword);
     } else if (incoming.gesundheit || incoming.safeword) {
-      // Ältere Datenbank ohne eigene Spalten: als Zeile in die Notiz.
+      // Ältere Datenbank ohne eigene Spalten: in festen Blöcken in der Notiz.
       const { adminNote, specialRules } = splitCustomerAdminNote(existing?.admin_note);
-      let note = adminNote;
-      const upsertLine = (label: string, value: string | null) => {
-        if (!value) return;
-        const lineRe = new RegExp(`^${label}:.*$`, "im");
-        const line = `${label}: ${value}`;
-        if (lineRe.test(note)) {
-          if (input.mode === "replace") note = note.replace(lineRe, line);
-          else if (!norm(note).includes(norm(value))) note = `${note}\n${line}`;
-        } else {
-          note = [note, line].filter(Boolean).join("\n");
-        }
-      };
-      upsertLine("Safeword", incoming.safeword);
-      upsertLine("Gesundheit", incoming.gesundheit);
-      payload.admin_note = combineCustomerAdminNote(note, specialRules);
+      const extras = splitCustomerProfileExtras(adminNote);
+      payload.admin_note = combineCustomerAdminNote(
+        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword)),
+        specialRules,
+      );
     }
 
     if (existing?.id) {
