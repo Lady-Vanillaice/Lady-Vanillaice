@@ -381,7 +381,7 @@ function DayPlanDownloadButton({ day, items, withProfiles = false }: { day: Date
     };
 
     const rowHeights = items.map((_, index) => 220 + profileHeight(index));
-    const headerHeight = 290;
+    const headerHeight = 340;
     const footerHeight = 112;
     const height = Math.max(
       780,
@@ -416,7 +416,7 @@ function DayPlanDownloadButton({ day, items, withProfiles = false }: { day: Date
     ctx.strokeRect(side + 14, side + 14, width - (side + 14) * 2, height - (side + 14) * 2);
 
     const crownX = width / 2;
-    const crownY = 98;
+    const crownY = 122;
     ctx.strokeStyle = gold;
     ctx.lineWidth = 5;
     ctx.lineJoin = "round";
@@ -438,16 +438,16 @@ function DayPlanDownloadButton({ day, items, withProfiles = false }: { day: Date
     ctx.textAlign = "center";
     ctx.fillStyle = gold;
     ctx.font = '44px Georgia, "Times New Roman", serif';
-    ctx.fillText("LADY VANILLA ICE", width / 2, 190);
+    ctx.fillText("LADY VANILLA ICE", width / 2, 236);
     ctx.fillStyle = vanilla;
     ctx.font = '25px Arial, sans-serif';
-    ctx.fillText(withProfiles ? "T A G E S P L A N  ·  V O R L I E B E N  &  T A B U S" : "T A G E S P L A N", width / 2, 232);
+    ctx.fillText(withProfiles ? "T A G E S P L A N  ·  V O R L I E B E N  &  T A B U S" : "T A G E S P L A N", width / 2, 278);
     ctx.fillStyle = muted;
     ctx.font = '22px Arial, sans-serif';
     ctx.fillText(
       format(day, "EEEE, dd. MMMM yyyy", { locale: de }),
       width / 2,
-      268,
+      314,
     );
 
     let y = headerHeight;
