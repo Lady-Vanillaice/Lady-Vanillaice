@@ -764,6 +764,7 @@ export const submitBooking = createServerFn({ method: "POST" })
         ? new Date(data.requested_start).toLocaleString("de-DE", {
             dateStyle: "full",
             timeStyle: "short",
+            timeZone: "Europe/Berlin",
           })
         : "noch offen";
       const guestData = {
