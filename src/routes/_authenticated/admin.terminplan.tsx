@@ -287,7 +287,10 @@ function TerminplanPage() {
                       {format(g.day, "dd. MMMM yyyy", { locale: de })}
                     </div>
                   </div>
-                  <DayPlanDownloadButton day={g.day} items={g.items} />
+                  <div className="flex flex-col items-start gap-2">
+                    <DayPlanDownloadButton day={g.day} items={g.items} />
+                    <DayPlanDownloadButton day={g.day} items={g.items} withProfiles />
+                  </div>
                 </div>
                 <div className="space-y-2">
                   {g.items.map((e) => (
@@ -343,7 +346,9 @@ function wrapCanvasText(
   return lines.length > 0 ? lines : ["—"];
 }
 
-function DayPlanDownloadButton({ day, items }: { day: Date; items: Entry[] }) {
+function DayPlanDownloadButton({ day, items, withProfiles = false }: { day: Date; items: Entry[]; withProfiles?: boolean }) {
+  const queryClient = useQueryClient();
+  const listCustomersFn = useServerFn(listCustomers);
   async function downloadDayPlan() {
     const width = 1200;
     const side = 62;
@@ -352,7 +357,30 @@ function DayPlanDownloadButton({ day, items }: { day: Date; items: Entry[] }) {
     const measure = canvas.getContext("2d");
     if (!measure) return;
 
-    const rowHeights = items.map(() => 220);
+    // Zweiter Knopf (Wunsch 19.12.2026): Tagesplan inkl. Vorlieben & Tabus je Kunde.
+    let profiles: Array<Array<[string, string]>> = items.map(() => []);
+    if (withProfiles) {
+      try {
+        const list = (await queryClient.fetchQuery({ queryKey: ["customers"], queryFn: () => listCustomersFn(), staleTime: 5 * 60_000 })) as CustomerRow[];
+        profiles = items.map((entry) => customerProfileItems(list ?? [], entry.guest_email, entry.guest_name, false));
+      } catch {
+        alert("Die Kundendaten konnten nicht geladen werden. Bitte nochmal versuchen.");
+        return;
+      }
+    }
+    const profileTextWidth = contentWidth - 56 - 60;
+    const profileLines = profiles.map((list) => {
+      measure.font = "21px Arial, sans-serif";
+      return list.map(([label, value]) => [label, wrapCanvasText(measure, value, profileTextWidth)] as [string, string[]]);
+    });
+    const profileHeight = (index: number) => {
+      if (!withProfiles) return 0;
+      const blocks = profileLines[index];
+      if (blocks.length === 0) return 70;
+      return 34 + blocks.reduce((sum, [, lines]) => sum + 30 + lines.length * 29 + 12, 0);
+    };
+
+    const rowHeights = items.map((_, index) => 220 + profileHeight(index));
     const headerHeight = 290;
     const footerHeight = 112;
     const height = Math.max(
@@ -413,7 +441,7 @@ function DayPlanDownloadButton({ day, items }: { day: Date; items: Entry[] }) {
     ctx.fillText("LADY VANILLA ICE", width / 2, 190);
     ctx.fillStyle = vanilla;
     ctx.font = '25px Arial, sans-serif';
-    ctx.fillText("T A G E S P L A N", width / 2, 232);
+    ctx.fillText(withProfiles ? "T A G E S P L A N  ·  V O R L I E B E N  &  T A B U S" : "T A G E S P L A N", width / 2, 232);
     ctx.fillStyle = muted;
     ctx.font = '22px Arial, sans-serif';
     ctx.fillText(
@@ -484,6 +512,37 @@ function DayPlanDownloadButton({ day, items }: { day: Date; items: Entry[] }) {
       ctx.fillStyle = vanilla;
       ctx.fillText(`Bar: ${(entry.bar ?? 0).toLocaleString("de-DE")} €`, right, y + 151);
 
+      if (withProfiles) {
+        let py = y + 196;
+        ctx.strokeStyle = "rgba(216,182,118,0.25)";
+        ctx.beginPath();
+        ctx.moveTo(left, py);
+        ctx.lineTo(right, py);
+        ctx.stroke();
+        py += 34;
+        ctx.textAlign = "left";
+        const blocks = profileLines[index];
+        if (blocks.length === 0) {
+          ctx.fillStyle = muted;
+          ctx.font = "italic 20px Arial, sans-serif";
+          ctx.fillText("Keine Vorlieben oder Tabus hinterlegt", left, py + 4);
+        }
+        for (const [label, lines] of blocks) {
+          const important = IMPORTANT_PROFILE_LABELS.has(label);
+          ctx.fillStyle = important ? "#e07a7a" : gold;
+          ctx.font = "bold 16px Arial, sans-serif";
+          ctx.fillText(label.toUpperCase(), left, py);
+          py += 30;
+          ctx.fillStyle = vanilla;
+          ctx.font = "21px Arial, sans-serif";
+          for (const line of lines) {
+            ctx.fillText(line, left, py);
+            py += 29;
+          }
+          py += 12;
+        }
+      }
+
       y += rowHeight;
     });
 
@@ -495,7 +554,7 @@ function DayPlanDownloadButton({ day, items }: { day: Date; items: Entry[] }) {
     try {
       await saveCanvasAsPng(
         canvas,
-        `lady-vanilla-ice-tagesplan-${format(day, "yyyy-MM-dd")}.png`,
+        `lady-vanilla-ice-tagesplan${withProfiles ? "-vorlieben-tabus" : ""}-${format(day, "yyyy-MM-dd")}.png`,
       );
     } catch (error) {
       alert(error instanceof Error ? error.message : "Das Bild konnte nicht gespeichert werden.");
@@ -507,11 +566,11 @@ function DayPlanDownloadButton({ day, items }: { day: Date; items: Entry[] }) {
       type="button"
       onClick={downloadDayPlan}
       className="btn-outline-gold !py-2 !px-3 !text-[0.6rem] shrink-0"
-      title="Alle Informationen dieses Tages als Bild herunterladen"
+      title={withProfiles ? "Tagesplan mit Vorlieben und Tabus der Kunden als Bild herunterladen" : "Alle Informationen dieses Tages als Bild herunterladen"}
     >
       <Crown size={12} />
       <Download size={12} />
-      Tagesplan als Bild
+      {withProfiles ? "Tagesplan Vorlieben & Tabus als Bild" : "Tagesplan als Bild"}
     </button>
   );
 }
@@ -614,32 +673,39 @@ function EntryCard({ e, closure }: { e: Entry; closure?: { report_decision: stri
 }
 
 
-/** Ganz oben im Terminplan: laufende Langzeiterziehungen mit Laufzeit-Ende. */
-function CustomerQuickInfo({ email, name }: { email: string | null; name?: string | null }) {
-  const listCustomersFn = useServerFn(listCustomers);
-  const q = useQuery({ queryKey: ["customers"], queryFn: () => listCustomersFn(), staleTime: 5 * 60_000 });
+const IMPORTANT_PROFILE_LABELS = new Set(["Safeword", "Tabus", "Sonderregeln"]);
+
+/** Kunden-Info (Safeword, Tabus, Vorlieben …) passend zu einem Termin suchen. */
+function customerProfileItems(list: CustomerRow[], email: string | null, name: string | null | undefined, withNote: boolean): Array<[string, string]> {
   const key = (email ?? "").trim().toLowerCase();
   const nameKey = (name ?? "").trim().toLowerCase();
-  const list = (q.data as CustomerRow[] | undefined) ?? [];
   const hasInfo = (c: CustomerRow) => Boolean(c.note || c.booking_profile?.tabus || c.booking_profile?.safeword);
   const customer =
     (key ? list.find((c) => c.email?.toLowerCase() === key && hasInfo(c)) : undefined) ??
     (nameKey.length >= 2
       ? list.find((c) => hasInfo(c) && (c.note?.pseudonym?.trim().toLowerCase() === nameKey || c.names.some((n) => n.trim().toLowerCase() === nameKey)))
       : undefined);
-  if (!customer) return null;
+  if (!customer) return [];
   // Technische Zusatzdaten aus der Buchungsnachricht abschneiden.
   const clean = (value: string | null | undefined) => (value ?? "").split(/\s*[—-]+\s*Technische Buchungsdaten/i)[0].trim() || null;
   const pick = (field: "tabus" | "safeword" | "vorlieben" | "gesundheit") => clean(customer.note?.[field]) || clean(customer.booking_profile?.[field]) || null;
-  const items: Array<[string, string | null, boolean]> = [
-    ["Safeword", pick("safeword"), true],
-    ["Tabus", pick("tabus"), true],
-    ["Sonderregeln", customer.note?.special_rules?.trim() || null, true],
-    ["Gesundheit", pick("gesundheit"), false],
-    ["Vorlieben", pick("vorlieben"), false],
-    ["Notiz", customer.note?.admin_note?.trim() || null, false],
+  const items: Array<[string, string | null]> = [
+    ["Safeword", pick("safeword")],
+    ["Tabus", pick("tabus")],
+    ["Sonderregeln", customer.note?.special_rules?.trim() || null],
+    ["Gesundheit", pick("gesundheit")],
+    ["Vorlieben", pick("vorlieben")],
+    ["Notiz", withNote ? customer.note?.admin_note?.trim() || null : null],
   ];
-  const filled = items.filter(([, v]) => v);
+  return items.filter((item): item is [string, string] => Boolean(item[1]));
+}
+
+/** Ganz oben im Terminplan: laufende Langzeiterziehungen mit Laufzeit-Ende. */
+function CustomerQuickInfo({ email, name }: { email: string | null; name?: string | null }) {
+  const listCustomersFn = useServerFn(listCustomers);
+  const q = useQuery({ queryKey: ["customers"], queryFn: () => listCustomersFn(), staleTime: 5 * 60_000 });
+  const list = (q.data as CustomerRow[] | undefined) ?? [];
+  const filled = customerProfileItems(list, email, name, true).map(([label, value]) => [label, value, IMPORTANT_PROFILE_LABELS.has(label)] as [string, string, boolean]);
   if (!filled.length) return null;
   return (
     <details className="mt-3 border border-champagne/25 bg-background/40">
