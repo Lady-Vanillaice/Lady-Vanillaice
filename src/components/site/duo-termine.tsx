@@ -65,24 +65,37 @@ function partnerName(raw: string | null) {
 
 /** Freie Duo-Termine aus den öffentlichen Kalenderdaten, nach Datum sortiert. */
 export function duoTermineFrom(days: PublicDay[] | undefined): DuoTermin[] {
+  const MIN_MS = 60 * 60_000;
   const result: DuoTermin[] = [];
   for (const day of days ?? []) {
-    if (day.is_vacation || !day.is_duo) continue;
+    if (day.is_vacation || !day.is_duo || day.is_fully_booked) continue;
+    // Nur wirklich buchbare Duo-Fenster (offen, nicht voll, mindestens 60 Minuten).
     const windows = (day.windows?.length ? day.windows : [day]).filter(
-      (w) => w.is_duo && (w.status ?? "open") === "open" && !w.is_fully_booked,
+      (w) =>
+        w.is_duo &&
+        (w.status ?? "open") === "open" &&
+        !w.is_fully_booked &&
+        new Date(w.ends_at).getTime() - new Date(w.starts_at).getTime() >= MIN_MS,
     );
     if (windows.length === 0) continue;
-    const sorted = [...windows].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-    const partner = sorted.map((w) => partnerName(w.duo_partner)).find(Boolean) || partnerName(day.duo_partner);
-    result.push({
-      dayKey: berlinParts(sorted[0].starts_at).dayKey,
-      startHm: startHm(sorted[0].starts_at),
-      times: sorted.map((w) => `${startHm(w.starts_at)}–${berlinParts(w.ends_at).hm}`).join(" · "),
-      partner,
-      flex: sorted.some((w) => w.duo_partner?.startsWith(OPTIONAL_DUO_PREFIX)),
-    });
+    // Pro Kollegin ein Eintrag, falls an einem Tag mehrere Kolleginnen dabei sind.
+    const byPartner = new Map<string, PublicWindow[]>();
+    for (const w of windows) {
+      const name = partnerName(w.duo_partner);
+      byPartner.set(name, [...(byPartner.get(name) ?? []), w]);
+    }
+    for (const [partner, partnerWindows] of byPartner) {
+      const sorted = [...partnerWindows].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+      result.push({
+        dayKey: berlinParts(sorted[0].starts_at).dayKey,
+        startHm: startHm(sorted[0].starts_at),
+        times: sorted.map((w) => `${startHm(w.starts_at)}–${berlinParts(w.ends_at).hm}`).join(" · "),
+        partner,
+        flex: sorted.some((w) => w.duo_partner?.startsWith(OPTIONAL_DUO_PREFIX)),
+      });
+    }
   }
-  return result.sort((a, b) => a.dayKey.localeCompare(b.dayKey));
+  return result.sort((a, b) => a.dayKey.localeCompare(b.dayKey) || a.partner.localeCompare(b.partner));
 }
 
 export function useDuoTermine() {
@@ -166,7 +179,7 @@ export function DuoTermineList() {
                 </header>
                 <ul className="divide-y divide-champagne/10">
                   {items.map((t) => (
-                    <li key={t.dayKey} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <li key={`${t.dayKey}-${t.startHm}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                       <div>
                         <p className="text-vanilla">{dateLabel(t.dayKey)}</p>
                         <p className="text-xs text-vanilla/60">
