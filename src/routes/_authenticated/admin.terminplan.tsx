@@ -854,15 +854,25 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label }: { kunde: st
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={3}
-        maxLength={2000}
+        rows={text.length > 200 ? 9 : 3}
+        maxLength={4000}
         placeholder="z. B. Foto vom geputzten Bad schicken"
         className="input-luxe w-full text-sm normal-case tracking-normal"
       />
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex flex-wrap items-center gap-2">
         <button type="button" disabled={mut.isPending} onClick={() => mut.mutate()} className="btn-outline-gold !py-1.5 !px-3 !text-[0.6rem] disabled:opacity-40">
           {mut.isPending ? "Speichert…" : "Speichern"}
         </button>
+        {text.trim() && (
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(text.trim())}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border border-emerald-400/50 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10"
+          >
+            WhatsApp Aufgabe teilen
+          </a>
+        )}
         <button type="button" onClick={onDone} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-vanilla">Abbrechen</button>
         {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
       </div>

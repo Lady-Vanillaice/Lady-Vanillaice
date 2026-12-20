@@ -150,7 +150,7 @@ export const saveLongtermTaskIdea = createServerFn({ method: "POST" })
     z.object({
       kunde: z.string().trim().min(1).max(120),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      text: z.string().max(2000),
+      text: z.string().max(4000),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
