@@ -50,12 +50,19 @@ export function BusinessStatisticsDashboard() {
     queryKey: ["admin-statistics-bookings"],
     queryFn: async (): Promise<StatisticsBooking[]> => {
       const db = supabase as any;
-      const { data, error } = await db
-        .from("bookings")
-        .select("id, requested_start, duration_minutes, status, created_at, completed_at, studio_override, availability_slots(location, is_duo)")
-        .range(0, 9999);
-      if (error) throw error;
-      return (data ?? []) as StatisticsBooking[];
+      // Seitenweise laden, damit auch bei mehr als 1.000 Anfragen nichts fehlt.
+      const rows: StatisticsBooking[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db
+          .from("bookings")
+          .select("id, requested_start, duration_minutes, status, created_at, completed_at, studio_override, availability_slots(location, is_duo)")
+          .order("id")
+          .range(from, from + 999);
+        if (error) throw error;
+        rows.push(...((data ?? []) as StatisticsBooking[]));
+        if (!data || data.length < 1000) break;
+      }
+      return rows;
     },
   });
 
