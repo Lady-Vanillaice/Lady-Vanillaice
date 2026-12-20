@@ -124,7 +124,7 @@ export async function rememberCustomerProfile(supabase: any, input: RememberProf
       const { adminNote, specialRules } = splitCustomerAdminNote(existing?.admin_note);
       const extras = splitCustomerProfileExtras(adminNote);
       payload.admin_note = combineCustomerAdminNote(
-        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword), extras.pseudonyme),
+        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword), extras.pseudonyme, extras.utensilien),
         specialRules,
       );
     }
@@ -212,7 +212,7 @@ export async function rememberProfileAfterRename(supabase: any, bookingId: strin
           const joined = [targetExtras.note, extras.note].filter(Boolean).join("\n\n");
           await supabase
             .from("customer_notes")
-            .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(joined, targetExtras.gesundheit, targetExtras.safeword, targetExtras.pseudonyme), split.specialRules) })
+            .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(joined, targetExtras.gesundheit, targetExtras.safeword, targetExtras.pseudonyme, targetExtras.utensilien || extras.utensilien), split.specialRules) })
             .eq("id", real.id);
         }
       }
@@ -253,6 +253,6 @@ async function addAliasToNote(supabase: any, noteId: string, alias: string | nul
   if ((nextAliases ?? null) === (extras.pseudonyme ?? null)) return;
   await supabase
     .from("customer_notes")
-    .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, nextAliases), split.specialRules) })
+    .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, nextAliases, extras.utensilien), split.specialRules) })
     .eq("id", noteId);
 }

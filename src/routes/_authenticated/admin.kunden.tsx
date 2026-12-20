@@ -149,6 +149,7 @@ function AdminKundenPage() {
       tabus?: string | null;
       gesundheit?: string | null;
       safeword?: string | null;
+      utensilien?: string | null;
       admin_note?: string | null;
       special_rules?: string | null;
     }) => upsertFn({ data: v }),
@@ -189,6 +190,7 @@ function AdminKundenPage() {
         c.note?.tabus ?? "",
         c.note?.gesundheit ?? "",
         c.note?.safeword ?? "",
+        c.note?.utensilien ?? "",
         c.booking_profile.gesundheit ?? "",
         c.booking_profile.safeword ?? "",
         c.note?.admin_note ?? "",
@@ -372,6 +374,7 @@ function CustomerEditor({
     tabus: string | null;
     gesundheit: string | null;
     safeword: string | null;
+    utensilien: string | null;
     admin_note: string | null;
     special_rules: string | null;
   }) => void | Promise<void>;
@@ -387,6 +390,7 @@ function CustomerEditor({
   const [tabus, setTabus] = useState(customer.note?.tabus ?? customer.booking_profile.tabus ?? "");
   const [gesundheit, setGesundheit] = useState(customer.note?.gesundheit ?? customer.booking_profile.gesundheit ?? "");
   const [safeword, setSafeword] = useState(customer.note?.safeword ?? customer.booking_profile.safeword ?? "");
+  const [utensilien, setUtensilien] = useState(customer.note?.utensilien ?? "");
   const [adminNote, setAdminNote] = useState(customer.note?.admin_note ?? "");
   const [specialRules, setSpecialRules] = useState(customer.note?.special_rules ?? "");
   const [customerTab, setCustomerTab] = useState("ueberblick");
@@ -442,6 +446,7 @@ function CustomerEditor({
         {summaryRow("Tabus", tabus, "danger", "sicherheit")}
         {summaryRow("Gesundheit", gesundheit, "plain", "sicherheit")}
         {summaryRow("Sonderregeln", specialRules, "gold", "vorlieben")}
+        {(customer.longterm || utensilien) && summaryRow("Utensilien zu Hause", utensilien, "gold", "vorlieben")}
       </div>
 
       <div className="space-y-3">
@@ -488,6 +493,10 @@ function CustomerEditor({
         <label className="eyebrow flex items-center gap-2 mb-1.5 text-champagne"><Star size={12} /> Vorlieben</label>
         <textarea rows={5} value={vorlieben} onChange={(e) => setVorlieben(e.target.value)} className="input-luxe resize-y" placeholder="Was mag der Gast? Rollen, Praktiken, Stimmungen …" />
       </div>
+      <div>
+        <label className="eyebrow flex items-center gap-2 mb-1.5 text-champagne"><Star size={12} /> Utensilien zu Hause</label>
+        <textarea rows={3} value={utensilien} onChange={(e) => setUtensilien(e.target.value)} className="input-luxe resize-y" maxLength={4000} placeholder="Was hat er zu Hause? z. B. Keuschheitsgürtel, Plug, Seile, Nylons …" />
+      </div>
       <div className="border border-champagne/30 bg-champagne/5 p-4">
         <label className="eyebrow block mb-1.5 text-champagne">Dauerhafte Sonderregelungen</label>
         <p className="text-xs text-vanilla/55 mb-2">Bleiben beim Kunden gespeichert und erscheinen automatisch in jedem Termin-Detail.</p>
@@ -516,6 +525,7 @@ function CustomerEditor({
               tabus: tabus.trim() || null,
               gesundheit: gesundheit.trim() || null,
               safeword: safeword.trim() || null,
+              utensilien: utensilien.trim() || null,
               admin_note: adminNote.trim() || null,
               special_rules: specialRules.trim() || null,
             })

@@ -100,6 +100,8 @@ export type CustomerRow = {
     tabus: string | null;
     gesundheit: string | null;
     safeword: string | null;
+    /** Was der Kunde zu Hause an Utensilien hat (v. a. Langzeiterziehung). */
+    utensilien?: string | null;
     admin_note: string | null;
     special_rules: string | null;
     /** Pseudonyme, unter denen der Kunde früher gebucht hat. */
@@ -304,6 +306,7 @@ export const listCustomers = createServerFn({ method: "GET" })
         tabus: n.tabus,
         gesundheit: n.gesundheit || extras.gesundheit,
         safeword: n.safeword || extras.safeword,
+        utensilien: extras.utensilien,
         admin_note: adminNote || null,
         special_rules: specialRules || null,
         aliases: customerAliasList(extras.pseudonyme),
@@ -444,6 +447,7 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
         tabus: z.string().trim().max(4000).optional().nullable(),
         gesundheit: z.string().trim().max(4000).optional().nullable(),
         safeword: z.string().trim().max(200).optional().nullable(),
+        utensilien: z.string().trim().max(4000).optional().nullable(),
         admin_note: z.string().trim().max(4000).optional().nullable(),
         special_rules: z.string().trim().max(4000).optional().nullable(),
       })
@@ -463,8 +467,10 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
     const specialRules = Object.prototype.hasOwnProperty.call(data, "special_rules")
       ? data.special_rules
       : existingNote.specialRules;
+    const existingExtras = splitCustomerProfileExtras(existingNote.adminNote);
+    const utensilien = Object.prototype.hasOwnProperty.call(data, "utensilien") ? data.utensilien ?? null : existingExtras.utensilien;
     const savedAdminNote = combineCustomerAdminNote(
-      combineCustomerProfileExtras(data.admin_note ?? null, null, null, splitCustomerProfileExtras(existingNote.adminNote).pseudonyme),
+      combineCustomerProfileExtras(data.admin_note ?? null, null, null, existingExtras.pseudonyme, utensilien),
       specialRules,
     );
 
@@ -479,7 +485,7 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
       admin_note: savedAdminNote,
     };
     const existingAliases = splitCustomerProfileExtras(existingNote.adminNote).pseudonyme;
-    const legacyAdminNote = combineCustomerProfileExtras(data.admin_note ?? null, data.gesundheit ?? null, data.safeword ?? null, existingAliases);
+    const legacyAdminNote = combineCustomerProfileExtras(data.admin_note ?? null, data.gesundheit ?? null, data.safeword ?? null, existingAliases, utensilien);
     const legacyPayload = {
       email: emailLower,
       pseudonym: data.pseudonym ?? null,
