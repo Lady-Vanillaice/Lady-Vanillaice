@@ -363,13 +363,13 @@ function KalenderPage() {
                       disabled={isPast || isVacation || (!special && !has && !cams)}
                       className={`aspect-square flex flex-col items-center justify-center border text-sm transition relative ${
                         isSel && isFullyBooked && !isPast
-                          ? "border-red-400 bg-red-600/50 text-white shadow-[0_0_0_1px_rgba(248,113,113,0.6)]"
+                          ? "border-[#a8475a] bg-[#5e1a28] text-vanilla shadow-[0_0_0_1px_rgba(168,71,90,0.7)]"
                           : isSel
                           ? "border-champagne bg-champagne/20 text-vanilla"
                           : isVacation && !isPast
                           ? "border-orange-500/75 bg-orange-950/30 text-vanilla shadow-[inset_0_0_0_1px_rgba(249,115,22,0.14)] cursor-default"
                           : isFullyBooked && !isPast
-                          ? "border-red-500/80 bg-red-600/35 text-white hover:border-red-400 hover:bg-red-600/45 cursor-pointer"
+                          ? "border-[#7a2535] bg-[#4a1520] text-vanilla hover:border-[#a8475a] hover:bg-[#5e1a28] cursor-pointer"
                           : isFullyBooked
                           ? "border-bordeaux/50 bg-bordeaux/30 text-vanilla/80 hover:border-bordeaux/80 cursor-pointer"
                           : partiallyBooked && !isPast
@@ -388,7 +388,7 @@ function KalenderPage() {
                           {tr("Urlaub", "Away")}
                         </span>
                       ) : isFullyBooked && !isPast ? (
-                        <span className="absolute bottom-1 inset-x-0.5 overflow-hidden whitespace-nowrap text-center leading-none text-[0.42rem] font-semibold tracking-normal text-red-100 sm:bottom-1.5 sm:text-[0.5rem] sm:uppercase sm:tracking-[0.08em]">
+                        <span className="absolute bottom-1 inset-x-0 overflow-hidden whitespace-nowrap text-center leading-none text-[0.36rem] font-semibold tracking-tight text-[#e8c4cb] sm:bottom-1.5 sm:text-[0.5rem] sm:uppercase sm:tracking-[0.08em]">
                           {tr("ausgebucht", "sold out")}
                         </span>
                       ) : null}
@@ -717,9 +717,9 @@ function WaitlistForm({
   }
 
   return (
-    <div className="border border-red-500/50 bg-red-950/20 p-4">
+    <div className="border border-[#7a2535] bg-[#4a1520]/40 p-4">
       <div className="mb-2 flex items-center gap-2">
-        <span className="rounded-sm border border-red-500/70 bg-red-600/35 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-red-100">
+        <span className="rounded-sm border border-[#7a2535] bg-[#5e1a28] px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[#e8c4cb]">
           {tr("Ausgebucht", "Sold out")}
         </span>
         <span className="eyebrow text-champagne">{tr("Warteliste", "Waitlist")}</span>
