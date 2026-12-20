@@ -100,6 +100,15 @@ function Datenschutz() {
               CRM-Systeme oder Cloud-Dienste für sensible Inhalte. Die gesamte Kommunikation
               läuft ausschließlich über meine eigene E-Mail-Adresse.
             </p>
+            <p className="mt-3">
+              Besucherstatistik: Damit ich sehe, wie viele Besucher meine Website hat und welche
+              Seiten gelesen werden, nutze ich Vercel Web Analytics (Vercel Inc., USA). Dabei
+              werden keine Cookies gesetzt und keine Profile über dich erstellt. Erfasst werden
+              nur anonyme Angaben wie aufgerufene Seite, verweisende Website, Land, Gerätetyp und
+              Browser. Rückschlüsse auf deine Person sind mir nicht möglich. Rechtsgrundlage ist
+              mein berechtigtes Interesse an einer funktionierenden Website (Art. 6 Abs. 1 lit. f
+              DSGVO).
+            </p>
           </div>
 
           <div>
