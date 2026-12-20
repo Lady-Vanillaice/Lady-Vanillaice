@@ -41,6 +41,7 @@ type Slot = {
   is_reserved?: boolean;
   reserved_until?: string | null;
   is_vacation?: boolean;
+  longest_free_minutes?: number | null;
   windows?: Array<{
     id: string;
     starts_at: string;
@@ -55,6 +56,17 @@ type Slot = {
 };
 
 const CALENDAR_TIME_ZONE = "Europe/Berlin";
+
+/** Tag ist ausgebucht: kein Zeitfenster mehr frei – oder die längste freie Zeit ist kürzer als die Mindestbuchung. */
+function isDaySoldOut(slot: Slot | null | undefined, minMinutes: number | null | undefined) {
+  if (!slot || slot.is_vacation) return false;
+  if (slot.is_fully_booked) return true;
+  return (
+    minMinutes != null &&
+    typeof slot.longest_free_minutes === "number" &&
+    slot.longest_free_minutes < minMinutes
+  );
+}
 
 function formatMunichTime(value: string | Date) {
   return new Intl.DateTimeFormat("de-DE", {
@@ -253,17 +265,15 @@ function KalenderPage() {
 
   const selectedKey = selectedDay ? format(selectedDay, "yyyy-MM-dd") : null;
   const selectedDaySlot = selectedKey ? slotByDay.get(selectedKey) ?? null : null;
+  const selectedMinMinutes = minMinutesForDay(minDurationsQ.data, selectedDaySlot);
+  const selectedIsFullyBooked = isDaySoldOut(selectedDaySlot, selectedMinMinutes);
   const selectedSlot =
-    selectedDaySlot && !selectedDaySlot.is_fully_booked && !selectedDaySlot.is_vacation
+    selectedDaySlot && !selectedIsFullyBooked && !selectedDaySlot.is_vacation
       ? selectedDaySlot
       : null;
   const selectedSpecial = selectedKey ? specialByDay.get(selectedKey) ?? null : null;
-  const selectedMinMinutes = minMinutesForDay(minDurationsQ.data, selectedDaySlot);
   const selectedCams = selectedKey ? camByDay.get(selectedKey) ?? [] : [];
   const selectedIsTentative = Boolean(selectedKey && tentativeDays.has(selectedKey));
-  const selectedIsFullyBooked = Boolean(
-    selectedDaySlot?.is_fully_booked && !selectedDaySlot?.is_vacation,
-  );
 
   return (
     <>
@@ -333,9 +343,9 @@ function KalenderPage() {
                   const slot = slotByDay.get(key);
                   const special = specialByDay.get(key);
                   const cams = camByDay.get(key);
-                  const isFullyBooked = slot?.is_fully_booked ?? false;
                   const isVacation = slot?.is_vacation ?? false;
                   const dayMinMinutes = minMinutesForDay(minDurationsQ.data, slot);
+                  const isFullyBooked = isDaySoldOut(slot, dayMinMinutes);
                   const hasBooking = slot?.has_booking ?? false;
                   const partiallyBooked = hasBooking && !isFullyBooked;
                   const isOther = !isSameMonth(day, cursor);
@@ -352,10 +362,14 @@ function KalenderPage() {
                       }}
                       disabled={isPast || isVacation || (!special && !has && !cams)}
                       className={`aspect-square flex flex-col items-center justify-center border text-sm transition relative ${
-                        isSel
+                        isSel && isFullyBooked && !isPast
+                          ? "border-red-400 bg-red-600/50 text-white shadow-[0_0_0_1px_rgba(248,113,113,0.6)]"
+                          : isSel
                           ? "border-champagne bg-champagne/20 text-vanilla"
                           : isVacation && !isPast
                           ? "border-orange-500/75 bg-orange-950/30 text-vanilla shadow-[inset_0_0_0_1px_rgba(249,115,22,0.14)] cursor-default"
+                          : isFullyBooked && !isPast
+                          ? "border-red-500/80 bg-red-600/35 text-white hover:border-red-400 hover:bg-red-600/45 cursor-pointer"
                           : isFullyBooked
                           ? "border-bordeaux/50 bg-bordeaux/30 text-vanilla/80 hover:border-bordeaux/80 cursor-pointer"
                           : partiallyBooked && !isPast
@@ -366,7 +380,7 @@ function KalenderPage() {
                           ? "border-purple-400/50 bg-purple-500/10 text-vanilla hover:border-purple-300 hover:bg-purple-500/15 cursor-pointer"
                           : "border-transparent text-vanilla/25 cursor-default"
                       } ${isOther ? "opacity-40" : ""} ${isTentative && !isSel ? "!border-dashed !border-amber-400/80" : ""}`}
-                      title={isTentative ? tr("Vorläufige Termine – noch nicht fix", "Tentative dates – not final yet") : undefined}
+                      title={isTentative ? tr("Vorläufige Termine – noch nicht fix", "Tentative dates – not final yet") : isFullyBooked && !isPast ? tr("Ausgebucht – Warteliste möglich", "Sold out – waitlist available") : undefined}
                     >
                       <span>{format(day, "d")}</span>
                       {isVacation && !isPast ? (
@@ -374,8 +388,8 @@ function KalenderPage() {
                           {tr("Urlaub", "Away")}
                         </span>
                       ) : isFullyBooked && !isPast ? (
-                        <span className="absolute bottom-1.5 text-[0.48rem] uppercase tracking-[0.12em] text-vanilla/90">
-                          {tr("belegt", "booked")}
+                        <span className="absolute bottom-1.5 text-[0.46rem] font-semibold uppercase tracking-[0.1em] text-red-100">
+                          {tr("ausgebucht", "sold out")}
                         </span>
                       ) : null}
                       {!isPast && (
@@ -527,6 +541,10 @@ function KalenderPage() {
                 <WaitlistForm
                   date={selectedKey}
                   dateLabel={format(selectedDay, "dd.MM.yyyy")}
+                  windows={(selectedDaySlot?.windows?.length ? selectedDaySlot.windows : selectedDaySlot ? [selectedDaySlot] : [])
+                    .map((w) => ({ starts_at: w.starts_at, ends_at: w.ends_at, is_duo: w.is_duo, duo_partner: w.duo_partner, is_content_shoot: w.is_content_shoot }))}
+                  specialTitle={selectedSpecial?.title ?? null}
+                  minMinutes={selectedMinMinutes}
                   locations={Array.from(new Set(
                     (selectedDaySlot?.windows?.length ? selectedDaySlot.windows : selectedDaySlot ? [selectedDaySlot] : [])
                       .map((w) => w.location)
@@ -607,8 +625,44 @@ function KalenderPage() {
   );
 }
 
-function WaitlistForm({ date, dateLabel, locations = [] }: { date: string; dateLabel: string; locations?: string[] }) {
+type WaitlistWindow = { starts_at: string; ends_at: string; is_duo: boolean; duo_partner: string | null; is_content_shoot: boolean };
+
+function WaitlistForm({
+  date,
+  dateLabel,
+  locations = [],
+  windows = [],
+  specialTitle = null,
+  minMinutes = null,
+}: {
+  date: string;
+  dateLabel: string;
+  locations?: string[];
+  windows?: WaitlistWindow[];
+  specialTitle?: string | null;
+  minMinutes?: number | null;
+}) {
   const tr = useTr();
+  const windowRows = Array.from(
+    new Map(
+      [...windows]
+        .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
+        .map((w) => {
+          const startHm = formatMunichTime(w.starts_at) === "23:59" ? "00:00" : formatMunichTime(w.starts_at);
+          const time = `${startHm} – ${formatMunichTime(w.ends_at)}`;
+          const optional = Boolean(w.duo_partner?.startsWith("OPTIONAL_DUO::"));
+          const partner = (optional ? w.duo_partner?.slice("OPTIONAL_DUO::".length) : w.duo_partner)?.trim() || "";
+          const kind = w.is_duo
+            ? optional
+              ? tr(`Single oder Duo${partner ? ` mit ${partner}` : ""}`, `Single or duo${partner ? ` with ${partner}` : ""}`)
+              : tr(`Duo${partner ? ` mit ${partner}` : ""}`, `Duo${partner ? ` with ${partner}` : ""}`)
+            : w.is_content_shoot
+            ? tr("Content-Dreh", "Content shoot")
+            : tr("Einzel-Session", "Single session");
+          return [`${time}|${kind}`, { time, kind }] as const;
+        }),
+    ).values(),
+  );
   const join = useServerFn(joinCalendarWaitlist);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -657,13 +711,42 @@ function WaitlistForm({ date, dateLabel, locations = [] }: { date: string; dateL
   }
 
   return (
-    <div className="border border-champagne/35 bg-champagne/5 p-4">
-      <div className="eyebrow mb-2 text-champagne">{tr("Warteliste", "Waitlist")}</div>
+    <div className="border border-red-500/50 bg-red-950/20 p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <span className="rounded-sm border border-red-500/70 bg-red-600/35 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-red-100">
+          {tr("Ausgebucht", "Sold out")}
+        </span>
+        <span className="eyebrow text-champagne">{tr("Warteliste", "Waitlist")}</span>
+      </div>
       <h3 className="font-display text-xl text-vanilla">
-        {tr("Dieser Tag ist belegt", "This date is fully booked")}
+        {tr(`Der ${dateLabel} ist ausgebucht`, `${dateLabel} is sold out`)}
       </h3>
+      {specialTitle && (
+        <div className="mt-2 flex items-start gap-1.5 text-xs text-champagne">
+          <Sparkles size={11} className="mt-0.5 shrink-0" />
+          <span>SPECIAL: {specialTitle}</span>
+        </div>
+      )}
+      {windowRows.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1 text-xs text-vanilla/70">
+          {windowRows.map((row) => (
+            <div key={`${row.time}|${row.kind}`} className="flex items-start gap-1.5">
+              <Clock size={11} className="text-champagne mt-0.5 shrink-0" />
+              <span>{row.time} {tr("Uhr", "")} · {row.kind}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {minMinutes != null && (
+        <div className="mt-1 text-xs text-vanilla/55">
+          {tr(
+            `Mindestbuchung an diesem Tag: ${(minMinutes / 60).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Std.`,
+            `Minimum booking this day: ${(minMinutes / 60).toLocaleString("en-US", { maximumFractionDigits: 1 })} h`,
+          )}
+        </div>
+      )}
       {locations.length > 0 && (
-        <div className="mt-2 flex flex-col gap-1 text-xs text-vanilla/60">
+        <div className="mt-2 flex flex-col gap-1 text-xs text-vanilla/70">
           {locations.map((loc) => (
             <div key={loc} className="flex items-start gap-1.5">
               <MapPin size={11} className="text-champagne mt-0.5 shrink-0" />
