@@ -877,7 +877,7 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
   startBackgroundSlotSync();
 
   // Urlaub und offene Zeitfenster gleichzeitig laden.
-  const [vacationResult, slotsResult] = await Promise.all([
+  const [vacationResult, slotsResult, occupiedResult] = await Promise.all([
     supabaseAdmin
       .from("availability_slots")
       .select("id, starts_at, ends_at")
@@ -893,6 +893,15 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
       .gt("ends_at", now)
       .order("starts_at", { ascending: true })
       .limit(200),
+    // Für „ausgebucht“: alle kommenden Zeitfenster (auch gebuchte/versteckte),
+    // damit Tage ohne öffentliches freies Zeitfenster rot angezeigt werden.
+    supabaseAdmin
+      .from("availability_slots")
+      .select("starts_at, ends_at, location, status, is_duo, is_content_shoot, duo_partner, is_hidden")
+      .neq("location", "__URLAUB__")
+      .gt("ends_at", now)
+      .order("starts_at", { ascending: true })
+      .limit(500),
   ]);
   const { data: vacationRows, error: vacationError } = vacationResult;
 
@@ -932,6 +941,59 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
 
   const { data, error } = slotsResult;
 
+  // Ausgebuchte Tage: Der Tag hat Zeitfenster, aber kein öffentlich sichtbares
+  // offenes Zeitfenster mehr (alles gebucht oder nachträglich unsichtbar
+  // gemacht). Wunsch der Person: dann immer rot/ausgebucht. Diese Tage kommen als „ausgebucht“ in den Kalender,
+  // damit Kunden sich auf die Warteliste setzen können.
+  const buildSoldOutEntries = (publicDayKeys: Set<string>) => {
+    const vacationDayKeys = new Set(vacationEntries.map((v) => v.starts_at.slice(0, 10)));
+    const byDayRows = new Map<string, any[]>();
+    for (const row of occupiedResult.data ?? []) {
+      const key = getBerlinCalendarDayKey(row.starts_at);
+      if (publicDayKeys.has(key) || vacationDayKeys.has(key)) continue;
+      const list = byDayRows.get(key) ?? [];
+      list.push(row);
+      byDayRows.set(key, list);
+    }
+    const entries: any[] = [];
+    for (const [dayKey, rows] of byDayRows) {
+      // Nur Duo-Namen zeigen, die öffentlich sichtbar sind.
+      const duoRow = rows.find((r) => r.is_duo && !r.is_hidden) ?? rows.find((r) => r.is_duo);
+      const starts = rows.map((r) => new Date(r.starts_at).getTime());
+      const ends = rows.map((r) => new Date(r.ends_at).getTime());
+      const startsAt = new Date(Math.min(...starts)).toISOString();
+      const endsAt = new Date(Math.max(...ends)).toISOString();
+      const locations = Array.from(new Set(rows.map((r) => r.location).filter(Boolean)));
+      const base = {
+        id: `soldout-${dayKey}`,
+        starts_at: startsAt,
+        ends_at: endsAt,
+        location: publicLocation(locations[0] ?? ""),
+        buffer_minutes: null,
+        status: "booked",
+        is_duo: Boolean(duoRow),
+        is_content_shoot: rows.some((r) => r.is_content_shoot),
+        duo_partner: duoRow?.duo_partner ?? null,
+      };
+      entries.push({
+        ...base,
+        windows: (locations.length ? locations : [""]).map((loc, index) => ({
+          ...base,
+          id: `soldout-${dayKey}-${index}`,
+          location: publicLocation(String(loc)),
+          is_fully_booked: true,
+        })),
+        is_fully_booked: true,
+        has_booking: true,
+        is_reserved: false,
+        reserved_until: null as string | null,
+        longest_free_minutes: 0,
+        is_sold_out_day: true,
+      });
+    }
+    return entries;
+  };
+
   if (error) {
     console.error("Public slot read failed, using server fallback", error.message);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -950,7 +1012,11 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
 
   // Verborgene Standorte nie öffentlich ausliefern (nur Markierung ohne Adresse).
   const slots = (data ?? []).map((s) => ({ ...s, location: publicLocation(s.location) }));
-  if (slots.length === 0) return vacationEntries;
+  if (slots.length === 0) {
+    return [...vacationEntries, ...buildSoldOutEntries(new Set())].sort(
+      (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+    );
+  }
 
   const openSlots = slots;
   // Öffentliche Kalendertage richten sich ausschließlich nach dem Berliner
@@ -1130,7 +1196,8 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
     };
   });
 
-  return [...regularDays, ...vacationEntries].sort(
+  const soldOutEntries = buildSoldOutEntries(new Set(regularDays.map((d) => getBerlinCalendarDayKey(d.starts_at))));
+  return [...regularDays, ...vacationEntries, ...soldOutEntries].sort(
     (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
   );
 });

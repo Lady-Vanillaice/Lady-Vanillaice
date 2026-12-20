@@ -537,6 +537,12 @@ function KalenderPage() {
                 </p>
               )}
 
+              {selectedDay && !slotsQ.isLoading && !selectedDaySlot && !selectedSpecial && selectedCams.length === 0 && (
+                <p className="text-sm leading-relaxed text-vanilla/55">
+                  {tr("Für diesen Tag gibt es keine freien Termine. Wähle bitte einen anderen Tag.", "There are no available dates on this day. Please pick another day.")}
+                </p>
+              )}
+
               {selectedDay && selectedKey && selectedIsFullyBooked && (
                 <WaitlistForm
                   date={selectedKey}
