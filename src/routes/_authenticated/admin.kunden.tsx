@@ -28,7 +28,7 @@ function AdminKundenPage() {
   const [search, setSearch] = useState("");
   const [openEmail, setOpenEmail] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"recent" | "visits" | "name">("recent");
-  const [group, setGroup] = useState<"all" | "regular" | "new" | "never">("all");
+  const [group, setGroup] = useState<"all" | "regular" | "new" | "never" | "longterm">("all");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
@@ -168,6 +168,7 @@ function AdminKundenPage() {
     regular: all.filter((c) => c.visits_count >= 3).length,
     new: all.filter((c) => c.visits_count >= 1 && c.visits_count < 3).length,
     never: all.filter((c) => c.visits_count === 0).length,
+    longterm: all.filter((c) => !!c.longterm).length,
   };
 
   const filtered = useMemo(() => {
@@ -176,6 +177,7 @@ function AdminKundenPage() {
       if (group === "regular" && c.visits_count < 3) return false;
       if (group === "new" && (c.visits_count < 1 || c.visits_count >= 3)) return false;
       if (group === "never" && c.visits_count !== 0) return false;
+      if (group === "longterm" && !c.longterm) return false;
       if (!q) return true;
       const hay = [
         c.email,
@@ -254,6 +256,7 @@ function AdminKundenPage() {
               <button type="button" className={chip(group === "regular")} onClick={() => setGroup("regular")}>Stammkunden {groupCounts.regular}</button>
               <button type="button" className={chip(group === "new")} onClick={() => setGroup("new")}>1–2× da {groupCounts.new}</button>
               <button type="button" className={chip(group === "never")} onClick={() => setGroup("never")}>Noch nie da {groupCounts.never}</button>
+              {groupCounts.longterm > 0 && <button type="button" className={chip(group === "longterm")} onClick={() => setGroup("longterm")}>Langzeiterziehung {groupCounts.longterm}</button>}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[0.62rem] uppercase tracking-[0.14em] text-vanilla/45">
               Sortieren:
@@ -302,6 +305,11 @@ function AdminKundenPage() {
                           {regular ? <Crown size={14} className="text-champagne" /> : <User size={14} className="text-champagne" />}
                           <span className="font-display text-lg text-vanilla">{displayName}</span>
                           {regular && <span className="text-[0.55rem] uppercase tracking-[0.18em] bg-champagne/15 text-champagne px-2 py-0.5">Stammkunde</span>}
+                          {c.longterm && (
+                            <span className="text-[0.55rem] uppercase tracking-[0.18em] bg-bordeaux/25 text-vanilla px-2 py-0.5">
+                              Langzeiterziehung{c.longterm.paket ? ` · ${c.longterm.paket}` : ""}{c.longterm.bis ? ` · bis ${c.longterm.bis}` : ""}
+                            </span>
+                          )}
                         </div>
                         <div className="mt-1 text-xs text-vanilla/55">
                           {c.visits_count}× dagewesen
@@ -319,7 +327,7 @@ function AdminKundenPage() {
                     )}
                     {!isOpen && (
                       <div className="mt-2 text-xs text-vanilla/45 flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <span className="inline-flex items-center gap-1.5"><Mail size={11} /> {c.email}</span>
+                        {!c.email.endsWith("@intern.local") && <span className="inline-flex items-center gap-1.5"><Mail size={11} /> {c.email}</span>}
                         {phone && <span className="inline-flex items-center gap-1.5"><Phone size={11} /> {phone}</span>}
                       </div>
                     )}
