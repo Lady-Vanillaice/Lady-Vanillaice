@@ -1,4 +1,4 @@
-import { combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
+import { addCustomerAlias, combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
 
 /**
  * Vorlieben, Tabus, Gesundheit und Safeword aus einem Termin dauerhaft beim
@@ -124,7 +124,7 @@ export async function rememberCustomerProfile(supabase: any, input: RememberProf
       const { adminNote, specialRules } = splitCustomerAdminNote(existing?.admin_note);
       const extras = splitCustomerProfileExtras(adminNote);
       payload.admin_note = combineCustomerAdminNote(
-        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword)),
+        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword), extras.pseudonyme),
         specialRules,
       );
     }
@@ -183,6 +183,7 @@ export async function rememberProfileAfterRename(supabase: any, bookingId: strin
     if (!real && duplicate) {
       // Noch kein Kunde mit echtem Namen: den Eintrag einfach umbenennen.
       await supabase.from("customer_notes").update({ pseudonym: newName }).eq("id", duplicate.id);
+      await addAliasToNote(supabase, duplicate.id, previous, newName);
       duplicate = null;
     }
 
@@ -206,13 +207,16 @@ export async function rememberProfileAfterRename(supabase: any, bookingId: strin
       if (extras.note) {
         const { data: target } = await supabase.from("customer_notes").select("admin_note").eq("id", real.id).maybeSingle();
         const split = splitCustomerAdminNote(target?.admin_note);
-        if (!split.adminNote.includes(extras.note)) {
+        const targetExtras = splitCustomerProfileExtras(split.adminNote);
+        if (!targetExtras.note.includes(extras.note)) {
+          const joined = [targetExtras.note, extras.note].filter(Boolean).join("\n\n");
           await supabase
             .from("customer_notes")
-            .update({ admin_note: combineCustomerAdminNote([split.adminNote, extras.note].filter(Boolean).join("\n\n"), split.specialRules) })
+            .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(joined, targetExtras.gesundheit, targetExtras.safeword, targetExtras.pseudonyme), split.specialRules) })
             .eq("id", real.id);
         }
       }
+      for (const alias of (extras.pseudonyme ?? "").split("\n")) await addAliasToNote(supabase, real.id, alias, newName);
       await supabase.from("customer_notes").delete().eq("id", duplicate.id);
     }
 
@@ -224,7 +228,31 @@ export async function rememberProfileAfterRename(supabase: any, bookingId: strin
       dateLabel,
       preferName: true,
     });
+
+    // Das Pseudonym aus der Anfrage beim Kunden behalten (zusätzlich zum echten Namen).
+    if (previous) {
+      const { data: finalRows } = await supabase
+        .from("customer_notes")
+        .select("id")
+        .ilike("pseudonym", escapeLike(newName))
+        .limit(1);
+      if (finalRows?.[0]?.id) await addAliasToNote(supabase, finalRows[0].id, previous, newName);
+    }
   } catch (error) {
     console.error("[rememberProfileAfterRename]", error instanceof Error ? error.message : error);
   }
+}
+
+async function addAliasToNote(supabase: any, noteId: string, alias: string | null | undefined, realName: string) {
+  if (!alias?.trim()) return;
+  const { data: row } = await supabase.from("customer_notes").select("admin_note").eq("id", noteId).maybeSingle();
+  if (!row) return;
+  const split = splitCustomerAdminNote(row.admin_note);
+  const extras = splitCustomerProfileExtras(split.adminNote);
+  const nextAliases = addCustomerAlias(extras.pseudonyme, alias, realName);
+  if ((nextAliases ?? null) === (extras.pseudonyme ?? null)) return;
+  await supabase
+    .from("customer_notes")
+    .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, nextAliases), split.specialRules) })
+    .eq("id", noteId);
 }

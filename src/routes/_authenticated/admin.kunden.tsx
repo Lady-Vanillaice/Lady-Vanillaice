@@ -442,6 +442,9 @@ function CustomerEditor({
           <div>
             <label className="eyebrow block mb-1.5">Vollständiger Name / Pseudonym</label>
             <input value={pseudonym} onChange={(e) => setPseudonym(e.target.value)} className="input-luxe" placeholder="z. B. Sklave M." />
+            {(customer.note?.aliases?.length ?? 0) > 0 && (
+              <p className="mt-1.5 text-xs text-vanilla/60">Pseudonym bei Buchung: {customer.note?.aliases?.join(", ")}</p>
+            )}
           </div>
           <div>
             <label className="eyebrow block mb-1.5">Telefon / WhatsApp</label>

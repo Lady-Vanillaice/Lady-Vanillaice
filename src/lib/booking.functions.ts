@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { realLocation } from "./slot-location";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
+import { customerAliasList, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
 import { profileFromMessage, rememberCustomerProfile, rememberProfileAfterRename } from "@/lib/remember-customer-profile";
 import { z } from "zod";
 import { sessionPriceForMinutes } from "@/lib/session-pricing";
@@ -1824,6 +1824,22 @@ export const getBookingDetail = createServerFn({ method: "GET" })
     const guestName = String(booking.guest_name ?? "").trim();
     if (!crmNote && guestName.length >= 2) {
       crmNote = await loadNote("pseudonym", guestName);
+      if (!crmNote) {
+        // Früheres Pseudonym des Kunden (nach Umbenennen auf den echten Namen gemerkt).
+        const { data: aliasRows } = await context.supabase
+          .from("customer_notes")
+          .select("email")
+          .ilike("admin_note", `%[[CRM_PSEUDONYME]]%${escapeLike(guestName)}%`)
+          .limit(10);
+        for (const row of aliasRows ?? []) {
+          const candidate = await loadNote("email", String(row.email ?? ""));
+          const aliases = customerAliasList(splitCustomerProfileExtras(splitCustomerAdminNote(candidate?.admin_note).adminNote).pseudonyme);
+          if (candidate && aliases.some((alias) => alias.toLocaleLowerCase("de-DE") === guestName.toLocaleLowerCase("de-DE"))) {
+            crmNote = candidate;
+            break;
+          }
+        }
+      }
       if (!crmNote) {
         const { data: sameName } = await context.supabase
           .from("bookings")

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
+import { combineCustomerAdminNote, combineCustomerProfileExtras, customerAliasList, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
   const { data } = await ctx.supabase
@@ -100,6 +100,8 @@ export type CustomerRow = {
     safeword: string | null;
     admin_note: string | null;
     special_rules: string | null;
+    /** Pseudonyme, unter denen der Kunde früher gebucht hat. */
+    aliases?: string[];
     updated_at: string;
   } | null;
 };
@@ -256,14 +258,17 @@ export const listCustomers = createServerFn({ method: "GET" })
         safeword: n.safeword || extras.safeword,
         admin_note: adminNote || null,
         special_rules: specialRules || null,
+        aliases: customerAliasList(extras.pseudonyme),
         updated_at: n.updated_at,
       };
+      const aliases = customerAliasList(extras.pseudonyme);
       if (existing) {
         existing.note = noteData;
+        for (const alias of aliases) if (!existing.names.includes(alias)) existing.names.push(alias);
       } else {
         map.set(key, {
           email: n.email,
-          names: [],
+          names: aliases,
           phones: n.phone ? [n.phone] : [],
           bookings_count: 0,
           visits_count: 0,
@@ -410,7 +415,10 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
     const specialRules = Object.prototype.hasOwnProperty.call(data, "special_rules")
       ? data.special_rules
       : existingNote.specialRules;
-    const savedAdminNote = combineCustomerAdminNote(data.admin_note, specialRules);
+    const savedAdminNote = combineCustomerAdminNote(
+      combineCustomerProfileExtras(data.admin_note ?? null, null, null, splitCustomerProfileExtras(existingNote.adminNote).pseudonyme),
+      specialRules,
+    );
 
     const payload = {
       email: emailLower,
@@ -422,7 +430,8 @@ export const upsertCustomerNote = createServerFn({ method: "POST" })
       safeword: data.safeword ?? null,
       admin_note: savedAdminNote,
     };
-    const legacyAdminNote = combineCustomerProfileExtras(data.admin_note ?? null, data.gesundheit ?? null, data.safeword ?? null);
+    const existingAliases = splitCustomerProfileExtras(existingNote.adminNote).pseudonyme;
+    const legacyAdminNote = combineCustomerProfileExtras(data.admin_note ?? null, data.gesundheit ?? null, data.safeword ?? null, existingAliases);
     const legacyPayload = {
       email: emailLower,
       pseudonym: data.pseudonym ?? null,
