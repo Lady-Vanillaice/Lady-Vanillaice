@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Building2, CalendarDays, ChevronDown, Crown, Megaphone, MinusCircle, PencilLine, Plus, PlusCircle, Phone, UserRound, Video } from "lucide-react";
 import { createAdvertisingExpense, createCashBookEntry, createOtherExpense, createStudioRentExpense } from "@/lib/cashbook.functions";
+import { saveLongtermPhone } from "@/lib/longterm.functions";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const METHODS = ["Bar", "PayPal", "Überweisung", "Karte", "Sonstige"] as const;
@@ -34,6 +35,7 @@ export function CashbookEntryOrganizer() {
   const createStudioExpense = useServerFn(createStudioRentExpense);
   const createAdvertising = useServerFn(createAdvertisingExpense);
   const createOther = useServerFn(createOtherExpense);
+  const savePhone = useServerFn(saveLongtermPhone);
   const [mode, setMode] = useState<"income" | "expense" | null>(null);
   const [incomeKind, setIncomeKind] = useState<IncomeKind | null>(null);
   const [expenseKind, setExpenseKind] = useState<ExpenseKind | null>(null);
@@ -47,9 +49,10 @@ export function CashbookEntryOrganizer() {
   const [minutes, setMinutes] = useState("");
   const [pkg, setPkg] = useState("");
   const [until, setUntil] = useState("");
+  const [phone, setPhone] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const reset = () => { setDate(today()); setName(""); setPlace(""); setValue(""); setMethod(""); setNote(""); setPurpose(""); setMinutes(""); setPkg(""); setUntil(""); };
+  const reset = () => { setDate(today()); setName(""); setPlace(""); setValue(""); setMethod(""); setNote(""); setPurpose(""); setMinutes(""); setPkg(""); setUntil(""); setPhone(""); };
 
   // Direkt aus dem Admin-Start öffnen, z. B. /admin/kassenbuch?neu=camsession
   useEffect(() => {
@@ -82,7 +85,9 @@ export function CashbookEntryOrganizer() {
           const endDate = until || addOneMonth(date);
           if (endDate < date) throw new Error("„Laufzeit bis“ darf nicht vor dem Zahlungsdatum liegen.");
           const longtermNote = [`Paket ${pkg || "Individuell"}`, `Laufzeit bis ${formatDe(endDate)}`, note.trim() || null].filter(Boolean).join(" · ");
-          return createIncome({ data: { studio: "Langzeiterziehung", datum: date, kunde: name.trim(), anzahlung: parsed, anzahlung_method: method.trim(), anzahlung_datum: date, bar: 0, restzahlung_method: null, restzahlung_datum: null, notiz: longtermNote } });
+          const created = await createIncome({ data: { studio: "Langzeiterziehung", datum: date, kunde: name.trim(), anzahlung: parsed, anzahlung_method: method.trim(), anzahlung_datum: date, bar: 0, restzahlung_method: null, restzahlung_datum: null, notiz: longtermNote } });
+          if (phone.trim()) await savePhone({ data: { kunde: name.trim(), phone: phone.trim() } });
+          return created;
         }
         const studio = incomeKind === "phone" ? "Telefon-Session" : incomeKind === "financial_slave" ? "Zahlsklave" : incomeKind === "custom" ? "Custom Content" : place.trim() || "Externer Termin";
         const categoryNote = incomeKind === "financial_slave" ? "Zahlsklave" : incomeKind === "custom" ? ["Custom Content", note.trim()].filter(Boolean).join(" · ") : note.trim() || null;
@@ -136,6 +141,11 @@ export function CashbookEntryOrganizer() {
             <span className="mt-1 block text-[0.65rem] text-vanilla/50">
               {until ? `Läuft bis ${formatDe(until)}.` : `Leer lassen = genau 1 Monat (bis ${formatDe(addOneMonth(date))}).`} Den Betrag kannst du unten frei ändern, z. B. zum Reinschnuppern.
             </span>
+          </label>
+          <label className="mt-3 block">
+            <span className="eyebrow mb-1.5 block text-[0.6rem]">Handynummer (WhatsApp)</span>
+            <input type="tel" inputMode="tel" placeholder="z. B. +49 170 1234567" value={phone} onChange={(e) => { setPhone(e.target.value); mutation.reset(); }} className="luxe-input w-full" />
+            <span className="mt-1 block text-[0.65rem] text-vanilla/50">Wird beim Kunden gespeichert. Dann gehen die Aufgaben per WhatsApp-Knopf direkt an ihn.</span>
           </label>
         </div>}
         {incomeKind && <EntryForm fixedAmounts={incomeKind === "phone" ? [50, 75, 100] : undefined} mode="income" title={title} date={date} setDate={setDate} name={name} setName={setName} place={place} setPlace={setPlace} value={value} setValue={setValue} method={method} setMethod={setMethod} note={note} setNote={setNote} showPlace={incomeKind === "external"} placeLabel="Studio / Ort" showMinutes={incomeKind === "cam"} minutes={minutes} setMinutes={setMinutes} pending={mutation.isPending} error={mutation.error} onSubmit={() => mutation.mutate()} />}

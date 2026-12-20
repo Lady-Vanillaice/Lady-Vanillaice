@@ -182,3 +182,37 @@ export const saveLongtermTaskIdea = createServerFn({ method: "POST" })
     await writeTaskIdea(db, data.kunde, data.date, data.text);
     return { ok: true };
   });
+
+/** Handynummer eines Langzeit-Sklaven im Kunden-CRM speichern (für den WhatsApp-Knopf). */
+export const saveLongtermPhone = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      kunde: z.string().trim().min(1).max(120),
+      phone: z.string().trim().min(3).max(50),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { data: notes } = await db
+      .from("customer_notes").select("id").ilike("pseudonym", data.kunde)
+      .order("updated_at", { ascending: false }).limit(1);
+    if (notes?.[0]?.id) {
+      const { error } = await db.from("customer_notes")
+        .update({ phone: data.phone, updated_at: new Date().toISOString() }).eq("id", notes[0].id);
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    }
+    // Neuer Kunde nur aus dem Kassenbuch: gleicher Schlüssel wie im Kunden-CRM.
+    const { data: entry } = await db
+      .from("cash_book_entries").select("id").eq("studio", "Langzeiterziehung").ilike("kunde", data.kunde)
+      .order("created_at", { ascending: true }).limit(1);
+    if (!entry?.[0]?.id) throw new Error("Langzeiterziehung nicht gefunden.");
+    const { error } = await db.from("customer_notes").insert({
+      email: `cashbook+${entry[0].id}@intern.local`,
+      pseudonym: data.kunde,
+      phone: data.phone,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
