@@ -6,6 +6,7 @@ import { Crown, Users } from "lucide-react";
 import { submitDuoBooking } from "@/lib/duo-booking.functions";
 import duoImage from "@/assets/ruby.jpg";
 import duoImage2 from "@/assets/jolie.jpg";
+import duoImage3 from "@/assets/milla.jpg";
 import { useTr } from "@/i18n";
 import { DuoTermineList } from "@/components/site/duo-termine";
 
@@ -124,6 +125,23 @@ function DuoSessions() {
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-anthracite via-anthracite/80 to-transparent py-4 px-2">
                   <p className="text-center font-script gold-text text-sm md:text-base whitespace-nowrap tracking-wide">
                     Lady_Vanillaice <span className="text-champagne/70 text-xs md:text-sm mx-1">x</span> Jolie Berrie
+                  </p>
+                </div>
+              </div>
+            </figure>
+            <figure className="relative group border-2 border-champagne/30 p-2 bg-anthracite/40 shadow-[0_0_0_1px_rgba(212,180,131,0.15),0_12px_40px_-12px_rgba(0,0,0,0.5)] overflow-hidden md:col-span-2 md:w-1/2 md:mx-auto">
+              <div className="relative overflow-hidden border border-champagne/15">
+                <img
+                  src={duoImage3}
+                  alt="Milla Rocks x Lady_Vanillaice — Duo Session"
+                  width={1280}
+                  height={1707}
+                  loading="lazy"
+                  className="w-full h-auto block transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-anthracite via-anthracite/80 to-transparent py-4 px-2">
+                  <p className="text-center font-script gold-text text-sm md:text-base whitespace-nowrap tracking-wide">
+                    Milla Rocks <span className="text-champagne/70 text-xs md:text-sm mx-1">x</span> Lady_Vanillaice
                   </p>
                 </div>
               </div>

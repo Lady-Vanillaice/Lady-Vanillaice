@@ -5,6 +5,7 @@ import { listUpcomingSlots } from "@/lib/public-booking.functions";
 import { useLang, useTr } from "@/i18n";
 import rubyImage from "@/assets/ruby.jpg";
 import jolieImage from "@/assets/jolie.jpg";
+import millaImage from "@/assets/milla.jpg";
 
 /**
  * Öffentliche Liste der freien Duo-Termine, gruppiert nach Kollegin.
@@ -108,6 +109,7 @@ function partnerImage(name: string) {
   const n = name.toLowerCase();
   if (n.includes("ruby")) return rubyImage;
   if (n.includes("jolie")) return jolieImage;
+  if (n.includes("milla")) return millaImage;
   return null;
 }
 
