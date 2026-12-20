@@ -52,7 +52,6 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { exportCalendarImage, saveCanvasAsPng, setImageDuoNames, setImageShareText } from "@/lib/download-image.client";
-import { buildWhatsappStatusText, STATUS_TEXT_VARIANTS } from "@/lib/whatsapp-status-text";
 import { listUpcomingSlots } from "@/lib/public-booking.functions";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -61,6 +60,8 @@ import { CalendarSpecialsAdmin } from "@/components/admin/calendar-specials-admi
 import { CalendarCamAdmin } from "@/components/admin/calendar-cam-admin";
 import { CalendarWaitlistAdmin } from "@/components/admin/calendar-waitlist-admin";
 import { CamInterestAdmin } from "@/components/admin/cam-interest-admin";
+
+const BOOKING_LINK = "https://lady-vanillaice.com/buchung";
 
 // Ein Zeitfenster, das um 23:59 beginnt, ist eine Nacht-Verlängerung ab 0:00 Uhr
 // (siehe „Zeitfenster anlegen“) und wird als 00:00 angezeigt.
@@ -1018,12 +1019,10 @@ function FreeSlotImageExport({
     });
   }
 
-  // Text für den WhatsApp-Status: wechselt per Knopf, kann frei geändert werden.
-  const [statusVariant, setStatusVariant] = useState(() => Math.floor(Math.random() * STATUS_TEXT_VARIANTS));
-  const [statusTextEdited, setStatusTextEdited] = useState<string | null>(null);
+  // Beim Teilen fürs WhatsApp-Status geht nur der Buchungslink mit (Wunsch 20.12.2026: keine Texte).
   const [statusCopied, setStatusCopied] = useState(false);
-  function statusTextFor(names: Record<string, string>) {
-    return statusTextEdited ?? buildWhatsappStatusText(slotsInSelection(), names, statusVariant);
+  function statusTextFor(_names: Record<string, string>) {
+    return BOOKING_LINK;
   }
   function visibleNamesInSelection() {
     return Object.fromEntries(duoDaysInSelection().filter((day) => day.name && !day.hidden).map((day) => [day.dayKey, day.name]));
@@ -1286,45 +1285,22 @@ function FreeSlotImageExport({
 
         <div className="border border-champagne/25 bg-anthracite/20 p-4 space-y-2">
           <label className="block text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/55">
-            Text für den WhatsApp-Status
+            Link für den WhatsApp-Status
           </label>
-          <textarea
-            className="input-luxe min-h-[8rem] text-sm leading-relaxed"
-            value={statusTextFor(visibleNamesInSelection())}
-            onChange={(event) => { setStatusTextEdited(event.target.value); setStatusCopied(false); }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => { setStatusTextEdited(null); setStatusVariant((v) => (v + 1) % STATUS_TEXT_VARIANTS); setStatusCopied(false); }}
-              className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"
-            >
-              🔄 Anderer Text
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const text = statusTextFor(visibleNamesInSelection());
-                navigator.clipboard?.writeText(text).then(() => setStatusCopied(true), () => alert("Kopieren ging nicht. Bitte Text markieren und kopieren."));
-              }}
-              className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"
-            >
-              📋 Text kopieren
-            </button>
-            {statusTextEdited !== null && (
-              <button
-                type="button"
-                onClick={() => { setStatusTextEdited(null); setStatusCopied(false); }}
-                className="text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/50 hover:text-vanilla"
-              >
-                Zurück zum automatischen Text
-              </button>
-            )}
-          </div>
+          <p className="text-sm text-vanilla break-all">{BOOKING_LINK}</p>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(BOOKING_LINK).then(() => setStatusCopied(true), () => alert("Kopieren ging nicht. Bitte Link markieren und kopieren."));
+            }}
+            className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"
+          >
+            📋 Link kopieren
+          </button>
           <p className="text-[0.7rem] text-vanilla/50">
             {statusCopied
-              ? "✅ Text ist kopiert. Falls er in WhatsApp nicht schon drinsteht: ins Textfeld tippen und einfügen."
-              : "Der Text geht beim Teilen automatisch mit und wird zusätzlich kopiert. Versteckte Duo-Namen kommen nur dazu, wenn du sie unten auswählst."}
+              ? "✅ Link ist kopiert. Falls er in WhatsApp nicht schon drinsteht: ins Textfeld tippen und einfügen."
+              : "Beim Teilen geht nur dieser Buchungslink mit (anklickbar) und wird zusätzlich kopiert."}
           </p>
         </div>
 
