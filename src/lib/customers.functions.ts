@@ -84,6 +84,8 @@ export type CustomerRow = {
     status: "pending" | "approved" | "rejected";
     created_at: string;
   } | null;
+  /** Laufende/letzte Langzeiterziehung aus dem Kassenbuch. */
+  longterm?: { paket: string | null; bis: string | null } | null;
   booking_profile: {
     vorlieben: string | null;
     tabus: string | null;
@@ -179,14 +181,53 @@ export const listCustomers = createServerFn({ method: "GET" })
     // für die Kundensuche verfügbar.
     const { data: cashbookRows, error: cErr } = await context.supabase
       .from("cash_book_entries")
-      .select("id, kunde, datum, notiz, created_at")
+      .select("id, kunde, datum, notiz, studio, created_at")
       .neq("kunde", "Studiomiete")
       .order("datum", { ascending: false });
     if (cErr) throw new Error(cErr.message);
 
+    // Kunden, die nur im Kassenbuch stehen (z. B. Langzeiterziehung), bekommen
+    // einen festen Schlüssel cashbook+<id>@intern.local. Damit gespeicherte
+    // Vorlieben/Tabus nicht verloren gehen, wenn später weitere Zahlungen
+    // (Upgrade, Verlängerung) dazukommen, wird bevorzugt die Zeile genommen,
+    // zu der es schon einen Kunden-Eintrag gibt, sonst die älteste Zeile.
+    const { data: cashbookNoteRows } = await context.supabase
+      .from("customer_notes")
+      .select("email")
+      .ilike("email", "cashbook+%@intern.local");
+    const cashbookIdsWithNote = new Set(
+      (cashbookNoteRows ?? [])
+        .map((row: { email: string | null }) => String(row.email ?? "").toLowerCase().match(/^cashbook\+([0-9a-f-]{36})@intern\.local$/)?.[1])
+        .filter(Boolean) as string[],
+    );
+    const cashbookKeyByName = new Map<string, string>();
+    for (const row of [...(cashbookRows ?? [])].reverse()) {
+      const name = normalizeName(String(row.kunde ?? ""));
+      if (!name) continue;
+      const current = cashbookKeyByName.get(name);
+      if (!current || (cashbookIdsWithNote.has(row.id) && !cashbookIdsWithNote.has(current))) {
+        cashbookKeyByName.set(name, row.id);
+      }
+    }
+    const isLongtermRow = (row: { studio?: string | null }) => /langzeit/i.test(String(row.studio ?? ""));
+    const longtermInfo = (notiz: string | null) => {
+      const text = String(notiz ?? "");
+      return {
+        paket: text.match(/Paket\s+([^·\n]+)/)?.[1]?.trim() ?? null,
+        bis: text.match(/Laufzeit bis\s+([0-9.]+)/)?.[1]?.trim() ?? null,
+      };
+    };
+    const cleanCashbookNote = (notiz: string | null) =>
+      String(notiz ?? "")
+        .split("\n")
+        .filter((line) => !/^\s*\[\[[A-Z_]+:/.test(line))
+        .join("\n")
+        .trim() || null;
+
     for (const row of cashbookRows ?? []) {
       const name = String(row.kunde ?? "").trim();
       if (!name) continue;
+      const longterm = isLongtermRow(row);
       const existing = Array.from(map.values()).find((customer) =>
         [customer.note?.pseudonym, ...customer.names]
           .filter(Boolean)
@@ -195,21 +236,28 @@ export const listCustomers = createServerFn({ method: "GET" })
       const when = row.datum ?? row.created_at ?? null;
       if (existing) {
         if (!existing.names.includes(name)) existing.names.push(name);
-        existing.bookings_count += 1;
-        existing.visits_count += 1;
-        if (when && (!existing.last_booking_at || when > existing.last_booking_at)) existing.last_booking_at = when;
+        // Rows are sorted newest first: the first Langzeiterziehung row is the current package.
+        if (longterm && !existing.longterm) existing.longterm = longtermInfo(row.notiz);
+        if (!longterm) {
+          existing.bookings_count += 1;
+          existing.visits_count += 1;
+        }
+        if (!longterm && when && (!existing.last_booking_at || when > existing.last_booking_at)) existing.last_booking_at = when;
         continue;
       }
-      map.set(`cashbook+${row.id}@intern.local`, {
-        email: `cashbook+${row.id}@intern.local`,
+      const keyId = cashbookKeyByName.get(normalizeName(name)) ?? row.id;
+      const cleanedNote = longterm ? null : cleanCashbookNote(row.notiz);
+      map.set(`cashbook+${keyId}@intern.local`, {
+        email: `cashbook+${keyId}@intern.local`,
         names: [name],
         phones: [],
-        bookings_count: 1,
-        visits_count: 1,
+        bookings_count: longterm ? 0 : 1,
+        visits_count: longterm ? 0 : 1,
         last_booking_at: when,
         testimonial: null,
+        longterm: longterm ? longtermInfo(row.notiz) : null,
         booking_profile: { vorlieben: null, tabus: null, gesundheit: null, safeword: null },
-        note: row.notiz ? {
+        note: cleanedNote ? {
           id: row.id,
           pseudonym: name,
           phone: null,
@@ -217,7 +265,7 @@ export const listCustomers = createServerFn({ method: "GET" })
           tabus: null,
           gesundheit: null,
           safeword: null,
-          admin_note: row.notiz,
+          admin_note: cleanedNote,
           special_rules: null,
           updated_at: row.created_at,
         } : null,
