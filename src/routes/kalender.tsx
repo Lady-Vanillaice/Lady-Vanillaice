@@ -388,7 +388,7 @@ function KalenderPage() {
                           {tr("Urlaub", "Away")}
                         </span>
                       ) : isFullyBooked && !isPast ? (
-                        <span className="absolute bottom-1.5 text-[0.46rem] font-semibold uppercase tracking-[0.1em] text-red-100">
+                        <span className="absolute bottom-1 inset-x-0.5 overflow-hidden whitespace-nowrap text-center leading-none text-[0.42rem] font-semibold tracking-normal text-red-100 sm:bottom-1.5 sm:text-[0.5rem] sm:uppercase sm:tracking-[0.08em]">
                           {tr("ausgebucht", "sold out")}
                         </span>
                       ) : null}
