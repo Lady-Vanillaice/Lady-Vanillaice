@@ -26,6 +26,7 @@ import {
 import { useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { JumpCalendar, scrollToId } from "@/components/admin/JumpCalendar";
+import { DuoOverview } from "@/components/admin/duo-overview";
 import {
   NewSlotForm,
   StatusBadge,
@@ -293,6 +294,7 @@ function AdminKalenderPage() {
 
   const calendarTabs = [
     { id: "termine", label: "Zeitfenster", badge: availableSlots.length || null },
+    { id: "duo", label: "Duo", badge: new Set(regularSlots.filter((slot) => slot.is_duo).map((slot) => berlinDayKey(slot.starts_at))).size || null },
     { id: "neu", label: "Neu anlegen" },
     { id: "urlaub", label: "Urlaub", badge: vacationSlots.length || null },
     { id: "specials", label: "Specials & Cam" },
@@ -331,6 +333,18 @@ function AdminKalenderPage() {
             <FreeSlotImageExport
               slots={regularSlots}
               loading={slotsQ.isLoading}
+            />
+          </AdminTabPanel>
+
+          <AdminTabPanel when="duo" active={calendarTab}>
+            <DuoOverview
+              slots={regularSlots}
+              hiddenDuoNames={hiddenDuoNames}
+              onJumpToDay={(dayKey) => {
+                setCalendarTab("termine");
+                setOpenDays((prev) => new Set(prev).add(dayKey));
+                setTimeout(() => scrollToId(`kalender-tag-${dayKey}`), 150);
+              }}
             />
           </AdminTabPanel>
 
