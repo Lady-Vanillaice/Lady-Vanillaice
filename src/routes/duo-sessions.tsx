@@ -7,6 +7,7 @@ import { submitDuoBooking } from "@/lib/duo-booking.functions";
 import duoImage from "@/assets/ruby.jpg";
 import duoImage2 from "@/assets/jolie.jpg";
 import { useTr } from "@/i18n";
+import { DuoTermineList } from "@/components/site/duo-termine";
 
 export const Route = createFileRoute("/duo-sessions")({
   head: () => ({
@@ -90,6 +91,8 @@ function DuoSessions() {
 
       <section className="py-24">
         <div className="container-luxe max-w-3xl">
+          <DuoTermineList />
+
           <div className="grid md:grid-cols-2 gap-8 mb-12">
             <figure className="relative group border-2 border-champagne/30 p-2 bg-anthracite/40 shadow-[0_0_0_1px_rgba(212,180,131,0.15),0_12px_40px_-12px_rgba(0,0,0,0.5)] overflow-hidden">
               <div className="relative overflow-hidden border border-champagne/15">

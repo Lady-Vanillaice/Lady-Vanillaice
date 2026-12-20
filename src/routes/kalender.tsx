@@ -19,6 +19,7 @@ import {
 } from "date-fns";
 import { de, enUS } from "date-fns/locale";
 import { useTr, useLang } from "@/i18n";
+import { duoTermineFrom } from "@/components/site/duo-termine";
 import { getTimelineLabelTicks } from "@/lib/calendar-timeline";
 import { formatSpecialCondition, listCalendarSpecials, specialHiddenReason, type CalendarSpecialWithStatus } from "@/lib/calendar-special.functions";
 import { listTentativeDays } from "@/lib/calendar-tentative-days.functions";
@@ -237,6 +238,13 @@ function KalenderPage() {
     return map;
   }, [camQ.data]);
 
+  // Freie Duo-Termine (versteckte Namen sind in den öffentlichen Daten nie enthalten).
+  const duoTermine = useMemo(() => duoTermineFrom(slotsQ.data as any), [slotsQ.data]);
+  const duoPartnerSummary = useMemo(
+    () => Array.from(new Set(duoTermine.map((t) => t.partner).filter(Boolean))).join(", "),
+    [duoTermine],
+  );
+
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(cursor), { weekStartsOn: 1 });
     const end = endOfWeek(endOfMonth(cursor), { weekStartsOn: 1 });
@@ -267,6 +275,30 @@ function KalenderPage() {
 
       <section className="py-20">
         <div className="container-luxe space-y-10">
+          {/* Duo-Hinweis: freie Duo-Termine mit einem Klick auf der Duo-Seite */}
+          {duoTermine.length > 0 && (
+            <a
+              href="/duo-sessions#duo-termine"
+              className="group flex flex-col gap-2 border border-champagne/50 bg-champagne/10 px-5 py-4 transition hover:bg-champagne/15 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span className="min-w-0">
+                <span className="eyebrow block text-champagne">
+                  {duoTermine.length === 1
+                    ? tr("1 Duo-Termin frei", "1 duo date available")
+                    : tr(`${duoTermine.length} Duo-Termine frei`, `${duoTermine.length} duo dates available`)}
+                </span>
+                <span className="mt-1 block text-sm text-vanilla/80">
+                  {duoPartnerSummary
+                    ? tr(`Mit ${duoPartnerSummary}`, `With ${duoPartnerSummary}`)
+                    : tr("Zwei Dominas, eine Session", "Two dominas, one session")}
+                </span>
+              </span>
+              <span className="shrink-0 text-xs uppercase tracking-[0.2em] text-champagne group-hover:underline">
+                {tr("Alle Duo-Termine ansehen →", "See all duo dates →")}
+              </span>
+            </a>
+          )}
+
           {/* Calendar */}
           <div>
             <div className="bg-card border border-champagne/15 p-6">
