@@ -267,6 +267,22 @@ function HomepageVisitorStats() {
         </div>
       </div>
 
+      <div className="mt-3">
+        <h3 className="eyebrow text-champagne mb-2">Woher kommen die Besucher · dieser Monat</h3>
+        {(q.data.sourcesThisMonth ?? []).length === 0 ? (
+          <p className="text-xs text-vanilla/45">Noch keine Daten. Die Herkunft wird ab dem 20.12.2026 gespeichert.</p>
+        ) : (
+          <div className="divide-y divide-champagne/10 border border-champagne/15">
+            {(q.data.sourcesThisMonth ?? []).slice(0, 8).map((row) => (
+              <div key={row.key} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                <span className="text-vanilla/70">{row.label}</span>
+                <strong className="font-display text-base text-champagne">{row.visitors}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <details className="mt-3 border-t border-champagne/10 pt-3">
         <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-[0.6rem] uppercase tracking-[0.18em] text-champagne">
           Verlauf anzeigen
@@ -297,6 +313,19 @@ function HomepageVisitorStats() {
             </div>
           </div>
         </div>
+        {(q.data.sourcesSixMonths ?? []).length > 0 && (
+          <div className="mt-4">
+            <h3 className="eyebrow text-champagne mb-2">Herkunft · alle gespeicherten Besuche</h3>
+            <div className="divide-y divide-champagne/10 border border-champagne/15">
+              {(q.data.sourcesSixMonths ?? []).map((row) => (
+                <div key={row.key} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                  <span className="text-vanilla/70">{row.label}</span>
+                  <strong className="font-display text-base text-champagne">{row.visitors}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </details>
     </section>
   );

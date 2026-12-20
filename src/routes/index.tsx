@@ -176,7 +176,9 @@ function Index() {
         visitorId = crypto.randomUUID();
         window.localStorage.setItem(storageKey, visitorId);
       }
-      void recordVisit({ data: { visitor_id: visitorId } }).catch(() => undefined);
+      const params = new URLSearchParams(window.location.search);
+      const utmSource = params.get("utm_source") || params.get("ref") || undefined;
+      void recordVisit({ data: { visitor_id: visitorId, referrer: document.referrer ? document.referrer.slice(0, 500) : undefined, utm_source: utmSource ? utmSource.slice(0, 100) : undefined } }).catch(() => undefined);
     } catch {
       // Besucherstatistik darf die Homepage niemals beeinträchtigen.
     }

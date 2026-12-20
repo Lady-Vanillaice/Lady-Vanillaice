@@ -4,7 +4,42 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const visitorSchema = z.object({
   visitor_id: z.string().uuid(),
+  referrer: z.string().max(500).optional(),
+  utm_source: z.string().max(100).optional(),
 });
+
+// Herkunft eines Besuchs als kurzer, lesbarer Name (z. B. "Google", "studio60.de").
+function visitSource(referrer?: string, utmSource?: string) {
+  const utm = (utmSource ?? "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 60);
+  if (utm) return utm;
+  if (!referrer) return "direkt";
+  let host = "";
+  try { host = new URL(referrer).hostname.toLowerCase().replace(/^www\./, ""); } catch { return "direkt"; }
+  if (!host) return "direkt";
+  if (host.endsWith("lady-vanillaice.com") || host.endsWith(".vercel.app") || host === "localhost") return "intern";
+  if (/(^|\.)google\./.test(host)) return "google";
+  if (host.includes("instagram")) return "instagram";
+  if (host.includes("facebook") || host === "fb.com" || host === "l.facebook.com") return "facebook";
+  if (host === "t.co" || host.includes("twitter") || host === "x.com") return "x";
+  if (host.includes("bing.")) return "bing";
+  if (host.includes("duckduckgo")) return "duckduckgo";
+  if (host.includes("telegram") || host === "t.me") return "telegram";
+  if (host.includes("whatsapp")) return "whatsapp";
+  return host.slice(0, 80);
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  direkt: "Direkt / Lesezeichen / App",
+  intern: "Über eine andere Unterseite",
+  google: "Google",
+  instagram: "Instagram",
+  facebook: "Facebook",
+  x: "X (Twitter)",
+  bing: "Bing",
+  duckduckgo: "DuckDuckGo",
+  telegram: "Telegram",
+  whatsapp: "WhatsApp",
+};
 
 function berlinDateKey(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -44,7 +79,7 @@ export const recordHomepageVisit = createServerFn({ method: "POST" })
       .upsert(
         {
           slug: visitSlug(visitDate, data.visitor_id),
-          body: "homepage-visit",
+          body: `homepage-visit|${visitSource(data.referrer, data.utm_source)}`,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "slug", ignoreDuplicates: true },
@@ -75,12 +110,12 @@ export const getHomepageVisitStats = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Supabase liefert pro Abfrage höchstens 1000 Zeilen. Deshalb seitenweise
     // laden und nur den benötigten Zeitraum abfragen – sonst fehlen neue Besuche.
-    const data: { slug: string }[] = [];
+    const data: { slug: string; body: string | null }[] = [];
     const PAGE_SIZE = 1000;
     for (let from = 0; ; from += PAGE_SIZE) {
       const { data: page, error } = await supabaseAdmin
         .from("site_content")
-        .select("slug")
+        .select("slug, body")
         .gte("slug", `hv-${firstDate}`)
         .lte("slug", `hv-${today}-zzzz`)
         .order("slug", { ascending: true })
@@ -93,9 +128,10 @@ export const getHomepageVisitStats = createServerFn({ method: "GET" })
     const rows = data
       .map((row) => {
         const match = row.slug.match(/^hv-(\d{4}-\d{2}-\d{2})-([0-9a-f-]{36})$/i);
-        return match ? { date: match[1], visitorId: match[2] } : null;
+        const source = (row.body ?? "").startsWith("homepage-visit|") ? (row.body ?? "").slice("homepage-visit|".length) : "";
+        return match ? { date: match[1], visitorId: match[2], source } : null;
       })
-      .filter((row): row is { date: string; visitorId: string } => Boolean(row))
+      .filter((row): row is { date: string; visitorId: string; source: string } => Boolean(row))
       .filter((row) => row.date >= firstDate && row.date <= today);
 
     const daily = Array.from({ length: 7 }, (_, index) => {
@@ -116,7 +152,23 @@ export const getHomepageVisitStats = createServerFn({ method: "GET" })
       };
     });
 
+    // Herkunft: dieser Monat und letzte 6 Monate (nur Besuche, seit die Herkunft gespeichert wird).
+    const countSources = (list: typeof rows) => {
+      const counts = new Map<string, number>();
+      for (const row of list) {
+        if (!row.source) continue;
+        counts.set(row.source, (counts.get(row.source) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .map(([key, visitors]) => ({ key, label: SOURCE_LABELS[key] ?? key, visitors }))
+        .sort((a, b) => b.visitors - a.visitors);
+    };
+    const sourcesThisMonth = countSources(rows.filter((row) => row.date.startsWith(currentMonth)));
+    const sourcesSixMonths = countSources(rows);
+
     return {
+      sourcesThisMonth,
+      sourcesSixMonths,
       today: daily[daily.length - 1]?.visitors ?? 0,
       thisMonth: monthly[monthly.length - 1]?.visitors ?? 0,
       daily,
