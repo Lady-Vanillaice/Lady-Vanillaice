@@ -3,7 +3,7 @@ import { realLocation } from "@/lib/slot-location";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { BarChart3, Calendar, CheckCircle2, MapPin, Percent, Timer, Users } from "lucide-react";
+import { BarChart3, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { listCashBookEntries } from "@/lib/cashbook.functions";
 import { listCalendarSpecials } from "@/lib/calendar-special.functions";
@@ -13,6 +13,7 @@ type StatisticsBooking = {
   requested_start: string | null;
   duration_minutes: number | null;
   status: string;
+  created_at: string | null;
   completed_at: string | null;
   studio_override: string | null;
   availability_slots:
@@ -51,8 +52,8 @@ export function BusinessStatisticsDashboard() {
       const db = supabase as any;
       const { data, error } = await db
         .from("bookings")
-        .select("id, requested_start, duration_minutes, status, completed_at, studio_override, availability_slots(location, is_duo)")
-        .in("status", ["confirmed", "cancelled"]);
+        .select("id, requested_start, duration_minutes, status, created_at, completed_at, studio_override, availability_slots(location, is_duo)")
+        .range(0, 9999);
       if (error) throw error;
       return (data ?? []) as StatisticsBooking[];
     },
@@ -74,7 +75,11 @@ export function BusinessStatisticsDashboard() {
     );
   }
 
-  const bookings = bookingsQ.data ?? [];
+  const allBookings = bookingsQ.data ?? [];
+  const bookings = allBookings.filter((booking) => booking.status === "confirmed" || booking.status === "cancelled");
+  // Wie bei Agentur Herzblutmadls: Anfragen diesen Monat und Anteil fester Buchungen.
+  const currentMonthKey = berlinDateKey(new Date().toISOString()).slice(0, 7);
+  const requestsThisMonth = allBookings.filter((booking) => booking.created_at && berlinDateKey(booking.created_at).startsWith(currentMonthKey)).length;
   const confirmed = bookings.filter((booking) => booking.status === "confirmed");
   const cancelled = bookings.filter((booking) => booking.status === "cancelled");
   const finalCount = confirmed.length + cancelled.length;
@@ -146,6 +151,9 @@ export function BusinessStatisticsDashboard() {
   });
 
   const maxRevenue = Math.max(1, ...monthlyRevenue.map((row) => row.amount));
+  const revenueThisMonth = monthlyRevenue[monthlyRevenue.length - 1]?.amount ?? 0;
+  const confirmedTotal = allBookings.filter((booking) => booking.status === "confirmed").length;
+  const conversionRate = allBookings.length > 0 ? Math.round((confirmedTotal / allBookings.length) * 100) : 0;
 
   // Verteilung nach Wochentag und Startzeit (bestätigte Termine).
   const weekdayOrder = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
@@ -224,74 +232,58 @@ export function BusinessStatisticsDashboard() {
 
   return (
     <section className="mb-8 border border-champagne/25 bg-card p-4 sm:p-5">
-      <div className="mb-5 flex items-start gap-3">
-        <BarChart3 className="mt-0.5 text-champagne" size={20} />
-        <div>
-          <h2 className="font-display text-2xl gold-text">Statistik-Dashboard</h2>
-          <p className="mt-1 text-xs leading-relaxed text-vanilla/50">
-            Aus bestätigten und stornierten Buchungen sowie tatsächlichen Zahlungseingängen im Kassenbuch.
-          </p>
+      <div className="flex items-center gap-2 mb-1">
+        <BarChart3 className="text-champagne" size={17} />
+        <h2 className="font-display text-lg text-champagne">Statistik-Dashboard</h2>
+      </div>
+      <p className="mb-3 text-xs text-vanilla/50">Aus allen Anfragen und den echten Zahlungseingängen im Kassenbuch.</p>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{eur(revenueThisMonth)}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{"Umsatz diesen Monat"}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{requestsThisMonth}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{"Anfragen diesen Monat"}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{`${conversionRate} %`}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{"Anfragen → feste Buchung"}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{`${cancellationRate.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{`Stornoquote · ${cancelled.length} storniert`}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{durationLabel}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{`Meistgebuchte Dauer${topDuration ? " · " + topDuration[1] + "×" : ""}`}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{topWeekday?.[0] ?? "–"}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{`Beliebtester Tag${topWeekday ? " · " + topWeekday[1] + "×" : ""}`}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{topStudio?.[0] ?? "–"}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{`Meistgenutztes Studio${topStudio ? " · " + topStudio[1] + "×" : ""}`}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{duoSessions}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{"Duo-Sessions"}</div>
+        </div>
+        <div className="border border-champagne/15 bg-anthracite/30 px-3 py-2.5">
+          <div className="font-display text-xl sm:text-2xl leading-tight capitalize text-vanilla">{confirmedTotal}</div>
+          <div className="mt-0.5 text-[0.55rem] uppercase tracking-[0.16em] text-vanilla/45">{"Feste Buchungen gesamt"}</div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        <div className="border border-champagne/15 bg-anthracite/30 p-3">
-          <Timer size={15} className="mb-2 text-champagne" />
-          <div className="font-display text-2xl text-vanilla">{durationLabel}</div>
-          <div className="mt-1 text-[0.55rem] uppercase tracking-[0.15em] text-vanilla/45">
-            Meistgebuchte Dauer{topDuration ? " · " + topDuration[1] + "×" : ""}
-          </div>
-        </div>
-
-        <div className="border border-champagne/15 bg-anthracite/30 p-3">
-          <Calendar size={15} className="mb-2 text-champagne" />
-          <div className="font-display text-2xl capitalize text-vanilla">{topWeekday?.[0] ?? "–"}</div>
-          <div className="mt-1 text-[0.55rem] uppercase tracking-[0.15em] text-vanilla/45">
-            Beliebtester Tag{topWeekday ? " · " + topWeekday[1] + "×" : ""}
-          </div>
-        </div>
-
-        <div className="border border-champagne/15 bg-anthracite/30 p-3">
-          <Percent size={15} className="mb-2 text-champagne" />
-          <div className="font-display text-2xl text-vanilla">
-            {cancellationRate.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %
-          </div>
-          <div className="mt-1 text-[0.55rem] uppercase tracking-[0.15em] text-vanilla/45">
-            Stornoquote · {cancelled.length} storniert
-          </div>
-        </div>
-
-        <div className="border border-champagne/15 bg-anthracite/30 p-3">
-          <MapPin size={15} className="mb-2 text-champagne" />
-          <div className="font-display text-lg leading-tight text-vanilla">{topStudio?.[0] ?? "–"}</div>
-          <div className="mt-1 text-[0.55rem] uppercase tracking-[0.15em] text-vanilla/45">
-            Meistgenutztes Studio{topStudio ? " · " + topStudio[1] + "×" : ""}
-          </div>
-        </div>
-
-        <div className="border border-champagne/15 bg-anthracite/30 p-3">
-          <Users size={15} className="mb-2 text-champagne" />
-          <div className="font-display text-2xl text-vanilla">{duoSessions}</div>
-          <div className="mt-1 text-[0.55rem] uppercase tracking-[0.15em] text-vanilla/45">
-            Duo-Sessions
-          </div>
-        </div>
-
-        <div className="border border-champagne/15 bg-anthracite/30 p-3">
-          <CheckCircle2 size={15} className="mb-2 text-champagne" />
-          <div className="font-display text-2xl text-vanilla">{confirmed.length}</div>
-          <div className="mt-1 text-[0.55rem] uppercase tracking-[0.15em] text-vanilla/45">
-            Bestätigte Buchungen
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <div>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h3 className="eyebrow text-champagne">Umsatz · letzte 6 Monate</h3>
-            <span className="text-[0.6rem] text-vanilla/40">nach Zahlungseingang</span>
-          </div>
+      <details className="mt-3 border-t border-champagne/10 pt-3">
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-[0.6rem] uppercase tracking-[0.18em] text-champagne">
+          Umsatz der letzten 6 Monate
+          <ChevronDown size={14} />
+        </summary>
+        <div className="mt-4">
+          <p className="mb-2 text-[0.6rem] text-vanilla/40">nach Zahlungseingang</p>
 
           <div className="space-y-2 border border-champagne/15 p-3">
             {monthlyRevenue.map((row) => (
@@ -319,6 +311,14 @@ export function BusinessStatisticsDashboard() {
           </div>
         </div>
 
+      </details>
+
+      <details className="mt-3 border-t border-champagne/10 pt-3">
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-[0.6rem] uppercase tracking-[0.18em] text-champagne">
+          Weitere Auswertungen
+          <ChevronDown size={14} />
+        </summary>
+      <div className="mt-4 grid gap-5 lg:grid-cols-2">
         <div>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="eyebrow text-champagne">Einnahmen nach Art · 6 Monate</h3>
@@ -389,6 +389,7 @@ export function BusinessStatisticsDashboard() {
           </div>
         </div>
       </div>
+      </details>
     </section>
   );
 }
