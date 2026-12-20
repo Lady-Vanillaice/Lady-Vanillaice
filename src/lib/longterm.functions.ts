@@ -140,13 +140,16 @@ export const listLongtermTaskIdeas = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { readTaskIdeas, ensureAutoTaskIdeas } = await import("./longterm-reminder.server");
+    const { readTaskIdeas, ensureAutoTaskIdeas, loadLongtermPhones } = await import("./longterm-reminder.server");
+    let ideas: Record<string, string>;
     try {
-      return await ensureAutoTaskIdeas(db);
+      ideas = await ensureAutoTaskIdeas(db);
     } catch (err) {
       console.error("Automatische Aufgaben fehlgeschlagen", err);
-      return readTaskIdeas(db);
+      ideas = await readTaskIdeas(db);
     }
+    const phones = await loadLongtermPhones(db).catch(() => ({} as Record<string, string>));
+    return { ...ideas, ...phones };
   });
 
 /** „Neue Aufgabe“: andere, noch nie benutzte Aufgabe für diesen Tag. */

@@ -35,7 +35,7 @@ export const TASK_POOL: PoolTask[] = [
   {
     id: "regelwerk",
     likes: ["regeln"],
-    text: "Ab heute gehörst du mir. Deine Aufgabe:\nSchreib mit der Hand 5 Regeln auf, nach denen du ab jetzt für mich lebst. Darunter: „Verstoße ich gegen eine Regel, bestimmt Lady Vanilla Ice die Strafe.“ Unterschreib nur mit deinen Initialen.\nFoto davon bis 22 Uhr an mich. Kein Gesicht, kein voller Name.",
+    text: "Schreib mit der Hand 5 Regeln auf, nach denen du ab jetzt für mich lebst. Darunter: „Verstoße ich gegen eine Regel, bestimmt Lady Vanilla Ice die Strafe.“ Unterschreib nur mit deinen Initialen.\nFoto davon bis 22 Uhr an mich. Kein Gesicht, kein voller Name.",
   },
   {
     id: "strafbuch",

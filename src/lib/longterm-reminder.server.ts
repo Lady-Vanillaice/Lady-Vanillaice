@@ -165,6 +165,11 @@ export async function ensureAutoTaskIdeas(db: any) {
   const ideas = await readTaskIdeas(db);
   const clients = (await loadLongtermTaskClients(db)).filter((c) => c.bis > today);
   let changed = false;
+  // Einleitung „Ab heute gehörst du mir. Deine Aufgabe:“ soll nicht mehr drinstehen (Wunsch 20.12.2026).
+  for (const [k, v] of Object.entries(ideas)) {
+    const cleaned = v.replace(/^Ab heute gehörst du mir\. Deine Aufgabe:\s*/, "");
+    if (cleaned !== v) { ideas[k] = cleaned; changed = true; }
+  }
   for (const c of clients) {
     const open = planLongtermTasks(c, today).dates.filter((d) => d >= today && !ideas[ideaKey(c.kunde, d)]?.trim());
     if (!open.length) continue;
@@ -181,6 +186,28 @@ export async function ensureAutoTaskIdeas(db: any) {
   }
   if (changed) await saveIdeasFile(db, ideas);
   return ideas;
+}
+
+/** WhatsApp-Nummern der laufenden Langzeit-Kunden (Kunden-CRM, sonst letzte Buchung). */
+export async function loadLongtermPhones(db: any) {
+  const { berlinTodayKey } = await import("./longterm-tasks");
+  const today = berlinTodayKey();
+  const clients = (await loadLongtermTaskClients(db)).filter((c) => c.bis > today);
+  const out: Record<string, string> = {};
+  for (const c of clients) {
+    const { data: notes } = await db
+      .from("customer_notes").select("phone, updated_at").ilike("pseudonym", c.kunde.trim())
+      .order("updated_at", { ascending: false }).limit(5);
+    let phone = (notes ?? []).map((n: any) => String(n.phone ?? "").trim()).find(Boolean) ?? "";
+    if (!phone) {
+      const { data: b } = await db
+        .from("bookings").select("guest_phone, created_at").ilike("guest_name", c.kunde.trim())
+        .order("created_at", { ascending: false }).limit(5);
+      phone = (b ?? []).map((x: any) => String(x.guest_phone ?? "").trim()).find(Boolean) ?? "";
+    }
+    if (phone) out[`__phone__|${c.kunde.trim().toLowerCase()}`] = phone;
+  }
+  return out;
 }
 
 /** „Neue Aufgabe“: ersetzt die Aufgabe eines Tages durch eine noch nie benutzte. */

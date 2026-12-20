@@ -833,15 +833,16 @@ function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; today
           );
         })}
       </div>
-      {openDate && <LongtermIdeaEditor key={openDate} kunde={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} reroll />}
+      {openDate && <LongtermIdeaEditor key={openDate} kunde={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} reroll phone={ideas[`__phone__|${client.kunde.trim().toLowerCase()}`] ?? ""} />}
     </details>
   );
 }
 
-function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll }: { kunde: string; date: string; initial: string; onDone: () => void; label?: string; reroll?: boolean }) {
+function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll, phone }: { kunde: string; date: string; initial: string; onDone: () => void; label?: string; reroll?: boolean; phone?: string }) {
   const qc = useQueryClient();
   const saveFn = useServerFn(saveLongtermTaskIdea);
   const [text, setText] = useState(initial);
+  const waNumber = (phone ?? "").replace(/[^\d+]/g, "").replace(/^\+/, "").replace(/^00/, "").replace(/^0/, "49");
   const rerollFn = useServerFn(rerollLongtermTaskIdea);
   const rerollMut = useMutation({
     mutationFn: () => rerollFn({ data: { kunde, date } }),
@@ -879,13 +880,16 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll }: { k
         )}
         {text.trim() && (
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(text.trim())}`}
+            href={`https://wa.me/${waNumber}?text=${encodeURIComponent(text.trim())}`}
             target="_blank"
             rel="noopener noreferrer"
             className="border border-emerald-400/50 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10"
           >
-            WhatsApp Aufgabe teilen
+            {waNumber ? `WhatsApp an ${kunde.split(" ")[0]}` : "WhatsApp Aufgabe teilen"}
           </a>
+        )}
+        {reroll && !waNumber && (
+          <span className="text-[0.6rem] text-vanilla/45">Keine Handynummer gespeichert – im Kunden-Eintrag eintragen, dann geht der Text direkt an ihn.</span>
         )}
         <button type="button" onClick={onDone} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-vanilla">Abbrechen</button>
         {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
