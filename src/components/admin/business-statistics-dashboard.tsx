@@ -221,6 +221,10 @@ export function BusinessStatisticsDashboard() {
     const dayKey = berlinDateKey(booking.requested_start);
     const special = specialsByDate.get(dayKey);
     if (!special) continue;
+    // Ist das Special an eine Mindestdauer gebunden (z. B. 3 Stunden), zählen nur Termine, die sie erfüllen.
+    if (special.minHours != null && special.minHours > 0) {
+      if (!booking.duration_minutes || booking.duration_minutes < special.minHours * 60) continue;
+    }
     const current = specialCounts.get(dayKey) ?? { title: special.title, count: 0 };
     current.count += 1;
     specialCounts.set(dayKey, current);
