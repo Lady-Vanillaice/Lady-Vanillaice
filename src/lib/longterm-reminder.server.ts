@@ -87,6 +87,117 @@ export async function writeTaskIdea(db: any, kunde: string, date: string, text: 
   if (error) throw new Error("Die Idee konnte nicht gespeichert werden.");
 }
 
+/* ---------- Automatische Aufgaben aus dem Vorrat ---------- */
+
+const usedKey = (kunde: string) => `__used__|${kunde.trim().toLowerCase()}`;
+
+function parseUsed(raw: string | undefined): string[] {
+  try {
+    const v = JSON.parse(raw ?? "[]");
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function saveIdeasFile(db: any, ideas: Record<string, string>) {
+  const { privateLocationBucket } = await import("./private-booking-location.server");
+  const bucket = await privateLocationBucket(db, true);
+  if (!bucket) throw new Error("Der private Speicher ist nicht verfügbar.");
+  const { error } = await bucket.upload(IDEAS_FILE, JSON.stringify(ideas), {
+    contentType: "application/json", upsert: true, cacheControl: "0",
+  });
+  if (error) throw new Error("Die Aufgaben konnten nicht gespeichert werden.");
+}
+
+/** Laufende Langzeiterziehungen (neueste Laufzeit pro Kunde) aus dem Kassenbuch. */
+export async function loadLongtermTaskClients(db: any) {
+  const { data, error } = await db
+    .from("cash_book_entries")
+    .select("kunde, datum, notiz")
+    .eq("studio", "Langzeiterziehung")
+    .order("datum", { ascending: false })
+    .limit(300);
+  if (error) throw new Error(error.message);
+  const addOneMonth = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    const t = new Date(Date.UTC(y, m, d));
+    if (t.getUTCDate() !== d) t.setUTCDate(0);
+    return t.toISOString().slice(0, 10);
+  };
+  const latest = new Map<string, { kunde: string; bis: string; paket: string; bezahltAm: string; notiz: string }>();
+  for (const row of data ?? []) {
+    const note = String(row.notiz ?? "");
+    const m = note.match(/Laufzeit bis\s+(\d{2})\.(\d{2})\.(\d{4})/);
+    const bis = m ? `${m[3]}-${m[2]}-${m[1]}` : addOneMonth(row.datum);
+    const paket = note.match(/Paket\s+([^·\n]+)/)?.[1]?.trim() ?? "Individuell";
+    const kunde = String(row.kunde ?? "").trim();
+    if (!kunde) continue;
+    const key = kunde.toLowerCase();
+    const prev = latest.get(key);
+    if (!prev || bis > prev.bis) latest.set(key, { kunde, bis, paket, bezahltAm: row.datum, notiz: note });
+  }
+  return [...latest.values()];
+}
+
+/** Vorlieben, Tabus und Utensilien eines Kunden (Kunden-CRM). */
+async function loadProfile(db: any, kunde: string) {
+  const { data } = await db
+    .from("customer_notes")
+    .select("vorlieben, tabus, admin_note, updated_at")
+    .ilike("pseudonym", kunde.trim())
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  const row = data?.[0];
+  const note = String(row?.admin_note ?? "");
+  const utensilien = note.match(/\[\[CRM_UTENSILIEN\]\]([\s\S]*?)\[\[\/CRM_UTENSILIEN\]\]/)?.[1] ?? "";
+  return { vorlieben: String(row?.vorlieben ?? ""), tabus: String(row?.tabus ?? ""), utensilien };
+}
+
+/**
+ * Trägt für jeden kommenden Aufgaben-Tag ohne Text automatisch eine passende
+ * Aufgabe aus dem Vorrat ein. Jeder Kunde bekommt jede Aufgabe nur einmal.
+ */
+export async function ensureAutoTaskIdeas(db: any) {
+  const { planLongtermTasks, berlinTodayKey } = await import("./longterm-tasks");
+  const { pickPoolTask } = await import("./longterm-task-pool");
+  const today = berlinTodayKey();
+  const ideas = await readTaskIdeas(db);
+  const clients = (await loadLongtermTaskClients(db)).filter((c) => c.bis > today);
+  let changed = false;
+  for (const c of clients) {
+    const open = planLongtermTasks(c, today).dates.filter((d) => d >= today && !ideas[ideaKey(c.kunde, d)]?.trim());
+    if (!open.length) continue;
+    const profile = await loadProfile(db, c.kunde);
+    const used = parseUsed(ideas[usedKey(c.kunde)]);
+    for (const d of open) {
+      const task = pickPoolTask(profile, used, `${c.kunde}|${d}`);
+      if (!task) break;
+      ideas[ideaKey(c.kunde, d)] = task.text;
+      used.push(task.id);
+      changed = true;
+    }
+    ideas[usedKey(c.kunde)] = JSON.stringify(used);
+  }
+  if (changed) await saveIdeasFile(db, ideas);
+  return ideas;
+}
+
+/** „Neue Aufgabe“: ersetzt die Aufgabe eines Tages durch eine noch nie benutzte. */
+export async function rerollTaskIdea(db: any, kunde: string, date: string) {
+  const { pickPoolTask } = await import("./longterm-task-pool");
+  const ideas = await readTaskIdeas(db);
+  const used = parseUsed(ideas[usedKey(kunde)]);
+  const profile = await loadProfile(db, kunde);
+  const task = pickPoolTask(profile, used, `${kunde}|${date}|${used.length}`);
+  if (!task) throw new Error("Alle passenden Aufgaben sind schon verbraucht. Sag Claude Bescheid, dann kommen neue dazu.");
+  used.push(task.id);
+  ideas[ideaKey(kunde, date)] = task.text;
+  ideas[usedKey(kunde)] = JSON.stringify(used);
+  await saveIdeasFile(db, ideas);
+  return task.text;
+}
+
 /* ---------- E-Mail am Aufgaben-Tag ---------- */
 
 /**
@@ -131,7 +242,7 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
     if (!prev || bis > prev.bis) latest.set(key, { kunde, bis, paket, bezahltAm: row.datum, notiz: note });
   }
 
-  const ideas = await readTaskIdeas(supabaseAdmin).catch(() => ({} as Record<string, string>));
+  const ideas = await ensureAutoTaskIdeas(supabaseAdmin).catch(() => readTaskIdeas(supabaseAdmin).catch(() => ({} as Record<string, string>)));
   const due = [...latest.values()]
     .filter((c) => planLongtermTasks(c, today).dates.includes(today))
     .map((c) => ({ kunde: c.kunde, paket: c.paket, idee: ideas[ideaKey(c.kunde, today)] ?? "" }));

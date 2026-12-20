@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { listLongtermClients, updateLongtermEntry, listLongtermTaskIdeas, saveLongtermTaskIdea, type LongtermClient } from "@/lib/longterm.functions";
+import { listLongtermClients, updateLongtermEntry, listLongtermTaskIdeas, saveLongtermTaskIdea, rerollLongtermTaskIdea, type LongtermClient } from "@/lib/longterm.functions";
 import { planLongtermTasks, formatTaskDate } from "@/lib/longterm-tasks";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { listPreparationClients, listPreparationRequests, setPreparationRequestStatus } from "@/lib/preparation.functions";
@@ -805,18 +805,19 @@ function LongtermOverview() {
 function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; todayKey: string }) {
   const ideasFn = useServerFn(listLongtermTaskIdeas);
   const ideasQ = useQuery({ queryKey: ["longterm-task-ideas"], queryFn: () => ideasFn(), staleTime: 60_000 });
-  const [openDate, setOpenDate] = useState<string | null>(null);
   const plan = planLongtermTasks(client, todayKey);
+  const nextDate = plan.dates.find((d) => d >= todayKey) ?? null;
+  const [openDate, setOpenDate] = useState<string | null>(nextDate);
   if (!plan.dates.length && !plan.meta) return null;
   const ideas = (ideasQ.data ?? {}) as Record<string, string>;
   const ideaFor = (d: string) => ideas[`${client.kunde.trim().toLowerCase()}|${d}`] ?? "";
   const next = plan.dates.find((d) => d >= todayKey);
   return (
-    <details className="w-full text-xs">
+    <details className="w-full text-xs" open={Boolean(nextDate)}>
       <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
         Aufgaben: {plan.done} von {plan.total} erledigt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
       </summary>
-      <div className="mt-1 text-[0.65rem] text-vanilla/45">Termin antippen, um deine Idee für die Aufgabe zu notieren.</div>
+      <div className="mt-1 text-[0.65rem] text-vanilla/45">Die Aufgaben stehen schon automatisch drin. Tag antippen: lesen, ändern, „Neue Aufgabe“ oder per WhatsApp schicken.</div>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {plan.dates.map((d) => {
           const has = Boolean(ideaFor(d));
@@ -832,15 +833,23 @@ function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; today
           );
         })}
       </div>
-      {openDate && <LongtermIdeaEditor key={openDate} kunde={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} />}
+      {openDate && <LongtermIdeaEditor key={openDate} kunde={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} reroll />}
     </details>
   );
 }
 
-function LongtermIdeaEditor({ kunde, date, initial, onDone, label }: { kunde: string; date: string; initial: string; onDone: () => void; label?: string }) {
+function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll }: { kunde: string; date: string; initial: string; onDone: () => void; label?: string; reroll?: boolean }) {
   const qc = useQueryClient();
   const saveFn = useServerFn(saveLongtermTaskIdea);
   const [text, setText] = useState(initial);
+  const rerollFn = useServerFn(rerollLongtermTaskIdea);
+  const rerollMut = useMutation({
+    mutationFn: () => rerollFn({ data: { kunde, date } }),
+    onSuccess: async (res) => {
+      setText(res.text);
+      await qc.invalidateQueries({ queryKey: ["longterm-task-ideas"] });
+    },
+  });
   const mut = useMutation({
     mutationFn: () => saveFn({ data: { kunde, date, text } }),
     onSuccess: async () => {
@@ -850,7 +859,7 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label }: { kunde: st
   });
   return (
     <div className="mt-2 border border-champagne/25 bg-card p-2">
-      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-champagne">Idee für {formatTaskDate(date)} · {label ?? kunde}</div>
+      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-champagne">{reroll ? "Aufgabe" : "Idee"} für {formatTaskDate(date)} · {label ?? kunde}</div>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -863,6 +872,11 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label }: { kunde: st
         <button type="button" disabled={mut.isPending} onClick={() => mut.mutate()} className="btn-outline-gold !py-1.5 !px-3 !text-[0.6rem] disabled:opacity-40">
           {mut.isPending ? "Speichert…" : "Speichern"}
         </button>
+        {reroll && (
+          <button type="button" disabled={rerollMut.isPending} onClick={() => rerollMut.mutate()} className="border border-champagne/40 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-champagne hover:bg-champagne/10 disabled:opacity-40">
+            {rerollMut.isPending ? "Sucht…" : "Neue Aufgabe"}
+          </button>
+        )}
         {text.trim() && (
           <a
             href={`https://wa.me/?text=${encodeURIComponent(text.trim())}`}
@@ -875,6 +889,7 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label }: { kunde: st
         )}
         <button type="button" onClick={onDone} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-vanilla">Abbrechen</button>
         {mut.error && <span className="text-bordeaux">{(mut.error as Error).message}</span>}
+        {rerollMut.error && <span className="text-bordeaux">{(rerollMut.error as Error).message}</span>}
       </div>
     </div>
   );

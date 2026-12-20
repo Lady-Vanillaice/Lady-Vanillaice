@@ -140,8 +140,28 @@ export const listLongtermTaskIdeas = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { readTaskIdeas } = await import("./longterm-reminder.server");
-    return readTaskIdeas(db);
+    const { readTaskIdeas, ensureAutoTaskIdeas } = await import("./longterm-reminder.server");
+    try {
+      return await ensureAutoTaskIdeas(db);
+    } catch (err) {
+      console.error("Automatische Aufgaben fehlgeschlagen", err);
+      return readTaskIdeas(db);
+    }
+  });
+
+/** „Neue Aufgabe“: andere, noch nie benutzte Aufgabe für diesen Tag. */
+export const rerollLongtermTaskIdea = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      kunde: z.string().trim().min(1).max(120),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { rerollTaskIdea } = await import("./longterm-reminder.server");
+    return { text: await rerollTaskIdea(db, data.kunde, data.date) };
   });
 
 export const saveLongtermTaskIdea = createServerFn({ method: "POST" })
