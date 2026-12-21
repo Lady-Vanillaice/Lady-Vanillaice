@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Copy, RefreshCw } from "lucide-react";
+import { partnerGuide } from "@/lib/partner-guide";
 import { getPartnerSync, runPartnerSync } from "@/lib/partner-sync.functions";
 
 /** Verbindung mit Jolies Kalender: Stand, Abgleich von Hand, Link für Jolie. */
@@ -9,7 +10,7 @@ export function PartnerSyncCard() {
   const queryClient = useQueryClient();
   const load = useServerFn(getPartnerSync);
   const run = useServerFn(runPartnerSync);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"guide" | "link" | null>(null);
   const stateQ = useQuery({ queryKey: ["partner-sync"], queryFn: () => load() });
   const sync = useMutation({
     mutationFn: () => run(),
@@ -20,13 +21,15 @@ export function PartnerSyncCard() {
     ? new Date(stateQ.data.lastOk).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" })
     : null;
 
-  async function copyLink() {
+  const guide = stateQ.data ? partnerGuide(stateQ.data.apiKey) : "";
+
+  async function copy(kind: "guide" | "link") {
     try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(kind === "guide" ? guide : link);
+      setCopied(kind);
+      setTimeout(() => setCopied(null), 2000);
     } catch {
-      // Zwischenablage gesperrt: Der Link steht darunter und lässt sich markieren.
+      // Zwischenablage gesperrt: Der Text steht darunter und lässt sich markieren.
     }
   }
 
@@ -55,14 +58,29 @@ export function PartnerSyncCard() {
         <button type="button" disabled={sync.isPending} onClick={() => sync.mutate()} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
           <RefreshCw size={13} /> {sync.isPending ? "Gleicht ab …" : "Jetzt abgleichen"}
         </button>
-        <button type="button" disabled={!link} onClick={copyLink} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
-          <Copy size={13} /> {copied ? "Kopiert" : "Kalender-Link für Jolie kopieren"}
+        <button type="button" disabled={!guide} onClick={() => copy("guide")} className="btn-gold !py-2 !px-3 !text-[0.65rem]">
+          <Copy size={13} /> {copied === "guide" ? "Kopiert" : "Anleitung für Jolie kopieren"}
         </button>
       </div>
-      {link && <p className="select-all break-all font-mono text-xs text-vanilla/50">{link}</p>}
       <p className="text-xs text-vanilla/50">
-        Der Link zeigt nur eure Duo-Termine mit Uhrzeit und Ort, keine Kundennamen, Wünsche oder Preise. Nur an Jolie geben.
+        In der Anleitung steht ein geheimer Schlüssel. Damit sieht Jolie Name, Kontakt, Vorlieben, Tabus und Safeword
+        eurer gemeinsamen Duo-Kunden, aber keine Preise. Nur direkt an Jolie schicken.
       </p>
+      {guide && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-champagne">Anleitung ansehen</summary>
+          <pre className="mt-2 max-h-80 select-all overflow-auto whitespace-pre-wrap break-words border border-champagne/15 p-3 font-sans text-vanilla/70">{guide}</pre>
+        </details>
+      )}
+      {link && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-champagne">Einfacher Kalender-Link (nur Uhrzeiten, ohne Kundendaten)</summary>
+          <p className="mt-2 select-all break-all font-mono text-vanilla/50">{link}</p>
+          <button type="button" onClick={() => copy("link")} className="mt-2 text-champagne underline">
+            {copied === "link" ? "Kopiert" : "Link kopieren"}
+          </button>
+        </details>
+      )}
     </div>
   );
 }

@@ -105,6 +105,7 @@ import { Route as AuthenticatedAdminWartelisteRouteImport } from './routes/_auth
 import { Route as ApiCronBookingEmailsRouteImport } from './routes/api/cron/booking-emails'
 import { Route as ApiCronDailyBackupRouteImport } from './routes/api/cron/daily-backup'
 import { Route as ApiPublicDuoResponseRouteImport } from './routes/api/public/duo-response'
+import { Route as ApiPublicPartnerTermineRouteImport } from './routes/api/public/partner-termine'
 import { Route as LovableEmailSuppressionRouteImport } from './routes/lovable/email/suppression'
 import { Route as AuthenticatedAdminBuchungIdRouteImport } from './routes/_authenticated/admin.buchung.$id'
 import { Route as AuthenticatedAdminEmailVorschauLogIdRouteImport } from './routes/_authenticated/admin.email-vorschau.$logId'
@@ -613,6 +614,11 @@ const ApiPublicDuoResponseRoute = ApiPublicDuoResponseRouteImport.update({
   path: '/api/public/duo-response',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPartnerTermineRoute = ApiPublicPartnerTermineRouteImport.update({
+  id: '/api/public/partner-termine',
+  path: '/api/public/partner-termine',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailSuppressionRoute = LovableEmailSuppressionRouteImport.update({
   id: '/lovable/email/suppression',
   path: '/lovable/email/suppression',
@@ -755,6 +761,7 @@ export interface FileRoutesByFullPath {
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
   '/api/cron/daily-backup': typeof ApiCronDailyBackupRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
+  '/api/public/partner-termine': typeof ApiPublicPartnerTermineRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/buchung/$id': typeof AuthenticatedAdminBuchungIdRoute
@@ -859,6 +866,7 @@ export interface FileRoutesByTo {
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
   '/api/cron/daily-backup': typeof ApiCronDailyBackupRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
+  '/api/public/partner-termine': typeof ApiPublicPartnerTermineRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/buchung/$id': typeof AuthenticatedAdminBuchungIdRoute
@@ -966,6 +974,7 @@ export interface FileRoutesById {
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
   '/api/cron/daily-backup': typeof ApiCronDailyBackupRoute
   '/api/public/duo-response': typeof ApiPublicDuoResponseRoute
+  '/api/public/partner-termine': typeof ApiPublicPartnerTermineRoute
   '/lovable/email/suppression': typeof LovableEmailSuppressionRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/buchung/$id': typeof AuthenticatedAdminBuchungIdRoute
@@ -1073,6 +1082,7 @@ export interface FileRouteTypes {
     | '/api/cron/booking-emails'
     | '/api/cron/daily-backup'
     | '/api/public/duo-response'
+    | '/api/public/partner-termine'
     | '/lovable/email/suppression'
     | '/admin/'
     | '/admin/buchung/$id'
@@ -1177,6 +1187,7 @@ export interface FileRouteTypes {
     | '/api/cron/booking-emails'
     | '/api/cron/daily-backup'
     | '/api/public/duo-response'
+    | '/api/public/partner-termine'
     | '/lovable/email/suppression'
     | '/admin'
     | '/admin/buchung/$id'
@@ -1283,6 +1294,7 @@ export interface FileRouteTypes {
     | '/api/cron/booking-emails'
     | '/api/cron/daily-backup'
     | '/api/public/duo-response'
+    | '/api/public/partner-termine'
     | '/lovable/email/suppression'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/buchung/$id'
@@ -1370,6 +1382,7 @@ export interface RootRouteChildren {
   ApiCronBookingEmailsRoute: typeof ApiCronBookingEmailsRoute
   ApiCronDailyBackupRoute: typeof ApiCronDailyBackupRoute
   ApiPublicDuoResponseRoute: typeof ApiPublicDuoResponseRoute
+  ApiPublicPartnerTermineRoute: typeof ApiPublicPartnerTermineRoute
   LovableEmailSuppressionRoute: typeof LovableEmailSuppressionRoute
   ApiPublicCalendarSplatRoute: typeof ApiPublicCalendarSplatRoute
   ApiPublicHooksPaymentRemindersRoute: typeof ApiPublicHooksPaymentRemindersRoute
@@ -2052,6 +2065,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDuoResponseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/partner-termine': {
+      id: '/api/public/partner-termine'
+      path: '/api/public/partner-termine'
+      fullPath: '/api/public/partner-termine'
+      preLoaderRoute: typeof ApiPublicPartnerTermineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/suppression': {
       id: '/lovable/email/suppression'
       path: '/lovable/email/suppression'
@@ -2254,6 +2274,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCronBookingEmailsRoute: ApiCronBookingEmailsRoute,
   ApiCronDailyBackupRoute: ApiCronDailyBackupRoute,
   ApiPublicDuoResponseRoute: ApiPublicDuoResponseRoute,
+  ApiPublicPartnerTermineRoute: ApiPublicPartnerTermineRoute,
   LovableEmailSuppressionRoute: LovableEmailSuppressionRoute,
   ApiPublicCalendarSplatRoute: ApiPublicCalendarSplatRoute,
   ApiPublicHooksPaymentRemindersRoute: ApiPublicHooksPaymentRemindersRoute,

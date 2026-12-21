@@ -1,8 +1,8 @@
 // Abgleich mit dem Kalender von Jolie Berrie (jolie-berrie.de).
 // Bestätigt Jolie an einem gemeinsamen Duo-Tag einen Termin, wird er hier
 // automatisch als Duo-Termin eingetragen und die Chefin bekommt eine Push.
-// Jolies Seite zeigt öffentlich nur Zeiten, keine Kundendaten. Name, Preis und
-// Vorlieben ergänzt die Chefin danach selbst.
+// Jolies Seite zeigt öffentlich nur Zeiten. Die Kundendaten schickt Jolies Admin
+// geschützt an /api/public/partner-termine (siehe partner-api.server.ts).
 import {
   PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar, suggestedDuoPrice,
   type PartnerAppointment,
@@ -26,12 +26,15 @@ const missing = (error: { statusCode?: string | number; code?: string; message?:
     ["NoSuchBucket", "NoSuchKey"].includes(error.code ?? "") ||
     ["Bucket not found", "Object not found"].includes(error.message ?? ""));
 
-/** Eigener Schlüssel für Jolies Kalender-Link. Verrät den Haupt-Schlüssel nicht. */
-export async function partnerFeedToken(): Promise<string> {
+/** Eigene Schlüssel für Jolie (Kalender-Link bzw. Kundendaten). Verraten den Haupt-Schlüssel nicht. */
+export const partnerFeedToken = () => derivedKey("partner-feed:jolie");
+export const partnerApiKey = () => derivedKey("partner-api:jolie");
+
+async function derivedKey(label: string): Promise<string> {
   const secret = process.env.CALENDAR_FEED_TOKEN;
   if (!secret) throw new Error("CALENDAR_FEED_TOKEN nicht gesetzt");
   const { createHmac } = await import("node:crypto");
-  return createHmac("sha256", secret).update("partner-feed:jolie").digest("hex").slice(0, 40);
+  return createHmac("sha256", secret).update(label).digest("hex").slice(0, 40);
 }
 
 export async function loadPartnerSyncState(db: any): Promise<PartnerSyncState> {
@@ -65,21 +68,37 @@ async function fetchPartnerCalendar(): Promise<PartnerAppointment[]> {
   return parsed;
 }
 
-const when = (ms: number) =>
+export const when = (ms: number) =>
   new Date(ms).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" });
 
-type SlotRow = {
+export const AUTO_NAME = "Kunde von Jolie";
+
+export type AppointmentDetails = {
+  guest_name: string;
+  guest_email: string;
+  guest_phone: string | null;
+  message: string;
+  admin_note: string;
+  price: number | null;
+};
+
+export type SlotRow = {
   id: string; starts_at: string; ends_at: string; status: string; location: string;
   is_duo: boolean | null; duo_partner: string | null; is_content_shoot: boolean | null;
   buffer_minutes: number | null; is_hidden: boolean | null;
 };
 
 /** Trägt den Termin ein: gebuchtes Zeitfenster + bestätigte Buchung, freie Zeit wird gekürzt. */
-async function insertAppointment(db: any, item: PartnerAppointment, open: SlotRow[]) {
+export async function insertAppointment(
+  db: any,
+  item: Pick<PartnerAppointment, "startMs" | "endMs">,
+  open: SlotRow[],
+  details?: AppointmentDetails,
+) {
   const startIso = new Date(item.startMs).toISOString();
   const endIso = new Date(item.endMs).toISOString();
   const minutes = Math.round((item.endMs - item.startMs) / 60_000);
-  const price = suggestedDuoPrice(minutes);
+  const price = details?.price ?? suggestedDuoPrice(minutes);
 
   const { data: slot, error: slotErr } = await db
     .from("availability_slots")
@@ -96,14 +115,15 @@ async function insertAppointment(db: any, item: PartnerAppointment, open: SlotRo
     .from("bookings")
     .insert({
       slot_id: slot.id,
-      guest_name: "Kunde von Jolie",
-      guest_email: `manuell+${crypto.randomUUID().slice(0, 8)}@intern.local`,
+      guest_name: details?.guest_name ?? AUTO_NAME,
+      guest_email: details?.guest_email ?? `manuell+${crypto.randomUUID().slice(0, 8)}@intern.local`,
+      guest_phone: details?.guest_phone ?? null,
       duration: "Duo Session",
       duration_minutes: minutes,
       requested_start: startIso,
-      message: "Quelle: Kollegin\n\n—\nAutomatisch aus Jolies Kalender übernommen.",
+      message: details?.message ?? "Quelle: Kollegin\n\n—\nAutomatisch aus Jolies Kalender übernommen.",
       status: "confirmed",
-      admin_note: setSessionTypeInNote(note, { isDuo: true, partner: PARTNER_NAME }),
+      admin_note: setSessionTypeInNote(details?.admin_note ?? note, { isDuo: true, partner: PARTNER_NAME }),
       anzahlung: 0,
       anzahlung_method: "Bar",
       anzahlung_paid: false,
@@ -143,6 +163,39 @@ async function insertAppointment(db: any, item: PartnerAppointment, open: SlotRo
   return booking.id as string;
 }
 
+/** Prüft, ob die Zeit bei der Chefin frei ist und zu einem Duo-Fenster mit Jolie gehört. */
+export async function checkAppointmentTime(
+  db: any,
+  item: Pick<PartnerAppointment, "startMs" | "endMs">,
+  hidden: Record<string, string>,
+) {
+  const { data, error } = await db
+    .from("availability_slots")
+    .select("id, starts_at, ends_at, status, location, is_duo, duo_partner, is_content_shoot, buffer_minutes, is_hidden")
+    .lt("starts_at", new Date(item.endMs).toISOString())
+    .gt("ends_at", new Date(item.startMs).toISOString());
+  if (error) throw new Error(error.message);
+  const rows = ((data ?? []) as SlotRow[]).filter((row) => !row.is_content_shoot);
+  const busy = rows.filter((row) => row.status !== "open");
+  const open = rows.filter((row) => row.status === "open" && !row.is_hidden);
+  const withPartner = (row: SlotRow) =>
+    Boolean(row.is_duo) &&
+    (row.duo_partner?.replace(OPTIONAL_DUO_PREFIX, "").trim() || hidden[berlinDay(new Date(row.starts_at).getTime())] || "")
+      .toLowerCase()
+      .includes(PARTNER_KEYWORD);
+  // Die ganze Zeit muss frei sein (Fenster können direkt aneinandergrenzen).
+  let covered = item.startMs;
+  for (const row of [...open].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
+    if (new Date(row.starts_at).getTime() <= covered) covered = Math.max(covered, new Date(row.ends_at).getTime());
+  }
+  return {
+    open,
+    /** Derselbe Duo-Termin steht schon im Terminplan. */
+    same: busy.find((row) => new Date(row.starts_at).getTime() === item.startMs && withPartner(row)) ?? null,
+    free: busy.length === 0 && open.length > 0 && open.every(withPartner) && covered >= item.endMs,
+  };
+}
+
 export async function syncPartnerCalendar(db: any): Promise<{ imported: number; state: PartnerSyncState }> {
   const state = await loadPartnerSyncState(db);
   let items: PartnerAppointment[];
@@ -165,29 +218,11 @@ export async function syncPartnerCalendar(db: any): Promise<{ imported: number; 
       delete known.goneNotified;
       continue;
     }
-    const { data, error } = await db
-      .from("availability_slots")
-      .select("id, starts_at, ends_at, status, location, is_duo, duo_partner, is_content_shoot, buffer_minutes, is_hidden")
-      .lt("starts_at", new Date(item.endMs).toISOString())
-      .gt("ends_at", new Date(item.startMs).toISOString());
-    if (error) throw new Error(error.message);
-    const rows = ((data ?? []) as SlotRow[]).filter((row) => !row.is_content_shoot);
-    const busy = rows.filter((row) => row.status !== "open");
-    const open = rows.filter((row) => row.status === "open" && !row.is_hidden);
-
+    const { open, same, free } = await checkAppointmentTime(db, item, hidden);
     let bookingId: string | null = null;
-    if (busy.some((row) => new Date(row.starts_at).getTime() === item.startMs && row.is_duo)) {
-      // Steht schon im Terminplan, nichts zu tun.
-    } else {
-      const partner = (row: SlotRow) =>
-        (row.duo_partner?.replace(OPTIONAL_DUO_PREFIX, "").trim() || hidden[berlinDay(new Date(row.starts_at).getTime())] || "").toLowerCase();
-      const duoWindow = open.length > 0 && open.every((row) => row.is_duo && partner(row).includes(PARTNER_KEYWORD));
-      // Die ganze Zeit muss bei mir frei sein (Fenster können direkt aneinandergrenzen).
-      let covered = item.startMs;
-      for (const row of [...open].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
-        if (new Date(row.starts_at).getTime() <= covered) covered = Math.max(covered, new Date(row.ends_at).getTime());
-      }
-      if (busy.length === 0 && duoWindow && covered >= item.endMs) {
+    // Steht der Termin schon im Terminplan, ist nichts zu tun.
+    if (!same) {
+      if (free) {
         bookingId = await insertAppointment(db, item, open);
         imported += 1;
         await sendAdminPush({

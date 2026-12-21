@@ -14,9 +14,9 @@ export const getPartnerSync = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { loadPartnerSyncState, partnerFeedToken } = await import("./partner-sync.server");
-    const [state, token] = await Promise.all([loadPartnerSyncState(db), partnerFeedToken()]);
-    return { lastOk: state.lastOk, lastError: state.lastError, feedPath: `/api/public/calendar/${token}/partner.ics` };
+    const { loadPartnerSyncState, partnerApiKey, partnerFeedToken } = await import("./partner-sync.server");
+    const [state, token, apiKey] = await Promise.all([loadPartnerSyncState(db), partnerFeedToken(), partnerApiKey()]);
+    return { lastOk: state.lastOk, lastError: state.lastError, apiKey, feedPath: `/api/public/calendar/${token}/partner.ics` };
   });
 
 export const runPartnerSync = createServerFn({ method: "POST" })
