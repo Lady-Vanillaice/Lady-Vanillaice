@@ -11,6 +11,8 @@ const ID_RE = /^Jolie-Termin-ID:\s*([A-Za-z0-9_-]+)\s*$/m;
 const isInternalMail = (email?: string | null) => !email || /@intern\.local$/i.test(email);
 const validMail = (email?: string | null) =>
   email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email.toLowerCase() : null;
+// Datenbank-Regel: 6 bis 40 Zeichen.
+const validPhone = (phone?: string | null) => (phone && phone.length >= 6 && phone.length <= 40 ? phone : null);
 
 type BookingRow = {
   id: string; guest_name: string; guest_email: string; guest_phone: string | null; message: string | null;
@@ -19,11 +21,12 @@ type BookingRow = {
 const BOOKING_COLUMNS = "id, guest_name, guest_email, guest_phone, message, admin_note, requested_start, duration_minutes, status";
 
 function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
+  // Safeword und Tabus zuerst: Die Datenbank erlaubt 2000 Zeichen, gekürzt wird hinten.
   const sections = [
-    input.vorlieben ? `Vorlieben & Wünsche:\n${input.vorlieben}` : null,
+    input.safeword ? `Safeword:\n${input.safeword}` : null,
     input.tabus ? `Tabus & Grenzen:\n${input.tabus}` : null,
     input.gesundheit ? `Gesundheitliche Hinweise:\n${input.gesundheit}` : null,
-    input.safeword ? `Safeword:\n${input.safeword}` : null,
+    input.vorlieben ? `Vorlieben & Wünsche:\n${input.vorlieben}` : null,
   ];
   const message = [
     "Quelle: Kollegin",
@@ -31,7 +34,7 @@ function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
     ...sections,
     input.nachricht ? `Nachricht:\n${input.nachricht}` : null,
     "—\nAutomatisch von Jolie übernommen.",
-  ].filter(Boolean).join("\n\n");
+  ].filter(Boolean).join("\n\n").slice(0, 2000);
   const price = input.preis == null ? null : Math.round(input.preis / 5) * 5;
   const note = [
     ...sections,
@@ -43,7 +46,7 @@ function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
   return {
     guest_name: input.name ?? AUTO_NAME,
     guest_email: validMail(input.email) ?? `manuell+${crypto.randomUUID().slice(0, 8)}@intern.local`,
-    guest_phone: input.whatsapp,
+    guest_phone: validPhone(input.whatsapp),
     message,
     admin_note: note,
     price,
@@ -77,7 +80,7 @@ async function enrichBooking(db: any, booking: BookingRow, input: PartnerAppoint
       ID_RE.test(note) ? null : `${ID_LABEL} ${input.id}`,
     ].filter(Boolean);
     update = {
-      ...(!booking.guest_phone && input.whatsapp ? { guest_phone: input.whatsapp } : {}),
+      ...(!booking.guest_phone && details.guest_phone ? { guest_phone: details.guest_phone } : {}),
       ...(extra.length ? { admin_note: [note, ...extra].filter(Boolean).join("\n\n") } : {}),
     };
   }
