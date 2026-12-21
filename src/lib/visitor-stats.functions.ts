@@ -30,7 +30,7 @@ function visitSource(referrer?: string, utmSource?: string) {
 
 const SOURCE_LABELS: Record<string, string> = {
   direkt: "Direkt / Lesezeichen / App",
-  intern: "Über eine andere Unterseite",
+  intern: "Eigene Homepage (andere Seite zuerst geöffnet)",
   google: "Google",
   instagram: "Instagram",
   facebook: "Facebook",
@@ -39,7 +39,44 @@ const SOURCE_LABELS: Record<string, string> = {
   duckduckgo: "DuckDuckGo",
   telegram: "Telegram",
   whatsapp: "WhatsApp",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  studio60: "Studio60 München",
+  "royal-empire": "Royal Empire",
+  dominaforum: "Dominaforum",
+  "ruby-june": "Ruby June",
 };
+
+// Verschiedene Schreibweisen derselben Quelle (Kürzel, Link-Adressen) zusammenfassen.
+const SOURCE_ALIASES: Record<string, string> = {
+  ig: "instagram",
+  "instagram.com": "instagram",
+  fb: "facebook",
+  "facebook.com": "facebook",
+  twitter: "x",
+  "l.wl.co": "whatsapp", // Link-Weiterleitung von WhatsApp
+  "wl.co": "whatsapp",
+  "wa.me": "whatsapp",
+  "tiktok.com": "tiktok",
+  "youtube.com": "youtube",
+  "m.youtube.com": "youtube",
+  "youtu.be": "youtube",
+  "studio60-muenchen.de": "studio60",
+  "studio60.de": "studio60",
+  "royal-empire.de": "royal-empire",
+  "dominaforum.net": "dominaforum",
+  "ruby-june.de": "ruby-june",
+};
+
+function canonicalSource(source: string) {
+  const key = source.trim().toLowerCase().replace(/^www\./, "");
+  return SOURCE_ALIASES[key] ?? key;
+}
+
+// Unbekannte Webseiten behalten ihre Adresse, nur mit großem Anfangsbuchstaben.
+function sourceLabel(key: string) {
+  return SOURCE_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+}
 
 function berlinDateKey(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -157,10 +194,11 @@ export const getHomepageVisitStats = createServerFn({ method: "GET" })
       const counts = new Map<string, number>();
       for (const row of list) {
         if (!row.source) continue;
-        counts.set(row.source, (counts.get(row.source) ?? 0) + 1);
+        const key = canonicalSource(row.source);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
       }
       return [...counts.entries()]
-        .map(([key, visitors]) => ({ key, label: SOURCE_LABELS[key] ?? key, visitors }))
+        .map(([key, visitors]) => ({ key, label: sourceLabel(key), visitors }))
         .sort((a, b) => b.visitors - a.visitors);
     };
     const sourcesThisMonth = countSources(rows.filter((row) => row.date.startsWith(currentMonth)));
