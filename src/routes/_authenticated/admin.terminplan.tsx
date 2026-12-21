@@ -775,25 +775,30 @@ function LongtermOverview() {
           const left = daysLeft(c.bis);
           const tone = left < 0 ? "text-bordeaux" : left <= 3 ? "text-amber-200" : "text-vanilla/70";
           return (
-            <div key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-champagne/10 pb-2 last:border-0 last:pb-0">
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setEditingId(editingId === c.id ? null : c.id)}
-                  className="font-medium text-vanilla underline decoration-champagne/40 underline-offset-4 hover:text-champagne"
-                >
-                  {c.kunde}
-                </button>
+            <details key={c.id} className="border-b border-champagne/10 pb-2 last:border-0 last:pb-0">
+              <summary className="cursor-pointer py-1 marker:text-champagne">
+                <span className="font-medium text-vanilla">{c.kunde}</span>
                 <span className="ml-2 text-xs uppercase tracking-[0.14em] text-champagne">{c.paket}</span>
-                <span className="ml-2 text-xs text-vanilla/50">{c.summe.toLocaleString("de-DE")} €{c.summe !== c.betrag ? " gesamt" : ""}</span>
+                <span className={`mt-0.5 block pl-4 text-xs ${tone}`}>
+                  bis {fmt(c.bis)}
+                  {left < 0 ? " · abgelaufen" : left === 0 ? " · endet heute" : ` · noch ${left} ${left === 1 ? "Tag" : "Tage"}`}
+                </span>
+              </summary>
+              <div className="space-y-2 pb-1 pl-4 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-vanilla/60">{c.summe.toLocaleString("de-DE")} €{c.summe !== c.betrag ? " gesamt" : ""}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(editingId === c.id ? null : c.id)}
+                    className="border border-champagne/40 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-champagne hover:bg-champagne/10"
+                  >
+                    {editingId === c.id ? "Schließen" : "Bearbeiten"}
+                  </button>
+                </div>
+                {editingId === c.id && <LongtermEditForm client={c} onDone={() => setEditingId(null)} />}
+                <LongtermTaskDates client={c} todayKey={todayKey} />
               </div>
-              <div className={`text-sm ${tone}`}>
-                bis {fmt(c.bis)}
-                {left < 0 ? " · abgelaufen" : left === 0 ? " · endet heute" : ` · noch ${left} ${left === 1 ? "Tag" : "Tage"}`}
-              </div>
-              <LongtermTaskDates client={c} todayKey={todayKey} />
-              {editingId === c.id && <LongtermEditForm client={c} onDone={() => setEditingId(null)} />}
-            </div>
+            </details>
           );
         })}
       </div>
@@ -813,10 +818,10 @@ function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; today
   const ideaFor = (d: string) => ideas[`${client.kunde.trim().toLowerCase()}|${d}`] ?? "";
   const next = plan.dates.find((d) => d >= todayKey);
   return (
-    <details className="w-full text-xs" open={Boolean(nextDate)}>
-      <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
+    <div className="w-full text-xs">
+      <div className="text-vanilla/60">
         Aufgaben: {plan.done} von {plan.total} erledigt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
-      </summary>
+      </div>
       <div className="mt-1 text-[0.65rem] text-vanilla/45">Die Aufgaben stehen schon automatisch drin. Tag antippen: lesen, ändern, „Neue Aufgabe“ oder per WhatsApp schicken.</div>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {plan.dates.map((d) => {
@@ -833,8 +838,8 @@ function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; today
           );
         })}
       </div>
-      {openDate && <LongtermIdeaEditor key={openDate} kunde={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} reroll phone={ideas[`__phone__|${client.kunde.trim().toLowerCase()}`] ?? ""} />}
-    </details>
+      {openDate && !ideasQ.isLoading && <LongtermIdeaEditor key={openDate} kunde={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} reroll phone={ideas[`__phone__|${client.kunde.trim().toLowerCase()}`] ?? ""} />}
+    </div>
   );
 }
 
