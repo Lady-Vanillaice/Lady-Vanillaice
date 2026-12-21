@@ -27,6 +27,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { JumpCalendar, scrollToId } from "@/components/admin/JumpCalendar";
 import { DuoOverview } from "@/components/admin/duo-overview";
+import { PartnerSyncCard } from "@/components/admin/partner-sync-card";
 import {
   NewSlotForm,
   StatusBadge,
@@ -338,6 +339,9 @@ function AdminKalenderPage() {
           </AdminTabPanel>
 
           <AdminTabPanel when="duo" active={calendarTab}>
+            <div className="mb-6">
+              <PartnerSyncCard />
+            </div>
             <DuoOverview
               slots={regularSlots}
               hiddenDuoNames={hiddenDuoNames}

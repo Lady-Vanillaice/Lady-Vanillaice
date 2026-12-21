@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { realLocation } from "@/lib/slot-location";
 import { timingSafeEqual } from "node:crypto";
 import { parseSessionType } from "@/lib/session-type";
+import { PARTNER_KEYWORD, berlinDay } from "@/lib/partner-sync";
 
 const OPTIONAL_DUO_PREFIX = "OPTIONAL_DUO::";
 const SINGLE_COLOR = "#D0021B"; // rot
@@ -61,10 +62,13 @@ export const Route = createFileRoute("/api/public/calendar/$")({
         // Varianten: <token>.ics (alle), <token>/single.ics (nur Single), <token>/duo.ics (nur Duo).
         // Apple Kalender kann Farben nur pro Kalender, deshalb zwei getrennte Abos.
         const withoutExt = rawToken.endsWith(".ics") ? rawToken.slice(0, -4) : rawToken;
-        const variantMatch = withoutExt.match(/^(.*)\/(single|duo)$/i);
+        const variantMatch = withoutExt.match(/^(.*)\/(single|duo|partner)$/i);
         const token = variantMatch ? variantMatch[1] : withoutExt;
-        const variant = (variantMatch?.[2]?.toLowerCase() ?? "all") as "all" | "single" | "duo";
-        if (!safeEq(token, expected)) {
+        const variant = (variantMatch?.[2]?.toLowerCase() ?? "all") as "all" | "single" | "duo" | "partner";
+        // <eigener Schlüssel>/partner.ics: nur Duo-Termine mit Jolie, ohne Kundendaten.
+        const { partnerFeedToken } = await import("@/lib/partner-sync.server");
+        const requiredToken = variant === "partner" ? await partnerFeedToken() : expected;
+        if (!safeEq(token, requiredToken)) {
           return new Response("Not found", { status: 404 });
         }
 
@@ -84,6 +88,10 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           return new Response("Error", { status: 500 });
         }
 
+        const hiddenDuoNames = variant === "partner"
+          ? await (await import("@/lib/hidden-duo-names.server")).loadHiddenDuoNames()
+          : {};
+
         const lines: string[] = [
           "BEGIN:VCALENDAR",
           "VERSION:2.0",
@@ -94,10 +102,12 @@ export const Route = createFileRoute("/api/public/calendar/$")({
             ? "X-WR-CALNAME:Lady Vanillaice — Single"
             : variant === "duo"
             ? "X-WR-CALNAME:Lady Vanillaice — Duo"
+            : variant === "partner"
+            ? "X-WR-CALNAME:Duo-Termine mit Lady Vanillaice"
             : "X-WR-CALNAME:Lady Vanillaice — Buchungen",
           "X-WR-TIMEZONE:Europe/Berlin",
         ];
-        if (variant !== "all") {
+        if (variant === "single" || variant === "duo") {
           const color = variant === "single" ? SINGLE_COLOR : DUO_COLOR;
           lines.push(`X-APPLE-CALENDAR-COLOR:${color}`);
           lines.push(`COLOR:${variant === "single" ? "red" : "orange"}`);
@@ -118,18 +128,25 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           const sessionType = bookingSessionType(b, slot);
           if (variant === "single" && sessionType.isDuo) continue;
           if (variant === "duo" && !sessionType.isDuo) continue;
+          if (variant === "partner") {
+            if (!sessionType.isDuo || endDate.getTime() < Date.now() - 24 * 60 * 60_000) continue;
+            const partner = sessionType.partner?.replace(OPTIONAL_DUO_PREFIX, "").trim() || hiddenDuoNames[berlinDay(startDate.getTime())] || "";
+            if (!partner.toLowerCase().includes(PARTNER_KEYWORD)) continue;
+          }
           const tags: string[] = [];
           if (sessionType.isDuo) tags.push(`Duo${sessionType.partner ? ` mit ${sessionType.partner.replace(OPTIONAL_DUO_PREFIX, "")}` : ""}`);
           else tags.push("Single");
           if (slot?.is_content_shoot) tags.push("Content");
 
-          const title = `${b.guest_name ?? "Buchung"}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
+          const title = variant === "partner" ? "Duo-Session mit Lady Vanillaice" : `${b.guest_name ?? "Buchung"}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
           const descParts: string[] = [];
-          if (b.guest_email) descParts.push(`E-Mail: ${b.guest_email}`);
-          if (b.duration) descParts.push(`Dauer: ${b.duration}`);
-          if (b.message) descParts.push(`SESSION-ÜBERSICHT:\n${b.message}`);
-          if (b.admin_note) descParts.push(`Notiz: ${b.admin_note}`);
-          if (b.confirmation_note) descParts.push(`Bestätigung: ${b.confirmation_note}`);
+          if (variant !== "partner") {
+            if (b.guest_email) descParts.push(`E-Mail: ${b.guest_email}`);
+            if (b.duration) descParts.push(`Dauer: ${b.duration}`);
+            if (b.message) descParts.push(`SESSION-ÜBERSICHT:\n${b.message}`);
+            if (b.admin_note) descParts.push(`Notiz: ${b.admin_note}`);
+            if (b.confirmation_note) descParts.push(`Bestätigung: ${b.confirmation_note}`);
+          }
 
           lines.push("BEGIN:VEVENT");
           lines.push(fold(`UID:booking-${b.id}@lady-vanillaice.com`));

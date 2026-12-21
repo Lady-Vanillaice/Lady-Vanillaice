@@ -137,7 +137,14 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         } catch (taskError) {
           console.error("Longterm task reminder failed", taskError);
         }
-        return Response.json({ ok: failures.length === 0, scanned: bookings?.length ?? 0, reminders, followups, failures, longtermReminders, longtermTaskMails });
+        let partnerImported = 0;
+        try {
+          const { syncPartnerCalendar } = await import("@/lib/partner-sync.server");
+          partnerImported = (await syncPartnerCalendar(supabaseAdmin)).imported;
+        } catch (partnerError) {
+          console.error("Partner calendar sync failed", partnerError);
+        }
+        return Response.json({ partnerImported, ok: failures.length === 0, scanned: bookings?.length ?? 0, reminders, followups, failures, longtermReminders, longtermTaskMails });
       },
     },
   },
