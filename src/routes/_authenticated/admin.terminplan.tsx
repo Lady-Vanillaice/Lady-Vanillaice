@@ -755,8 +755,8 @@ function LongtermOverview() {
   }
   const upcomingDays = [...upcoming.entries()].sort(([a], [b]) => a.localeCompare(b));
   return (
-    <div className="mb-8 border border-champagne/40 bg-champagne/[0.06] p-4">
-      <div className="eyebrow mb-3 text-champagne">Langzeiterziehung</div>
+    <details open className="mb-8 border border-champagne/40 bg-champagne/[0.06] p-4">
+      <summary className="eyebrow mb-3 cursor-pointer text-champagne">Langzeiterziehung ({rows.length})</summary>
       {upcomingDays.length > 0 && (
         <div className="mb-3 border-b border-champagne/20 pb-3">
           <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-vanilla/50">Nächste Aufgaben-Tage (Erinnerung kommt am Tag per E-Mail)</div>
@@ -797,7 +797,7 @@ function LongtermOverview() {
           );
         })}
       </div>
-    </div>
+    </details>
   );
 }
 
