@@ -100,7 +100,7 @@ function parseUsed(raw: string | undefined): string[] {
   }
 }
 
-async function saveIdeasFile(db: any, ideas: Record<string, string>) {
+export async function saveIdeasFile(db: any, ideas: Record<string, string>) {
   const { privateLocationBucket } = await import("./private-booking-location.server");
   const bucket = await privateLocationBucket(db, true);
   if (!bucket) throw new Error("Der private Speicher ist nicht verfügbar.");
@@ -279,13 +279,18 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
     const { loadPrepClients, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage } = await import("./preparation");
     const { loadPrepRequests, paidRequestsAsClients } = await import("./preparation-requests.server");
     const prepClients = [...(await loadPrepClients(supabaseAdmin)), ...paidRequestsAsClients(await loadPrepRequests(supabaseAdmin))];
+    const { ensureAutoPrepMessages } = await import("./preparation-messages.server");
+    const prepIdeas = await ensureAutoPrepMessages(supabaseAdmin).catch((err) => {
+      console.error("Automatische Vorbereitungs-Nachrichten fehlgeschlagen", err);
+      return ideas;
+    });
     for (const c of prepClients) {
       if (!prepDates(c.paket, c.ab, c.sessionKey).includes(today)) continue;
       const [sy, sm, sd] = c.sessionKey.split("-");
       due.push({
         kunde: c.kunde,
         paket: `Vorbereitung ${c.paket} (${prepMessagesLabel(prepPackage(c.paket).perWeek)}) · Session am ${sd}.${sm}.${sy}`,
-        idee: ideas[ideaKey(prepIdeaKunde(c.bookingId), today)] ?? "",
+        idee: prepIdeas[ideaKey(prepIdeaKunde(c.bookingId), today)] ?? "",
       });
     }
   } catch (prepError) {

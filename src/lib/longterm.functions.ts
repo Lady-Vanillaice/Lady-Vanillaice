@@ -148,6 +148,12 @@ export const listLongtermTaskIdeas = createServerFn({ method: "GET" })
       console.error("Automatische Aufgaben fehlgeschlagen", err);
       ideas = await readTaskIdeas(db);
     }
+    try {
+      const { ensureAutoPrepMessages } = await import("./preparation-messages.server");
+      ideas = await ensureAutoPrepMessages(db);
+    } catch (err) {
+      console.error("Automatische Vorbereitungs-Nachrichten fehlgeschlagen", err);
+    }
     const phones = await loadLongtermPhones(db).catch(() => ({} as Record<string, string>));
     return { ...ideas, ...phones };
   });
@@ -163,6 +169,10 @@ export const rerollLongtermTaskIdea = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const db = await adminDb(context);
+    if (data.kunde.startsWith("vorbereitung:")) {
+      const { rerollPrepMessage } = await import("./preparation-messages.server");
+      return { text: await rerollPrepMessage(db, data.kunde, data.date) };
+    }
     const { rerollTaskIdea } = await import("./longterm-reminder.server");
     return { text: await rerollTaskIdea(db, data.kunde, data.date) };
   });

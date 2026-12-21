@@ -21,7 +21,7 @@ const Email = ({ dateLabel, clients = [] }: Props) => (
           {clients.map((c, i) => (
             <Text key={`${c.kunde}-${i}`} style={row}>
               <strong style={label}>{c.kunde}</strong> · {c.paket}
-              {c.idee ? <><br /><span style={{ whiteSpace: 'pre-wrap', color: '#5a4630' }}>Deine Idee: {c.idee}</span></> : null}
+              {c.idee ? <><br /><span style={{ whiteSpace: 'pre-wrap', color: '#5a4630' }}>{c.idee}</span></> : null}
             </Text>
           ))}
         </Section>

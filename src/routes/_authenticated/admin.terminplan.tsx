@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { listLongtermClients, updateLongtermEntry, listLongtermTaskIdeas, saveLongtermTaskIdea, rerollLongtermTaskIdea, type LongtermClient } from "@/lib/longterm.functions";
 import { planLongtermTasks, formatTaskDate } from "@/lib/longterm-tasks";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { listPreparationClients, listPreparationRequests, setPreparationRequestStatus } from "@/lib/preparation.functions";
-import { PREP_PACKAGES, PREP_PRICES_SLUG, daysBetween, parsePrepPrices, prepPrice, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage, type PrepClient } from "@/lib/preparation";
+import { PREP_PACKAGES, PREP_PRICES_SLUG, daysBetween, parsePrepPrices, prepPrice, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage, whatsappNumber, type PrepClient } from "@/lib/preparation";
 import { getSiteContent, upsertSiteContent } from "@/lib/site-content.functions";
 import { parseSessionType } from "@/lib/session-type";
 import { currentPartStart, isFreePhase, parsePlan, phaseDisplay, planPhaseTimes } from "@/lib/session-plan";
@@ -842,7 +842,10 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll, phone
   const qc = useQueryClient();
   const saveFn = useServerFn(saveLongtermTaskIdea);
   const [text, setText] = useState(initial);
-  const waNumber = (phone ?? "").replace(/[^\d+]/g, "").replace(/^\+/, "").replace(/^00/, "").replace(/^0/, "49");
+  const isPrep = kunde.startsWith("vorbereitung:");
+  const waNumber = whatsappNumber(phone);
+  // Texte kommen erst nach dem Öffnen vom Server: leeres Feld dann nachfüllen.
+  useEffect(() => { setText((current) => (current.trim() ? current : initial)); }, [initial]);
   const rerollFn = useServerFn(rerollLongtermTaskIdea);
   const rerollMut = useMutation({
     mutationFn: () => rerollFn({ data: { kunde, date } }),
@@ -860,7 +863,7 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll, phone
   });
   return (
     <div className="mt-2 border border-champagne/25 bg-card p-2">
-      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-champagne">{reroll ? "Aufgabe" : "Idee"} für {formatTaskDate(date)} · {label ?? kunde}</div>
+      <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-champagne">{isPrep ? "Nachricht" : reroll ? "Aufgabe" : "Idee"} für {formatTaskDate(date)} · {label ?? kunde}</div>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -875,7 +878,7 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll, phone
         </button>
         {reroll && (
           <button type="button" disabled={rerollMut.isPending} onClick={() => rerollMut.mutate()} className="border border-champagne/40 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-champagne hover:bg-champagne/10 disabled:opacity-40">
-            {rerollMut.isPending ? "Sucht…" : "Neue Aufgabe"}
+            {rerollMut.isPending ? "Sucht…" : isPrep ? "Neue Nachricht" : "Neue Aufgabe"}
           </button>
         )}
         {text.trim() && (
@@ -885,7 +888,7 @@ function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll, phone
             rel="noopener noreferrer"
             className="border border-emerald-400/50 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10"
           >
-            {waNumber ? `WhatsApp an ${kunde.split(" ")[0]}` : "WhatsApp Aufgabe teilen"}
+            {waNumber ? `WhatsApp an ${(label ?? kunde).split(" ")[0]}` : isPrep ? "WhatsApp Nachricht teilen" : "WhatsApp Aufgabe teilen"}
           </a>
         )}
         {reroll && !waNumber && (
@@ -976,8 +979,8 @@ function PreparationOverview() {
 function PreparationDates({ client, todayKey }: { client: PrepClient; todayKey: string }) {
   const ideasFn = useServerFn(listLongtermTaskIdeas);
   const ideasQ = useQuery({ queryKey: ["longterm-task-ideas"], queryFn: () => ideasFn(), staleTime: 60_000 });
-  const [openDate, setOpenDate] = useState<string | null>(null);
   const dates = prepDates(client.paket, client.ab, client.sessionKey);
+  const [openDate, setOpenDate] = useState<string | null>(dates.find((d) => d >= todayKey) ?? null);
   if (!dates.length) return null;
   const ideaKunde = prepIdeaKunde(client.bookingId);
   const ideas = (ideasQ.data ?? {}) as Record<string, string>;
@@ -989,7 +992,7 @@ function PreparationDates({ client, todayKey }: { client: PrepClient; todayKey: 
       <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
         Nachrichten: {done} von {dates.length} geschickt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
       </summary>
-      <div className="mt-1 text-[0.65rem] text-vanilla/45">Termin antippen, um deine Idee für die Nachricht zu notieren.</div>
+      <div className="mt-1 text-[0.65rem] text-vanilla/45">Die Texte stehen schon automatisch drin, passend zu seinen Vorlieben und Tabus. Lesen, ändern, „Neue Nachricht“ oder direkt per WhatsApp schicken.</div>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {dates.map((d) => (
           <button
@@ -1003,7 +1006,7 @@ function PreparationDates({ client, todayKey }: { client: PrepClient; todayKey: 
         ))}
       </div>
       {openDate && (
-        <LongtermIdeaEditor key={openDate} kunde={ideaKunde} label={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} />
+        <LongtermIdeaEditor key={openDate} kunde={ideaKunde} label={client.kunde} date={openDate} initial={ideaFor(openDate)} onDone={() => setOpenDate(null)} reroll phone={client.phone || ideas[`__phone__|${ideaKunde.toLowerCase()}`] || ""} />
       )}
     </details>
   );

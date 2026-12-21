@@ -133,6 +133,18 @@ export type PrepClient = {
   source?: "booking" | "anfrage";
 };
 
+/**
+ * Handynummer für wa.me-Links (nur Ziffern mit Ländervorwahl).
+ * Auch der häufige Tippfehler „049176…“ (statt 0049 oder +49) wird erkannt.
+ */
+export function whatsappNumber(phone: string | null | undefined) {
+  const raw = String(phone ?? "").replace(/\(0\)/g, "").replace(/[^\d+]/g, "");
+  if (raw.startsWith("+")) return raw.replace(/\+/g, "");
+  if (raw.startsWith("00")) return raw.slice(2);
+  if (/^0491[567]\d{8,}$/.test(raw)) return raw.slice(1);
+  return raw.replace(/^0/, "49");
+}
+
 /** Ideen-Schlüssel (gleiche Datei wie bei der Langzeiterziehung). */
 export const prepIdeaKunde = (bookingId: string) => `vorbereitung:${bookingId}`;
 
