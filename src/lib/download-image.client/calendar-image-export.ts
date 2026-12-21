@@ -137,7 +137,7 @@ function studioDetails(location: string) {
   }
   const comma = normalized.indexOf(",");
   return comma > 0
-    ? { studio: normalized.slice(0, comma).trim(), address: normalized.slice(comma + 1).trim() }
+    ? { studio: normalized.slice(0, comma).trim(), address: normalized.slice(comma + 1).replace(/\s*—\s*Raum\s.*$/, "").trim() }
     : { studio: normalized, address: "" };
 }
 
@@ -434,7 +434,8 @@ export async function exportCalendarImage(mode: CalendarExportMode) {
       ctx.textAlign = "right";
       ctx.fillStyle = COLORS.vanilla;
       ctx.font = '20px Arial, sans-serif';
-      ctx.fillText(details.studio, cardX + cardWidth - 30, y + 38);
+      // „Studio, Adresse“ wird vom Text-Layout in core.ts auf zwei Zeilen verteilt.
+      ctx.fillText(details.address ? `${details.studio}, ${details.address}` : details.studio, cardX + cardWidth - 30, y + 38);
       const tag = [
         slot.is_duo ? `DUO${slot.duo_partner ? ` · ${slot.duo_partner}` : ""}` : "",
         slot.is_content_shoot ? "CONTENT" : "",
