@@ -4,7 +4,7 @@ import type { TemplateEntry } from './registry'
 
 interface Props {
   dateLabel?: string
-  clients?: Array<{ kunde: string; paket: string; idee?: string }>
+  clients?: Array<{ kunde: string; paket: string; idee?: string; waLink?: string }>
 }
 
 const Email = ({ dateLabel, clients = [] }: Props) => (
@@ -19,10 +19,13 @@ const Email = ({ dateLabel, clients = [] }: Props) => (
         </Text>
         <Section style={card}>
           {clients.map((c, i) => (
-            <Text key={`${c.kunde}-${i}`} style={row}>
+            <React.Fragment key={`${c.kunde}-${i}`}>
+            <Text style={row}>
               <strong style={label}>{c.kunde}</strong> · {c.paket}
               {c.idee ? <><br /><span style={{ whiteSpace: 'pre-wrap', color: '#5a4630' }}>{c.idee}</span></> : null}
             </Text>
+            {c.waLink ? <Button href={c.waLink} style={waButton}>WhatsApp an {c.kunde.split(' ')[0]}</Button> : null}
+            </React.Fragment>
           ))}
         </Section>
         <Section style={{ marginTop: 22 }}>
@@ -48,7 +51,7 @@ export const template = {
     clients: [
       { kunde: 'Sklave A', paket: 'Premium', idee: 'Foto vom geputzten Bad schicken' },
       { kunde: 'Sklave B', paket: 'Basis' },
-      { kunde: 'Gast C', paket: 'Vorbereitung Plus (2 Nachrichten pro Woche) · Session am 18.12.2026', idee: 'Sprachnachricht: Was dich erwartet' },
+      { kunde: 'Gast C', paket: 'Vorbereitung Plus (2 Nachrichten pro Woche) · Session am 18.12.2026', idee: 'Sprachnachricht: Was dich erwartet', waLink: 'https://wa.me/?text=Hallo' },
     ],
   },
 } satisfies TemplateEntry
@@ -60,4 +63,5 @@ const p = { fontSize: 15, lineHeight: '24px', margin: '0 0 18px' }
 const card = { backgroundColor: '#faf7f2', border: '1px solid #ead9bf', padding: '18px 20px', borderRadius: 2 }
 const row = { fontSize: 15, lineHeight: '24px', margin: '4px 0', color: '#2a2018' }
 const label = { color: '#7a5c33', fontWeight: 600 as const }
+const waButton = { backgroundColor: '#1f8f4e', color: '#ffffff', padding: '10px 18px', fontSize: 14, textDecoration: 'none', margin: '4px 0 16px' }
 const button = { backgroundColor: '#b8945f', color: '#ffffff', padding: '12px 20px', fontSize: 14, textDecoration: 'none' }

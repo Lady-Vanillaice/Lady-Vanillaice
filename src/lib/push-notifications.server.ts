@@ -144,6 +144,8 @@ type NewBookingPush = {
   requestedStart?: string | null;
   /** z. B. "Duo Session", "Custom Content". Standard: Buchungsanfrage */
   kind?: string;
+  /** Gebuchtes Vorbereitungs-Paket, z. B. "Basis". */
+  preparation?: string | null;
 };
 
 function formatWhen(value?: string | null) {
@@ -157,7 +159,7 @@ export async function sendNewBookingPush(data: NewBookingPush) {
   const when = formatWhen(data.requestedStart);
   return sendAdminPush({
     title: data.kind ? `Neue Anfrage: ${data.kind}` : "Neue Buchungsanfrage",
-    body: `${data.guestName}${when ? ` · ${when}` : ""}`,
+    body: `${data.guestName}${when ? ` · ${when}` : ""}${data.preparation ? ` · mit Vorbereitung ${data.preparation}` : ""}`,
     url: `/admin/buchung/${data.bookingId}`,
     tag: `booking-${data.bookingId}`,
   });

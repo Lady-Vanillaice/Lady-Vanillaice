@@ -11,6 +11,7 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { parsePrepBlock, prepMessagesLabel, prepPackage } from '../preparation'
 
 interface Props {
   type?: string
@@ -30,7 +31,9 @@ const Email = ({
   duration,
   message,
   bookingId,
-}: Props) => (
+}: Props) => {
+  const prep = parsePrepBlock(message)
+  return (
   <Html lang="de" dir="ltr">
     <Head />
     <Preview>Neue {type ?? 'Termin'}anfrage über die Website</Preview>
@@ -44,6 +47,15 @@ const Email = ({
         <Text style={p}>
           Über die Website ist eine neue Anfrage eingegangen.
         </Text>
+
+        {prep ? (
+          <Section style={prepBox}>
+            <Text style={prepTitle}>Vorbereitung gebucht</Text>
+            <Text style={{ ...row, fontSize: 16 }}>
+              Paket {prep.paket}{prep.preis ? ` · ${prep.preis} €` : ''} · {prepMessagesLabel(prepPackage(prep.paket).perWeek)}
+            </Text>
+          </Section>
+        ) : null}
 
         <Section style={card}>
           <Text style={row}><strong style={label}>Name / Pseudonym:</strong> {guestName ?? '—'}</Text>
@@ -68,7 +80,8 @@ const Email = ({
       </Container>
     </Body>
   </Html>
-)
+  )
+}
 
 export const template = {
   component: Email,
@@ -93,6 +106,8 @@ const typeText = { fontSize: 28, fontWeight: 700, color: '#ffffff', letterSpacin
 const h1 = { fontSize: 22, color: '#b8945f', margin: '0 0 16px', fontWeight: 400 }
 const p = { fontSize: 15, lineHeight: '24px', margin: '0 0 18px' }
 const card = { backgroundColor: '#faf7f2', border: '1px solid #ead9bf', padding: '18px 20px', borderRadius: 2 }
+const prepBox = { backgroundColor: '#fff6e0', border: '2px solid #b8945f', padding: '14px 20px', borderRadius: 2, marginBottom: 18 }
+const prepTitle = { fontSize: 20, fontWeight: 700, color: '#7a5c33', margin: '0 0 4px' }
 const row = { fontSize: 14, lineHeight: '22px', margin: '4px 0', color: '#2a2018' }
 const label = { color: '#7a5c33', fontWeight: 600 as const }
 const link = { color: '#b8945f' }

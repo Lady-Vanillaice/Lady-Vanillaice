@@ -46,7 +46,7 @@ export function PreparationOverview() {
       <PreparationRequests />
       {upcomingDays.length > 0 && (
         <div className="mb-3 border-b border-champagne/20 pb-3">
-          <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-vanilla/50">Nächste Nachrichten-Tage (Erinnerung kommt am Tag per E-Mail)</div>
+          <div className="mb-1 text-[0.6rem] uppercase tracking-[0.16em] text-vanilla/50">Nächste Nachrichten-Tage (Erinnerung kommt am Tag aufs Handy und per E-Mail)</div>
           <div className="space-y-0.5 text-sm">
             {upcomingDays.map(([d, names]) => (
               <div key={d} className={d === todayKey ? "text-amber-200" : "text-vanilla/80"}>
@@ -92,7 +92,7 @@ function PreparationDates({ client, todayKey }: { client: PrepClient; todayKey: 
   const done = dates.filter((d) => d < todayKey).length;
   const next = dates.find((d) => d >= todayKey);
   return (
-    <details className="w-full text-xs">
+    <details className="w-full text-xs" open={next === todayKey}>
       <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
         Nachrichten: {done} von {dates.length} geschickt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
       </summary>
