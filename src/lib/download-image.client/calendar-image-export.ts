@@ -342,16 +342,14 @@ const DUO_PHOTO_HEIGHT = 660;
 // Download – versteckte, nicht freigegebene Namen ergeben hier kein Foto.
 async function loadDuoPhoto(mode: CalendarExportMode, slots: SlotRow[]) {
   if (mode.type !== "day") return null;
-  const duoSlots = slots.filter((slot) => slot.is_duo);
   const name = imageDuoNameFor(mode.dayKey);
-  const entry = duoSlots.length && name ? duoPartnerImage(name) : null;
+  const entry = name && slots.some((slot) => slot.is_duo) ? duoPartnerImage(name) : null;
   if (!entry) return null;
   try {
     const image = new Image();
     image.src = entry.src;
     await image.decode();
-    const optional = duoSlots.every((slot) => slot.duo_partner?.startsWith("OPTIONAL_DUO::"));
-    return { image, focusY: entry.focusY, caption: `${optional ? "Auch als Duo mit" : "Duo mit"} ${name}` };
+    return { image, focusY: entry.focusY, caption: `Duo mit ${name}` };
   } catch {
     // Ohne Foto weitermachen, das Kalenderbild soll trotzdem klappen.
     return null;
