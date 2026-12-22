@@ -270,6 +270,13 @@ export const deleteSlot = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Link zur Termin-Seite des Kunden (Countdown, Aufgaben, Chat) für E-Mails. */
+async function loadAppointmentUrl(bookingId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { appointmentUrlFor } = await import("./appointment-page.server");
+  return appointmentUrlFor(supabaseAdmin as any, bookingId);
+}
+
 const DECLINE_REASON_TEXTS = {
   services_not_offered:
     "Diese Leistungen biete ich nicht an — bitte suche dir hierfür eine andere Domina.",
@@ -454,6 +461,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
             depositAmount,
             restAmount,
             priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
+            appointmentUrl: await loadAppointmentUrl(booking.id),
             confirmationNote: data.confirmation_note?.trim() ? data.confirmation_note.trim() : undefined,
             depositPending,
             depositPaid: !isReservation && depositPaid,
@@ -589,6 +597,14 @@ export const deleteBooking = createServerFn({ method: "POST" })
 
     if (deleteErr) {
       throw new Error(deleteErr.message);
+    }
+
+    // Termin-Seite und Chat des Kunden mit entfernen.
+    try {
+      const { deleteAppointmentPage } = await import("./appointment-page.server");
+      await deleteAppointmentPage(supabaseAdmin as any, data.id);
+    } catch (pageErr) {
+      console.error("Termin-Seite konnte nicht gelöscht werden", pageErr);
     }
 
     // Prüfen, ob noch eine andere aktive Buchung denselben Slot verwendet.
@@ -759,6 +775,7 @@ export const sendPersonalMessage = createServerFn({ method: "POST" })
         includeDepositInfo: data.includeDepositInfo,
         ...amounts,
         priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
+        appointmentUrl: await loadAppointmentUrl(data.id),
         depositPartnerName: data.depositPartnerName ?? undefined,
         depositPartnerEmail: data.depositPartnerEmail ?? undefined,
         depositPartnerAmount: typeof data.depositPartnerAmount === "number"
@@ -806,6 +823,7 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
         includeDepositInfo: data.includeDepositInfo,
         ...amounts,
         priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
+        appointmentUrl: await loadAppointmentUrl(data.id),
         depositPartnerName: data.depositPartnerName ?? undefined,
         depositPartnerEmail: data.depositPartnerEmail ?? undefined,
         depositPartnerAmount: typeof data.depositPartnerAmount === "number"
@@ -1294,6 +1312,7 @@ export const markDepositPaid = createServerFn({ method: "POST" })
           depositAmount,
           restAmount,
           priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
+          appointmentUrl: await loadAppointmentUrl(booking.id),
           confirmationNote: booking.confirmation_note?.trim() ? booking.confirmation_note.trim() : undefined,
           depositPending: false,
           depositPaid: true,
@@ -1886,15 +1905,22 @@ export const getBookingDetail = createServerFn({ method: "GET" })
         .select(emailCols)
         .eq("recipient_email", booking.guest_email)
         .order("created_at", { ascending: false })
-        .limit(50),
+        .limit(300),
     ]);
     const emails = [...(byMsgId.data ?? []), ...(byRecipient.data ?? [])]
       .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
-      .slice(0, 50);
+      .slice(0, 300);
 
     // Dedup by message_id, keep latest status
     const seen = new Set<string>();
+    const lastReminder = { at: 0 };
     const dedupedEmails = (emails ?? []).filter((e) => {
+      // Frühere Terminerinnerungen wurden bis zu 12-mal protokolliert, aber nur einmal verschickt.
+      if (e.template_name === "booking-reminder") {
+        const at = new Date(e.created_at).getTime();
+        if (lastReminder.at && lastReminder.at - at < 4 * 60 * 60_000) return false;
+        lastReminder.at = at;
+      }
       const key = e.message_id ?? e.id;
       if (seen.has(key)) return false;
       seen.add(key);
@@ -1962,7 +1988,8 @@ export const previewEmail = createServerFn({ method: "GET" })
       const tpl = TEMPLATES[log.template_name as keyof typeof TEMPLATES];
       if (tpl) {
         const el = React.createElement(tpl.component as any, templateData);
-        html = await render(el);
+        // Neue Mails: genau das gespeicherte Original zeigen, nicht die heutige Vorlage.
+        html = typeof meta.html === "string" && meta.html ? meta.html : await render(el);
         if (!subject) {
           subject = typeof tpl.subject === "function"
             ? (tpl.subject as (d: any) => string)(templateData)
@@ -2016,7 +2043,7 @@ export const retryEmail = createServerFn({ method: "POST" })
     if (!delivery.success) throw new Error(`Versand fehlgeschlagen: ${delivery.reason}`);
     await supabaseAdmin.from("email_send_log").insert({
       message_id: log.message_id, template_name: log.template_name, recipient_email: log.recipient_email,
-      status: "sent", metadata: { ...meta, subject, provider: delivery.provider, provider_message_id: delivery.providerMessageId, retried_from: log.id },
+      status: "sent", metadata: { ...meta, html, subject, provider: delivery.provider, provider_message_id: delivery.providerMessageId, retried_from: log.id },
     });
     return { ok: true };
   });

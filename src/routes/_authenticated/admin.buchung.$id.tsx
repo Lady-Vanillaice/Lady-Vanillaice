@@ -27,6 +27,7 @@ import {
   previewPersonalMessage,
   retryEmail,
 } from "@/lib/booking.functions";
+import { AppointmentBadges, AppointmentPanel, SentEmailItem, SentEmailList } from "@/components/admin/appointment-messages";
 import { PrivateBookingLocation } from "@/components/admin/PrivateBookingLocation";
 import { PageHeader } from "../../components/site/PageHeader";
 import {
@@ -652,7 +653,7 @@ const depositDateMut = useMutation({
     { id: "schedule" as const, label: "Termin" },
     { id: "payment" as const, label: "Zahlung" },
     { id: "notes" as const, label: "Notizen" },
-    { id: "communication" as const, label: "Nachricht" },
+    { id: "communication" as const, label: "Nachrichten" },
     { id: "history" as const, label: "Verlauf" },
   ];
 
@@ -772,6 +773,7 @@ const depositDateMut = useMutation({
                       Rest {restAmount.toLocaleString("de-DE")} € {booking.cash_received_at ? `✓ bezahlt ${format(new Date(booking.cash_received_at), "dd.MM.", { locale: de })}` : "offen"}
                     </span>
                   )}
+                  <AppointmentBadges bookingId={id} onOpen={() => setActiveTab("communication")} />
                 </div>
                 {(() => {
                   const plan = startIso ? parsePlan(booking.admin_note) : null;
@@ -1173,6 +1175,8 @@ const depositDateMut = useMutation({
           </>)}
 
           {activeTab === "communication" && (<>
+          <AppointmentPanel bookingId={id} guestName={booking.guest_name} guestPhone={booking.guest_phone} />
+          <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
           {/* PERSÖNLICHE NACHRICHT — separat versendbar */}
 
           <div className="bg-card border border-champagne/15 p-6 mb-6">
@@ -2147,52 +2151,8 @@ const depositDateMut = useMutation({
                     );
                   }
                   return (
-                    <li key={entry.id} className="flex gap-3">
-                      <span
-                        className={`mt-1 ${
-                          entry.status === "sent"
-                            ? "text-green-400"
-                            : entry.status === "dlq" || entry.status === "failed" || entry.status === "bounced"
-                              ? "text-bordeaux"
-                              : "text-vanilla/40"
-                        }`}
-                      >
-                        ●
-                      </span>
-                      <div className="flex-1">
-                        <div className="text-vanilla">
-                          E-Mail: {prettyTemplate(entry.template_name)}{" "}
-                          <span className="text-[0.6rem] text-vanilla/60 normal-case tracking-normal ml-1">
-                            {prettyEmailStatus(entry.status)}
-                          </span>
-                        </div>
-                        <div className="text-[0.65rem] text-vanilla/45">
-                          an {entry.recipient_email} ·{" "}
-                          {format(new Date(entry.at), "dd.MM.yyyy HH:mm", { locale: de })}
-                          {" · "}
-                          <Link
-                            to="/admin/email-vorschau/$logId"
-                            params={{ logId: entry.id }}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-champagne hover:underline"
-                          >
-                            Nachricht ansehen
-                          </Link>
-                          {(entry.status === "pending" || entry.status === "failed" || entry.status === "dlq") && <>
-                            {" · "}
-                            <button type="button" disabled={retryEmailMut.isPending} onClick={() => retryEmailMut.mutate(entry.id)} className="text-champagne hover:underline disabled:opacity-40">
-                              {retryEmailMut.isPending ? "Sende erneut…" : "Erneut senden"}
-                            </button>
-                          </>}
-                        </div>
-                        {entry.error_message && (
-                          <div className="text-[0.65rem] text-bordeaux mt-1">
-                            {entry.error_message}
-                          </div>
-                        )}
-                      </div>
-
+                    <li key={entry.id}>
+                      <SentEmailItem email={{ ...entry, created_at: entry.at }} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
                     </li>
                   );
                 });
@@ -2205,41 +2165,6 @@ const depositDateMut = useMutation({
       </section>
     </>
   );
-}
-
-function prettyTemplate(name: string) {
-  switch (name) {
-    case "booking-confirmation":
-      return "Eingangsbestätigung (an Gast)";
-    case "booking-notification":
-      return "Benachrichtigung (an dich)";
-    case "booking-confirmed":
-      return "Termin-Bestätigung (an Gast)";
-    case "booking-declined":
-      return "Absage (an Gast)";
-    default:
-      return name;
-  }
-}
-
-function prettyEmailStatus(status: string) {
-  switch (status) {
-    case "sent":
-      return "✓ zugestellt";
-    case "pending":
-      return "wird versendet…";
-    case "failed":
-    case "dlq":
-      return "fehlgeschlagen";
-    case "bounced":
-      return "unzustellbar";
-    case "suppressed":
-      return "blockiert";
-    case "complained":
-      return "als Spam markiert";
-    default:
-      return status;
-  }
 }
 
 function StatusBadge({

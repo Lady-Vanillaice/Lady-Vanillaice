@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const BUCKET = "private-chat";
+const SITE = "https://www.lady-vanillaice.com";
 
 export type ChatMessage = { id: string; from: "visitor" | "admin"; text: string; at: string };
 
@@ -22,6 +23,8 @@ export type ChatConversation = {
   lastPushAt: string | null;
   lastReplyMailAt: string | null;
   messages: ChatMessage[];
+  /** Gehört der Chat zu einer Termin-Seite, steht hier die Buchung. */
+  appointment?: { bookingId: string; token: string } | null;
 };
 
 export const CHAT_ID_RE = /^[a-f0-9]{32}$/;
@@ -92,4 +95,92 @@ export async function listChats(bucket: Bucket, max = 300) {
 
 export function newChatId() {
   return crypto.randomUUID().replace(/-/g, "");
+}
+
+export function newChat(input: Pick<ChatConversation, "name" | "email" | "lang" | "appointment">): ChatConversation {
+  const nowIso = new Date().toISOString();
+  return {
+    id: newChatId(),
+    name: input.name,
+    email: input.email,
+    lang: input.lang,
+    created_at: nowIso,
+    updated_at: nowIso,
+    adminSeenAt: null,
+    lastPushAt: null,
+    lastReplyMailAt: null,
+    messages: [],
+    appointment: input.appointment ?? null,
+  };
+}
+
+/** Link, über den der Gast seinen Chat wiederfindet. */
+export function chatLink(chat: ChatConversation) {
+  return chat.appointment ? `${SITE}/termin/${chat.appointment.token}#chat` : `${SITE}/?chat=${chat.id}`;
+}
+
+/** Nachricht des Gastes anhängen, speichern und (gebremst) per Push melden. */
+export async function appendVisitorMessage(bucket: Bucket, chat: ChatConversation, text: string, en: boolean) {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  // Spam-Grenze pro Chat: höchstens 6 Nachrichten pro Minute, 400 insgesamt.
+  const minuteAgo = now.getTime() - 60_000;
+  const lastMinute = chat.messages.filter((m) => m.from === "visitor" && new Date(m.at).getTime() > minuteAgo).length;
+  if (lastMinute >= 6) throw new Error(en ? "Too many messages – please wait a moment." : "Zu viele Nachrichten – bitte warte kurz.");
+  if (chat.messages.length >= 400) throw new Error(en ? "This chat is full. Please start a new one." : "Dieser Chat ist voll. Bitte starte einen neuen.");
+
+  chat.messages.push({ id: crypto.randomUUID(), from: "visitor", text, at: nowIso });
+  chat.updated_at = nowIso;
+
+  // Push an den Admin – nicht bei jeder Nachricht, sondern höchstens alle 5 Minuten,
+  // außer der Admin hat seit dem letzten Push reingeschaut.
+  const lastPush = chat.lastPushAt ? new Date(chat.lastPushAt).getTime() : 0;
+  const seenSincePush = chat.adminSeenAt && (!chat.lastPushAt || chat.adminSeenAt > chat.lastPushAt);
+  const shouldPush = !lastPush || seenSincePush || now.getTime() - lastPush > 5 * 60_000;
+  if (shouldPush) chat.lastPushAt = nowIso;
+
+  await writeChat(bucket, chat);
+
+  if (shouldPush) {
+    try {
+      const { sendAdminPush } = await import("./push-notifications.server");
+      await sendAdminPush({
+        title: `Neue Chat-Nachricht von ${chat.name}`,
+        body: text.length > 120 ? `${text.slice(0, 117)}…` : text,
+        url: `/admin/chat?c=${chat.id}`,
+        tag: `chat:${chat.id}`,
+      });
+    } catch (pushError) {
+      console.error("Chat: Push fehlgeschlagen", pushError);
+    }
+  }
+}
+
+/** Antwort des Admins anhängen. Mit E-Mail-Adresse bekommt der Gast einen Hinweis (höchstens alle 15 Minuten). */
+export async function appendAdminMessage(bucket: Bucket, chat: ChatConversation, text: string) {
+  const nowIso = new Date().toISOString();
+  chat.messages.push({ id: crypto.randomUUID(), from: "admin", text, at: nowIso });
+  chat.updated_at = nowIso;
+  chat.adminSeenAt = nowIso;
+
+  let mailed = false;
+  const lastMail = chat.lastReplyMailAt ? new Date(chat.lastReplyMailAt).getTime() : 0;
+  if (chat.email && Date.now() - lastMail > 15 * 60_000) {
+    try {
+      const { enqueueTransactionalEmail } = await import("./email/enqueue.server");
+      const res = await enqueueTransactionalEmail({
+        templateName: "chat-reply",
+        recipientEmail: chat.email,
+        templateData: { name: chat.name, text, link: chatLink(chat), lang: chat.lang },
+        idempotencyKey: `chat-reply:${chat.id}:${nowIso}`,
+        metadata: { automation: "chat-reply" },
+      });
+      mailed = res.success;
+      if (mailed) chat.lastReplyMailAt = nowIso;
+    } catch (mailError) {
+      console.error("Chat: E-Mail fehlgeschlagen", mailError);
+    }
+  }
+  await writeChat(bucket, chat);
+  return { mailed };
 }

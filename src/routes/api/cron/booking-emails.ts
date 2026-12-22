@@ -46,6 +46,7 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         const rangeStart = new Date(now - 4 * 24 * HOUR).toISOString();
         const rangeEnd = new Date(now + 4 * 24 * HOUR).toISOString();
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { appointmentUrlFor } = await import("@/lib/appointment-page.server");
         const { enqueueTransactionalEmail } = await import("@/lib/email/enqueue.server");
 
         try {
@@ -74,8 +75,22 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         let followups = 0;
         const failures: string[] = [];
 
+        // Der Cron läuft alle 10 Minuten: jede Mail nur einmal schicken und protokollieren.
+        const alreadySent = async (bookingId: string, automation: string) => {
+          const { data } = await supabaseAdmin
+            .from("email_send_log")
+            .select("id")
+            .in("status", ["sent", "pending"])
+            .gte("created_at", new Date(now - 12 * HOUR).toISOString())
+            .contains("metadata", { booking_id: bookingId, automation })
+            .limit(1);
+          return Boolean(data?.length);
+        };
+
         for (const booking of bookings ?? []) {
           if (!booking.requested_start || !booking.guest_email) continue;
+          // Manuell eingetragene Termine ohne echte E-Mail-Adresse.
+          if (/@intern\.local$/i.test(booking.guest_email)) continue;
           const slot = (Array.isArray(booking.availability_slots)
             ? booking.availability_slots[0]
             : booking.availability_slots) as any;
@@ -94,11 +109,11 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
           };
 
           const untilStart = start - now;
-          if (untilStart >= 23 * HOUR && untilStart <= 25 * HOUR) {
+          if (untilStart >= 23 * HOUR && untilStart <= 25 * HOUR && !(await alreadySent(booking.id, "24h-reminder"))) {
             const result = await enqueueTransactionalEmail({
               templateName: "booking-reminder",
               recipientEmail: booking.guest_email,
-              templateData: common,
+              templateData: { ...common, appointmentUrl: await appointmentUrlFor(supabaseAdmin as any, booking.id) },
               idempotencyKey: `booking-reminder-24h-${booking.id}`,
               metadata: { booking_id: booking.id, automation: "24h-reminder" },
             });

@@ -122,6 +122,10 @@ export async function enqueueTransactionalEmail({
       ? template.subject(templateData)
       : template.subject
 
+  // Originaltext mitspeichern, damit im Admin genau das zu sehen ist, was rausging.
+  // Login-Codes werden nicht zusätzlich gespeichert.
+  if (templateName !== 'admin-login-code') logMetadata.html = html
+
   // Send immediately through an independent provider when configured. This
   // removes the former hard dependency on Lovable's queue cron and API key.
   const directDelivery = await deliverEmailNow({
