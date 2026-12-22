@@ -1,3 +1,4 @@
+import { PrepBanner } from "@/components/admin/prep-banner";
 import { createFileRoute, Link, useRouter, useNavigate } from "@tanstack/react-router";
 import { parseSessionType } from "@/lib/session-type";
 import { SessionPlanEditor } from "@/components/admin/SessionPlanEditor";
@@ -739,6 +740,7 @@ const depositDateMut = useMutation({
                   <h1 className="font-display text-2xl sm:text-3xl text-vanilla leading-tight">{booking.guest_name}</h1>
                   <StatusBadge status={booking.status} />
                 </div>
+                <PrepBanner message={booking.message} adminNote={booking.admin_note} start={startIso} warnPayment={!["declined", "cancelled"].includes(booking.status)} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm text-vanilla/80">
                   {startIso ? (
                     <div className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { PrepBanner } from "@/components/admin/prep-banner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { parseSessionType } from "@/lib/session-type";
 import { currentPartStart, isFreePhase, parsePlan, phaseDisplay, planPhaseTimes } from "@/lib/session-plan";
@@ -518,6 +519,8 @@ function EntryCard({ e, closure }: { e: Entry; closure?: { report_decision: stri
             {hasNoDeposit(e) ? "Keine Anzahlung" : e.anzahlung_paid ? "Anzahlung ok" : "Anzahlung offen"}
           </span>
         </div>
+
+        <PrepBanner message={e.guest_wish} adminNote={e.admin_note} start={e.start} />
 
         <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.14em] text-champagne">
           {!e.is_liegezeit_only ? <span>
