@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { realLocation } from "@/lib/slot-location";
 import { timingSafeEqual } from "node:crypto";
 import { parseSessionType } from "@/lib/session-type";
+import { calendarEventText } from "@/lib/calendar-event-text";
 import { PARTNER_KEYWORD, berlinDay } from "@/lib/partner-sync";
 
 const OPTIONAL_DUO_PREFIX = "OPTIONAL_DUO::";
@@ -37,14 +38,22 @@ function esc(s: string) {
 }
 
 function fold(line: string) {
-  // RFC5545: lines > 75 octets folded with CRLF + space
+  // RFC5545: höchstens 75 Bytes pro Zeile, danach CRLF + Leerzeichen.
+  // Zeichenweise zählen, damit Umlaute und Smileys nie zerschnitten werden.
   const out: string[] = [];
-  let s = line;
-  while (s.length > 73) {
-    out.push(s.slice(0, 73));
-    s = s.slice(73);
+  let current = "";
+  let bytes = 0;
+  for (const char of line) {
+    const size = Buffer.byteLength(char);
+    if (bytes + size > 73) {
+      out.push(current);
+      current = "";
+      bytes = 0;
+    }
+    current += char;
+    bytes += size;
   }
-  out.push(s);
+  out.push(current);
   return out.join("\r\n ");
 }
 
@@ -78,7 +87,7 @@ export const Route = createFileRoute("/api/public/calendar/$")({
         const { data: bookings, error } = await supabaseAdmin
           .from("bookings")
           .select(
-            "id, guest_name, guest_email, duration, message, admin_note, confirmation_note, requested_start, duration_minutes, created_at, updated_at, slot_id, availability_slots(starts_at, ends_at, location, is_duo, is_content_shoot, duo_partner)"
+            "id, guest_name, guest_email, guest_phone, duration, message, admin_note, confirmation_note, anzahlung, anzahlung_paid, anzahlung_method, bar, requested_start, duration_minutes, created_at, updated_at, slot_id, availability_slots(starts_at, ends_at, location, is_duo, is_content_shoot, duo_partner)"
           )
           .eq("status", "confirmed")
           .order("requested_start", { ascending: true });
@@ -139,14 +148,8 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           if (slot?.is_content_shoot) tags.push("Content");
 
           const title = variant === "partner" ? "Duo-Session mit Lady Vanillaice" : `${b.guest_name ?? "Buchung"}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
-          const descParts: string[] = [];
-          if (variant !== "partner") {
-            if (b.guest_email) descParts.push(`E-Mail: ${b.guest_email}`);
-            if (b.duration) descParts.push(`Dauer: ${b.duration}`);
-            if (b.message) descParts.push(`SESSION-ÜBERSICHT:\n${b.message}`);
-            if (b.admin_note) descParts.push(`Notiz: ${b.admin_note}`);
-            if (b.confirmation_note) descParts.push(`Bestätigung: ${b.confirmation_note}`);
-          }
+          // Jolie bekommt über ihren Link keine Kundendaten.
+          const description = variant === "partner" ? "" : calendarEventText(b);
 
           lines.push("BEGIN:VEVENT");
           lines.push(fold(`UID:booking-${b.id}@lady-vanillaice.com`));
@@ -155,7 +158,7 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           lines.push(`DTEND:${fmt(endDate)}`);
           lines.push(fold(`SUMMARY:${esc(title)}`));
           if (location) lines.push(fold(`LOCATION:${esc(location)}`));
-          if (descParts.length) lines.push(fold(`DESCRIPTION:${esc(descParts.join("\n"))}`));
+          if (description) lines.push(fold(`DESCRIPTION:${esc(description)}`));
           lines.push(`COLOR:${sessionType.isDuo ? "orange" : "red"}`);
           lines.push("STATUS:CONFIRMED");
           lines.push("TRANSP:OPAQUE");
