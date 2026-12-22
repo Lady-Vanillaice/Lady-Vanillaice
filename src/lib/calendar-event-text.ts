@@ -1,7 +1,11 @@
+import type { CalendarCustomerInfo } from "./calendar-history.server";
+import type { PastSession } from "./calendar-history";
+
 /**
  * Beschreibungstext eines Termins für die Kalender-App am Handy (iCal-Abo).
- * Kalender-Apps zeigen nur einfachen Text: deshalb kurze Kopfzeilen mit Symbol,
- * Wichtiges (Geld, Kontakt, Safeword, Tabus) zuerst und nichts doppelt.
+ * Kalender-Apps zeigen nur einfachen Text: deshalb kurze Kopfzeilen mit Symbol.
+ * Reihenfolge ist Wunsch der Person: Anzahlung, vor Ort, Kontakt, Vorlieben,
+ * Tabus, Safeword, frühere Sessions, danach der Rest.
  *
  * Es wird nur die Anzeige sortiert, die Buchung selbst bleibt unverändert.
  * Unbekannter Text landet unter „Notiz“, damit nichts verloren geht.
@@ -9,8 +13,6 @@
 export type CalendarEventBooking = {
   guest_email?: string | null;
   guest_phone?: string | null;
-  duration?: string | null;
-  duration_minutes?: number | null;
   message?: string | null;
   admin_note?: string | null;
   confirmation_note?: string | null;
@@ -36,12 +38,15 @@ type SectionKey =
   | "ausweich";
 type Sections = Partial<Record<SectionKey, string>>;
 
-/** Reihenfolge und Überschriften im Kalender. */
-const LAYOUT: Array<[SectionKey, string]> = [
-  ["safeword", "🔑 SAFEWORD"],
-  ["tabus", "🛑 TABUS & GRENZEN"],
-  ["gesundheit", "🩺 GESUNDHEIT"],
+/** Stehen immer da, auch wenn nichts angegeben wurde. */
+const MAIN_LAYOUT: Array<["vorlieben" | "tabus" | "safeword", string]> = [
   ["vorlieben", "❤️ VORLIEBEN & WÜNSCHE"],
+  ["tabus", "🛑 TABUS & GRENZEN"],
+  ["safeword", "🔑 SAFEWORD"],
+];
+
+/** Weitere Angaben unter den früheren Sessions, nur wenn vorhanden. */
+const MORE_LAYOUT: Array<[SectionKey, string]> = [
   ["wunsch", "🎬 CUSTOM-WUNSCH"],
   ["outfit", "👠 OUTFIT"],
   ["erfahrung", "⭐ ERFAHRUNG"],
@@ -253,37 +258,58 @@ function personalMessage(note: string | null | undefined) {
 const euro = (value: number) =>
   `${value.toLocaleString("de-DE", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })} €`;
 
-function durationLabel(b: CalendarEventBooking) {
-  const minutes = b.duration_minutes;
-  if (!minutes) return b.duration?.trim() || null;
-  return minutes < 60
-    ? `${minutes} Minuten`
-    : `${minutes} Minuten (${(minutes / 60).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Std.)`;
+const MAX_SESSIONS = 3;
+const MAX_ACTIVITY_LENGTH = 700;
+
+function pastSessionText(session: PastSession) {
+  const head = [
+    `📅 ${session.date}`,
+    session.partner ? `Duo mit ${session.partner}` : "Single",
+  ].join(" · ");
+  const place = `📍 ${session.place ?? "Ort nicht eingetragen"} · ${session.room ? `Raum: ${session.room}` : "Raum nicht eingetragen"}`;
+  const full = tidy(session.activities ?? "");
+  const short = Array.from(full)
+    .slice(0, MAX_ACTIVITY_LENGTH)
+    .join("")
+    .trimEnd();
+  const activities = !full
+    ? "Ablauf nicht eingetragen"
+    : short.length < full.length
+      ? `${short} … (Rest im Admin)`
+      : full;
+  return [head, place, activities].join("\n");
 }
 
-export function calendarEventText(b: CalendarEventBooking): string {
-  const request = parseText(b.message);
-  const note = parseText(b.admin_note);
+function historyText(past: PastSession[]) {
+  const sure = past.filter((session) => session.sure);
+  const list = sure.length ? sure : past;
+  if (!list.length)
+    return "🆕 ERSTE SESSION\nBisher keine gemeinsame Session eingetragen.";
+  const title = sure.length
+    ? `🔁 SCHON DA GEWESEN: ${sure.length} ${sure.length === 1 ? "Session" : "Sessions"}`
+    : "❓ VIELLEICHT SCHON DA GEWESEN\nGleicher Name, bitte prüfen, ob es derselbe Kunde ist:";
+  const older = list.length - MAX_SESSIONS;
+  return [
+    title,
+    ...list.slice(0, MAX_SESSIONS).map(pastSessionText),
+    older > 0 ? `+ ${older} ältere (im Admin beim Kunden)` : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .replace(`${title}\n\n`, `${title}\n`);
+}
 
-  const head: string[] = [];
-  const onsite = Number(b.bar ?? 0);
-  const deposit = Number(b.anzahlung ?? 0);
-  const method = note.method ?? request.method;
-  if (onsite > 0)
-    head.push(`💶 Vor Ort: ${euro(onsite)}${method ? ` (${method})` : ""}`);
-  if (deposit > 0) {
-    head.push(
-      b.anzahlung_paid
-        ? `✅ Anzahlung: ${euro(deposit)} erhalten${b.anzahlung_method ? ` (${b.anzahlung_method})` : ""}`
-        : `⚠️ Anzahlung: ${euro(deposit)} noch offen`,
+/** Anfragen über die Homepage haben keine „Quelle“, von Hand eingetragene schon. */
+function contactText(b: CalendarEventBooking, request: Parsed, note: Parsed) {
+  const isManual =
+    /Manuell durch Admin eingetragen|Custom Content – manuell/i.test(
+      b.message ?? "",
     );
-  }
-  for (const line of new Set([...request.surcharges, ...note.surcharges]))
-    head.push(`➕ ${line}`);
-  const duration = durationLabel(b);
-  if (duration) head.push(`⏱️ ${duration}`);
-
-  const contact: string[] = [];
+  const source =
+    request.source ??
+    note.source ??
+    (isManual || !b.message ? null : "Homepage");
+  const lines = [`💬 Kontakt über: ${source ?? "nicht eingetragen"}`];
   const seen = new Set<string>();
   for (const phone of [b.guest_phone, ...request.phones, ...note.phones]) {
     const value = phone?.trim();
@@ -291,17 +317,61 @@ export function calendarEventText(b: CalendarEventBooking): string {
     const key = value.replace(/\D/g, "").slice(-9) || norm(value);
     if (seen.has(key)) continue;
     seen.add(key);
-    contact.push(`📱 ${value}`);
+    lines.push(`📱 ${value}`);
   }
   // Platzhalter-Adressen von Hand eingetragener Termine sind keine echten E-Mails.
   if (b.guest_email && !/@intern\.local$/i.test(b.guest_email))
-    contact.push(`✉️ ${b.guest_email}`);
-  const source = request.source ?? note.source;
-  if (source) contact.push(`👋 Kam über ${source}`);
+    lines.push(`✉️ ${b.guest_email}`);
+  return lines.join("\n");
+}
 
-  const blocks = [head.join("\n"), contact.join("\n")];
-  for (const [key, title] of LAYOUT) {
-    let text = merge(request.sections[key], note.sections[key]);
+export function calendarEventText(
+  b: CalendarEventBooking,
+  customer?: CalendarCustomerInfo | null,
+): string {
+  const request = parseText(b.message);
+  const note = parseText(b.admin_note);
+
+  const money: string[] = [];
+  const onsite = Number(b.bar ?? 0);
+  const deposit = Number(b.anzahlung ?? 0);
+  const method = note.method ?? request.method;
+  if (deposit <= 0) money.push("➖ Anzahlung: keine");
+  else if (b.anzahlung_paid)
+    money.push(
+      `✅ Anzahlung: ${euro(deposit)} erhalten${b.anzahlung_method ? ` (${b.anzahlung_method})` : ""}`,
+    );
+  else money.push(`⚠️ Anzahlung: ${euro(deposit)} noch offen`);
+  money.push(
+    `💶 Vor Ort zu zahlen: ${euro(onsite)}${onsite > 0 && method ? ` (${method})` : ""}`,
+  );
+  for (const line of new Set([...request.surcharges, ...note.surcharges]))
+    money.push(`➕ ${line}`);
+
+  const blocks = [money.join("\n"), contactText(b, request, note)];
+  const section = (key: SectionKey) =>
+    merge(request.sections[key], note.sections[key]);
+
+  for (const [key, title] of MAIN_LAYOUT) {
+    const saved = tidy(customer?.profile[key] ?? "");
+    const text =
+      section(key) ||
+      (saved
+        ? `${saved}\n(aus dem Kundenprofil)`
+        : customer
+          ? "Nicht angegeben"
+          : "");
+    if (text) blocks.push(`${title}\n${text}`);
+  }
+  const health =
+    section("gesundheit") || tidy(customer?.profile.gesundheit ?? "");
+  if (health) blocks.push(`🩺 GESUNDHEIT\n${health}`);
+
+  // Ohne geladene Kundendaten (Fehler, alte Termine) nichts behaupten.
+  if (customer) blocks.push(historyText(customer.past));
+
+  for (const [key, title] of MORE_LAYOUT) {
+    let text = section(key);
     if (key === "ausweich")
       text = text
         .replace(/^Datum:\s*/i, "")
@@ -311,5 +381,5 @@ export function calendarEventText(b: CalendarEventBooking): string {
   const answer = personalMessage(b.confirmation_note);
   if (answer) blocks.push(`↩️ DEINE ANTWORT AN DEN KUNDEN\n${answer}`);
 
-  return blocks.filter(Boolean).join("\n\n");
+  return blocks.join("\n\n");
 }

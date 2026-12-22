@@ -101,6 +101,11 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           ? await (await import("@/lib/hidden-duo-names.server")).loadHiddenDuoNames()
           : {};
 
+        // Jolie bekommt über ihren Link keine Kundendaten.
+        const customerInfo = variant === "partner"
+          ? null
+          : await (await import("@/lib/calendar-history.server")).loadCalendarCustomerInfo();
+
         const lines: string[] = [
           "BEGIN:VCALENDAR",
           "VERSION:2.0",
@@ -148,8 +153,7 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           if (slot?.is_content_shoot) tags.push("Content");
 
           const title = variant === "partner" ? "Duo-Session mit Lady Vanillaice" : `${b.guest_name ?? "Buchung"}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
-          // Jolie bekommt über ihren Link keine Kundendaten.
-          const description = variant === "partner" ? "" : calendarEventText(b);
+          const description = customerInfo ? calendarEventText(b, customerInfo.get(b.id)) : "";
 
           lines.push("BEGIN:VEVENT");
           lines.push(fold(`UID:booking-${b.id}@lady-vanillaice.com`));
