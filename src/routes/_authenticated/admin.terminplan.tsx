@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin/terminplan")({
 
 type Entry = {
   id: string;
+  status: string;
   start: string;
   calendar_day_start: string;
   end: string | null;
@@ -51,6 +52,11 @@ type Entry = {
 
 function hasNoDeposit(entry: Pick<Entry, "deposit_exemption_reason" | "anzahlung" | "bar">) {
   return Boolean(entry.deposit_exemption_reason) || (Number(entry.anzahlung ?? 0) === 0 && Number(entry.bar ?? 0) > 0);
+}
+
+/** Sessions vor dem 29.10.2026 gelten als bereits abgeschlossen (Altbestand). */
+function isLegacyCompletedSession(start: string) {
+  return berlinDayKey(start) < "2026-10-29";
 }
 
 function TerminplanPage() {
@@ -97,6 +103,7 @@ function TerminplanPage() {
           : (slot?.ends_at ?? null);
         return {
           id: b.id,
+          status: b.status,
           start,
           // Termine nach Mitternacht bleiben im Terminplan dem Starttag
           // ihres ursprünglichen Kalender-Zeitfensters zugeordnet.
@@ -138,8 +145,18 @@ function TerminplanPage() {
   });
 
   const todayKey = berlinDayKey(new Date());
-  const upcoming = (q.data ?? []).filter((e) => berlinDayKey(e.calendar_day_start) >= todayKey);
-  const past = (q.data ?? []).filter((e) => berlinDayKey(e.calendar_day_start) < todayKey).reverse();
+  // Termine früherer Tage bleiben rot in der Liste, bis „Session abschließen“
+  // ausgefüllt ist (Wunsch 22.12.2026). Erst dann zählen sie als vergangen.
+  // Solange die Abschlüsse nicht geladen sind, gilt kein Termin als offen.
+  const isUnfinished = (e: Entry) =>
+    closuresQ.data !== undefined &&
+    e.status !== "rescheduling" &&
+    !closures.has(e.id) &&
+    !isLegacyCompletedSession(e.start);
+  const isPastDay = (e: Entry) => berlinDayKey(e.calendar_day_start) < todayKey;
+  const upcoming = (q.data ?? []).filter((e) => !isPastDay(e) || isUnfinished(e));
+  const past = (q.data ?? []).filter((e) => isPastDay(e) && !isUnfinished(e)).reverse();
+  const unfinishedCount = upcoming.filter(isPastDay).length;
 
   const groups: { dayKey: string; day: Date; items: Entry[] }[] = [];
   for (const e of upcoming) {
@@ -180,6 +197,12 @@ function TerminplanPage() {
           {!q.isLoading && groups.length === 0 && (
             <p className="text-vanilla/50 text-sm border border-dashed border-champagne/20 p-6 text-center">
               Keine bestätigten Termine.
+            </p>
+          )}
+
+          {unfinishedCount > 0 && (
+            <p className="mb-6 border border-red-400/60 bg-red-950/45 p-4 text-sm text-red-100">
+              {unfinishedCount === 1 ? "1 Termin ist" : `${unfinishedCount} Termine sind`} noch nicht abgeschlossen. Trage bei „Session abschließen“ alles ein, dann {unfinishedCount === 1 ? "wird er grün und wandert" : "werden sie grün und wandern"} zu „Vergangene Termine“.
             </p>
           )}
 
@@ -491,9 +514,7 @@ function EntryCard({ e, closure }: { e: Entry; closure?: { report_decision: stri
   const endTime = e.end ? format(new Date(e.end), "HH:mm") : null;
   const timeRange = endTime ? `${startTime}–${endTime} Uhr` : `${startTime} Uhr`;
 
-  // Sessions vor dem 29.10.2026 gelten als bereits abgeschlossen (Altbestand).
-  const berlinDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(e.start));
-  const isLegacyCompleted = berlinDay < "2026-10-29";
+  const isLegacyCompleted = isLegacyCompletedSession(e.start);
   const isCompleted = Boolean(closure) || isLegacyCompleted;
   const isPastSession = (e.end ? new Date(e.end).getTime() : new Date(e.start).getTime()) <= Date.now();
 
