@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AdminTabBar } from "@/components/admin/AdminTabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,8 +11,13 @@ import { ArrowLeft, Search, Mail, Phone, User, Save, X, CalendarCheck, Star, Shi
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { listCustomers, listCustomerVisitRecords, upsertCustomerNote, type CustomerRow } from "@/lib/customers.functions";
+import { getBookingDetail } from "@/lib/booking.functions";
+import { customersForBooking } from "@/lib/booking-customer-match";
 
 export const Route = createFileRoute("/_authenticated/admin/kunden")({
+  // ?buchung=<id>: direkt den Kunden dieser Buchung zeigen (Knopf in den Buchungsdetails).
+  validateSearch: (s: Record<string, unknown>): { buchung?: string } =>
+    typeof s.buchung === "string" && /^[0-9a-f-]{36}$/i.test(s.buchung) ? { buchung: s.buchung } : {},
   head: () => ({
     meta: [{ title: "Kunden — Admin" }, { name: "robots", content: "noindex,nofollow" }],
   }),
@@ -20,13 +25,15 @@ export const Route = createFileRoute("/_authenticated/admin/kunden")({
 });
 
 function AdminKundenPage() {
+  const { buchung } = Route.useSearch();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const listFn = useServerFn(listCustomers);
   const upsertFn = useServerFn(upsertCustomerNote);
   const visitRecordsFn = useServerFn(listCustomerVisitRecords);
 
   const [search, setSearch] = useState("");
-  const [openEmail, setOpenEmail] = useState<string | null>(null);
+  const [openEmail, setOpenEmail] = useState<string | null | undefined>(undefined);
   const [sortBy, setSortBy] = useState<"recent" | "visits" | "name">("recent");
   const [group, setGroup] = useState<"all" | "regular" | "new" | "never" | "longterm">("all");
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -36,7 +43,26 @@ function AdminKundenPage() {
     queryKey: ["admin-customers"],
     queryFn: () => listFn(),
     retry: false,
+    refetchOnMount: "always",
   });
+  const fetchBookingFn = useServerFn(getBookingDetail);
+  const bookingQ = useQuery({
+    queryKey: ["admin-booking-detail", buchung],
+    queryFn: () => fetchBookingFn({ data: { id: buchung! } }),
+    enabled: !!buchung,
+    refetchOnMount: "always",
+  });
+  // Erst mit frischen Daten öffnen, sonst könnte Speichern neuere Angaben überschreiben.
+  const bookingMatch =
+    buchung && listQ.data && listQ.isFetchedAfterMount && bookingQ.data && bookingQ.isFetchedAfterMount
+      ? customersForBooking(
+          listQ.data,
+          bookingQ.data.booking,
+          (bookingQ.data as { customerProfile?: { email: string } | null }).customerProfile?.email ?? null,
+        )
+      : null;
+  const openKey = openEmail === undefined ? bookingMatch?.customers[0]?.email.toLowerCase() ?? null : openEmail;
+  const backToBooking = () => navigate({ to: "/admin/buchung/$id", params: { id: buchung! } });
 
 
   const downloadCustomerReport = async () => {
@@ -158,6 +184,7 @@ function AdminKundenPage() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["admin-customers"] }),
         qc.invalidateQueries({ queryKey: ["customers"] }),
+        qc.invalidateQueries({ queryKey: ["admin-booking-detail"] }),
       ]);
     },
   });
@@ -210,6 +237,125 @@ function AdminKundenPage() {
 
   const chip = (active: boolean) =>
     `px-3 py-1.5 text-[0.62rem] uppercase tracking-[0.14em] border transition ${active ? "border-champagne bg-champagne/15 text-champagne" : "border-champagne/20 text-vanilla/60 hover:border-champagne/50"}`;
+
+  const renderCustomer = (c: CustomerRow) => {
+    const displayName = nameOf(c);
+    const phone = c.note?.phone || c.phones[0] || null;
+    const isOpen = openKey === c.email.toLowerCase();
+    const safeword = c.note?.safeword || c.booking_profile.safeword || null;
+    const tabus = c.note?.tabus || c.booking_profile.tabus || null;
+    const regular = c.visits_count >= 3;
+    return (
+      <div
+        key={c.email.toLowerCase()}
+        className={`bg-card border ${isOpen ? "border-champagne/60" : "border-champagne/15"}`}
+      >
+        <button
+          onClick={() =>
+            setOpenEmail(isOpen ? null : c.email.toLowerCase())
+          }
+          className="w-full text-left p-4 sm:p-5 hover:bg-anthracite/20 transition"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                {regular ? <Crown size={14} className="text-champagne" /> : <User size={14} className="text-champagne" />}
+                <span className="font-display text-lg text-vanilla">{displayName}</span>
+                {regular && <span className="text-[0.55rem] uppercase tracking-[0.18em] bg-champagne/15 text-champagne px-2 py-0.5">Stammkunde</span>}
+                {c.longterm && (
+                  <span className="text-[0.55rem] uppercase tracking-[0.18em] bg-bordeaux/25 text-vanilla px-2 py-0.5">
+                    Langzeiterziehung{c.longterm.paket ? ` · ${c.longterm.paket}` : ""}{c.longterm.bis ? ` · bis ${c.longterm.bis}` : ""}
+                  </span>
+                )}
+              </div>
+              <div className="mt-1 text-xs text-vanilla/55">
+                {c.visits_count}× dagewesen
+                {c.last_booking_at && <> · zuletzt {format(new Date(c.last_booking_at), "dd.MM.yyyy", { locale: de })}</>}
+              </div>
+            </div>
+            <span className="shrink-0 text-[0.6rem] uppercase tracking-[0.16em] text-champagne/80">{isOpen ? "Schließen" : "Öffnen"}</span>
+          </div>
+          {!isOpen && (safeword || tabus || c.note?.special_rules) && (
+            <div className="mt-3 space-y-1 border-l-2 border-bordeaux/60 pl-3 text-xs text-vanilla/75">
+              {safeword && <div className="line-clamp-1"><span className="text-bordeaux">Safeword: </span>{safeword}</div>}
+              {tabus && <div className="line-clamp-1"><span className="text-bordeaux">Tabus: </span>{tabus}</div>}
+              {c.note?.special_rules && <div className="line-clamp-1"><span className="text-champagne">Sonderregel: </span>{c.note.special_rules}</div>}
+            </div>
+          )}
+          {!isOpen && (
+            <div className="mt-2 text-xs text-vanilla/45 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {!c.email.endsWith("@intern.local") && <span className="inline-flex items-center gap-1.5"><Mail size={11} /> {c.email}</span>}
+              {phone && <span className="inline-flex items-center gap-1.5"><Phone size={11} /> {phone}</span>}
+            </div>
+          )}
+        </button>
+        {isOpen && (
+          <CustomerEditor
+            customer={c}
+            pending={upsertMut.isPending}
+            error={upsertMut.error instanceof Error ? upsertMut.error.message : null}
+            onSave={async (v) => {
+              await upsertMut.mutateAsync(v);
+              if (buchung) await backToBooking();
+              else setOpenEmail(null);
+            }}
+            onClose={() => (buchung ? void backToBooking() : setOpenEmail(null))}
+          />
+        )}
+      </div>
+    );
+  };
+
+  if (buchung) {
+    const loadError = listQ.error ?? bookingQ.error;
+    const [customer, ...others] = bookingMatch?.customers ?? [];
+    const isNew = !!customer && customer.email.toLowerCase() === bookingMatch?.newEmail;
+    return (
+      <section className="min-h-screen pt-28 pb-16">
+        <div className="container-luxe max-w-3xl">
+          <Link to="/admin/buchung/$id" params={{ id: buchung }} className="btn-outline-gold !py-3 !px-4 !text-[0.65rem]">
+            <ArrowLeft size={16} /> Zurück zur Buchung
+          </Link>
+          <h1 className="mb-6 mt-8 font-display text-4xl leading-tight text-vanilla">Kundenprofil</h1>
+          {loadError ? (
+            <div className="border border-bordeaux/50 bg-bordeaux/10 p-4 text-sm text-vanilla/80">
+              <p>Das Kundenprofil konnte nicht geladen werden: {(loadError as Error).message}</p>
+              <button type="button" onClick={() => { void listQ.refetch(); void bookingQ.refetch(); }} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem] mt-3">Erneut laden</button>
+            </div>
+          ) : !bookingMatch ? (
+            <p className="text-vanilla/50 text-sm">Lade…</p>
+          ) : !customer ? (
+            <p className="text-vanilla/50 text-sm border border-dashed border-champagne/20 p-6 text-center">Zu dieser Buchung gibt es noch keinen Kunden.</p>
+          ) : (
+            <>
+              {isNew ? (
+                <p className="mb-3 text-sm text-vanilla/65">Er steht noch nicht in deiner Kundenliste. Sobald du hier speicherst, wird er angelegt.</p>
+              ) : bookingMatch.byNameOnly ? (
+                <p className="mb-3 text-sm text-vanilla/65">Über den Namen gefunden. Bitte kurz prüfen, ob es der richtige Kunde ist.</p>
+              ) : null}
+              {renderCustomer(customer)}
+              {others.length > 0 && (
+                <>
+                  <h2 className="eyebrow mt-8 mb-3 text-champagne">Doch jemand anderes?</h2>
+                  <div className="space-y-3">
+                    {others.map((other) => (
+                      <div key={other.email.toLowerCase()}>
+                        {other.email.toLowerCase() === bookingMatch.newEmail && <p className="mb-1.5 text-xs text-vanilla/55">Als neuen Kunden anlegen:</p>}
+                        {renderCustomer(other)}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+          <Link to="/admin/kunden" search={{}} onClick={() => setOpenEmail(undefined)} className="mt-8 inline-block text-[0.65rem] uppercase tracking-[0.14em] text-champagne/80 hover:text-champagne">
+            Alle Kunden anzeigen →
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <>
@@ -283,72 +429,7 @@ function AdminKundenPage() {
           )}
 
           <div className="space-y-3">
-            {filtered.map((c) => {
-              const displayName = nameOf(c);
-              const phone = c.note?.phone || c.phones[0] || null;
-              const isOpen = openEmail === c.email.toLowerCase();
-              const safeword = c.note?.safeword || c.booking_profile.safeword || null;
-              const tabus = c.note?.tabus || c.booking_profile.tabus || null;
-              const regular = c.visits_count >= 3;
-              return (
-                <div
-                  key={c.email.toLowerCase()}
-                  className={`bg-card border ${isOpen ? "border-champagne/60" : "border-champagne/15"}`}
-                >
-                  <button
-                    onClick={() =>
-                      setOpenEmail(isOpen ? null : c.email.toLowerCase())
-                    }
-                    className="w-full text-left p-4 sm:p-5 hover:bg-anthracite/20 transition"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {regular ? <Crown size={14} className="text-champagne" /> : <User size={14} className="text-champagne" />}
-                          <span className="font-display text-lg text-vanilla">{displayName}</span>
-                          {regular && <span className="text-[0.55rem] uppercase tracking-[0.18em] bg-champagne/15 text-champagne px-2 py-0.5">Stammkunde</span>}
-                          {c.longterm && (
-                            <span className="text-[0.55rem] uppercase tracking-[0.18em] bg-bordeaux/25 text-vanilla px-2 py-0.5">
-                              Langzeiterziehung{c.longterm.paket ? ` · ${c.longterm.paket}` : ""}{c.longterm.bis ? ` · bis ${c.longterm.bis}` : ""}
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-1 text-xs text-vanilla/55">
-                          {c.visits_count}× dagewesen
-                          {c.last_booking_at && <> · zuletzt {format(new Date(c.last_booking_at), "dd.MM.yyyy", { locale: de })}</>}
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-[0.6rem] uppercase tracking-[0.16em] text-champagne/80">{isOpen ? "Schließen" : "Öffnen"}</span>
-                    </div>
-                    {!isOpen && (safeword || tabus || c.note?.special_rules) && (
-                      <div className="mt-3 space-y-1 border-l-2 border-bordeaux/60 pl-3 text-xs text-vanilla/75">
-                        {safeword && <div className="line-clamp-1"><span className="text-bordeaux">Safeword: </span>{safeword}</div>}
-                        {tabus && <div className="line-clamp-1"><span className="text-bordeaux">Tabus: </span>{tabus}</div>}
-                        {c.note?.special_rules && <div className="line-clamp-1"><span className="text-champagne">Sonderregel: </span>{c.note.special_rules}</div>}
-                      </div>
-                    )}
-                    {!isOpen && (
-                      <div className="mt-2 text-xs text-vanilla/45 flex flex-wrap items-center gap-x-4 gap-y-1">
-                        {!c.email.endsWith("@intern.local") && <span className="inline-flex items-center gap-1.5"><Mail size={11} /> {c.email}</span>}
-                        {phone && <span className="inline-flex items-center gap-1.5"><Phone size={11} /> {phone}</span>}
-                      </div>
-                    )}
-                  </button>
-                  {isOpen && (
-                    <CustomerEditor
-                      customer={c}
-                      pending={upsertMut.isPending}
-                      error={upsertMut.error instanceof Error ? upsertMut.error.message : null}
-                      onSave={async (v) => {
-                        await upsertMut.mutateAsync(v);
-                        setOpenEmail(null);
-                      }}
-                      onClose={() => setOpenEmail(null)}
-                    />
-                  )}
-                </div>
-              );
-            })}
+            {filtered.map(renderCustomer)}
           </div>
         </div>
       </section>

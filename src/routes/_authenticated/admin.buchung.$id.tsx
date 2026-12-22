@@ -46,6 +46,8 @@ import {
   Trash2,
   Circle,
   Hourglass,
+  UserRound,
+  ArrowRight,
 } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -813,6 +815,14 @@ const depositDateMut = useMutation({
                     </div>
                   </details>
                 )}
+                <Link
+                  to="/admin/kunden"
+                  search={{ buchung: id }}
+                  className="flex items-center justify-between gap-2 border border-champagne/40 px-3 py-2.5 text-[0.62rem] uppercase tracking-[0.16em] text-champagne hover:bg-champagne/10"
+                >
+                  <span className="inline-flex items-center gap-2"><UserRound size={13} /> Kundenprofil (CRM) öffnen</span>
+                  <ArrowRight size={13} />
+                </Link>
                 {(phoneDigits || hasEmail) && (
                   <div className="grid grid-cols-3 gap-2 pt-1">
                     {phoneDigits ? (
