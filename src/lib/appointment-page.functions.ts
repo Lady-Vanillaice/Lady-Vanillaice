@@ -1,0 +1,215 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const tokenSchema = z.string().regex(/^[a-f0-9]{24}$/);
+const langSchema = z.enum(["de", "en"]).default("de");
+
+async function serviceDb() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as any;
+}
+
+async function adminDb(context: any) {
+  const role = await context.supabase
+    .from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+  if (role.error || !role.data) throw new Error("Forbidden");
+  return serviceDb();
+}
+
+type ChatMessageView = { id: string; from: "visitor" | "admin"; text: string; at: string };
+const messageView = (chat: any): ChatMessageView[] =>
+  (chat?.messages ?? []).map((m: any) => ({ id: m.id, from: m.from, text: m.text, at: m.at }));
+
+async function loadChat(db: any, chatId: string | null) {
+  if (!chatId) return null;
+  const { chatBucket, readChat } = await import("./chat.server");
+  const bucket = await chatBucket(db);
+  return bucket ? readChat(bucket, chatId) : null;
+}
+
+/** Kunde: Seite über den geheimen Link öffnen. */
+async function openPage(token: string, lang: "de" | "en" = "de") {
+  const db = await serviceDb();
+  const pages = await import("./appointment-page.server");
+  const page = await pages.findAppointmentPage(db, token);
+  const booking = page ? await pages.loadAppointmentBooking(db, page.bookingId) : null;
+  if (!page || !booking) {
+    // Nur Fehlversuche zählen: wer Codes durchprobiert, wird gebremst.
+    const { enforceRateLimit } = await import("./rate-limit.server");
+    await enforceRateLimit("termin-miss", 30, 60, lang);
+    return null;
+  }
+  return { db, pages, page, booking };
+}
+
+async function pageView(ctx: NonNullable<Awaited<ReturnType<typeof openPage>>>, chat?: any) {
+  const view = await ctx.pages.buildAppointmentView(ctx.db, ctx.page, ctx.booking);
+  return { ...view, messages: messageView(chat === undefined ? await loadChat(ctx.db, ctx.page.chatId) : chat) };
+}
+
+export const getAppointmentPage = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ token: tokenSchema }).parse(input))
+  .handler(async ({ data }) => {
+    const ctx = await openPage(data.token);
+    return ctx ? pageView(ctx) : null;
+  });
+
+/** Kunde: Aufgabe abhaken, Dusche wählen oder zusagen. */
+export const updateAppointmentTask = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({
+      token: tokenSchema,
+      lang: langSchema,
+      action: z.discriminatedUnion("type", [
+        z.object({ type: z.literal("confirm") }),
+        z.object({ type: z.literal("shower"), choice: z.enum(["home", "studio"]) }),
+        z.object({ type: z.literal("check"), taskId: z.string().min(1).max(40), done: z.boolean() }),
+      ]),
+    }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const en = data.lang === "en";
+    const { enforceRateLimit } = await import("./rate-limit.server");
+    await enforceRateLimit("termin-task", 60, 10, data.lang);
+    const ctx = await openPage(data.token, data.lang);
+    if (!ctx) throw new Error(en ? "This link is not valid." : "Dieser Link ist nicht gültig.");
+    const { action } = data;
+    const view = await ctx.pages.buildAppointmentView(ctx.db, ctx.page, ctx.booking);
+    let push: { title: string; body: string } | null = null;
+
+    if (action.type === "confirm") {
+      if (view.confirmed) return pageView(ctx);
+      if (!view.canConfirm || !view.start) {
+        throw new Error(en ? "You can't confirm this appointment yet." : "Du kannst diesen Termin noch nicht bestätigen.");
+      }
+      ctx.page.confirmedAt = new Date().toISOString();
+      ctx.page.confirmedStart = view.start;
+      push = {
+        title: `✓ ${view.guestName} kommt`,
+        body: `Termin am ${new Date(view.start).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })} Uhr bestätigt.`,
+      };
+    } else if (action.type === "shower") {
+      if (!view.tasks.some((t) => t.kind === "shower")) return pageView(ctx);
+      ctx.page.shower = action.choice;
+    } else {
+      const task = view.tasks.find((t) => t.id === action.taskId && (t.kind === "envelope" || t.kind === "extra"));
+      if (!task) return pageView(ctx);
+      if (action.done) ctx.page.done[task.id] = new Date().toISOString();
+      else delete ctx.page.done[task.id];
+    }
+    await ctx.pages.saveAppointmentPage(ctx.db, ctx.page);
+
+    if (push) {
+      const { sendAdminPush } = await import("./push-notifications.server");
+      await sendAdminPush({ ...push, url: `/admin/buchung/${ctx.page.bookingId}`, tag: `termin:${ctx.page.bookingId}` });
+    }
+    return pageView(ctx);
+  });
+
+/** Chat zum Termin holen oder neu anlegen (z. B. wenn der alte nach 3 Monaten gelöscht wurde). */
+async function ensureChat(db: any, page: any, booking: any, lang: "de" | "en") {
+  const { chatBucket, readChat, newChat } = await import("./chat.server");
+  const bucket = await chatBucket(db, true);
+  if (!bucket) throw new Error("Chat nicht verfügbar.");
+  const existing = page.chatId ? await readChat(bucket, page.chatId) : null;
+  const email = booking.guest_email && !/@intern\.local$/i.test(booking.guest_email) ? String(booking.guest_email) : null;
+  const chat = existing ?? newChat({
+    name: String(booking.guest_name ?? "Gast"), email, lang,
+    appointment: { bookingId: page.bookingId, token: page.token },
+  });
+  if (existing && email) existing.email = email;
+  return { bucket, chat };
+}
+
+export const sendAppointmentChat = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ token: tokenSchema, lang: langSchema, text: z.string().trim().min(1).max(2000) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { enforceRateLimit } = await import("./rate-limit.server");
+    await enforceRateLimit("chat-message", 40, 10, data.lang);
+    const ctx = await openPage(data.token, data.lang);
+    if (!ctx) throw new Error(data.lang === "en" ? "This link is not valid." : "Dieser Link ist nicht gültig.");
+    const { bucket, chat } = await ensureChat(ctx.db, ctx.page, ctx.booking, data.lang);
+    const { appendVisitorMessage } = await import("./chat.server");
+    await appendVisitorMessage(bucket, chat, data.text, data.lang === "en");
+    if (ctx.page.chatId !== chat.id) {
+      ctx.page.chatId = chat.id;
+      await ctx.pages.saveAppointmentPage(ctx.db, ctx.page);
+    }
+    return pageView(ctx, chat);
+  });
+
+/* ---------- ADMIN ---------- */
+
+async function adminView(db: any, bookingId: string) {
+  const pages = await import("./appointment-page.server");
+  const booking = await pages.loadAppointmentBooking(db, bookingId);
+  if (!booking) throw new Error("Buchung nicht gefunden.");
+  if (!pages.bookingStart(booking)) return null;
+  const page = await pages.ensureAppointmentPage(db, bookingId);
+  const chat = await loadChat(db, page.chatId);
+  const view = await pages.buildAppointmentView(db, page, booking);
+  return {
+    url: pages.appointmentUrl(page.token),
+    phase: view.phase,
+    start: view.start,
+    confirmed: view.confirmed,
+    confirmedAt: view.confirmedAt,
+    tasks: view.tasks,
+    shower: view.shower,
+    extraTasks: page.extraTasks,
+    chatId: chat?.id ?? null,
+    messages: messageView(chat),
+    unread: (chat?.messages ?? []).filter((m) => m.from === "visitor" && (!chat?.adminSeenAt || m.at > chat.adminSeenAt)).length,
+  };
+}
+
+export const getAdminAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => adminView(await adminDb(context), data.id));
+
+export const saveAppointmentExtraTasks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      id: z.string().uuid(),
+      tasks: z.array(z.object({ id: z.string().max(40).optional(), text: z.string().trim().min(1).max(300) })).max(15),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const pages = await import("./appointment-page.server");
+    const page = await pages.ensureAppointmentPage(db, data.id);
+    const known = new Set(page.extraTasks.map((t) => t.id));
+    page.extraTasks = data.tasks.map((t) => ({
+      id: t.id && known.has(t.id) ? t.id : `x-${crypto.randomUUID().slice(0, 8)}`,
+      text: t.text,
+    }));
+    await pages.saveAppointmentPage(db, page);
+    return adminView(db, data.id);
+  });
+
+/** Admin: Chat-Nachricht an den Kunden dieser Buchung (auch als Erste). */
+export const sendAdminAppointmentChat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().uuid(), text: z.string().trim().min(1, "Bitte schreib eine Nachricht.").max(4000) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const pages = await import("./appointment-page.server");
+    const booking = await pages.loadAppointmentBooking(db, data.id);
+    if (!booking) throw new Error("Buchung nicht gefunden.");
+    const page = await pages.ensureAppointmentPage(db, data.id);
+    const { bucket, chat } = await ensureChat(db, page, booking, "de");
+    const { appendAdminMessage } = await import("./chat.server");
+    const { mailed } = await appendAdminMessage(bucket, chat, data.text);
+    if (page.chatId !== chat.id) {
+      page.chatId = chat.id;
+      await pages.saveAppointmentPage(db, page);
+    }
+    return { mailed, hasEmail: Boolean(chat.email) };
+  });

@@ -11,10 +11,12 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { AppointmentLink } from './appointment-link'
 
 const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 
 interface Props {
+  appointmentUrl?: string
   guestName?: string
   wishDate?: string
   duration?: string
@@ -31,7 +33,7 @@ interface Props {
   depositPartnerPayment?: string
 }
 
-const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems }: Props) => (
+const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl }: Props) => (
   <Html lang="de" dir="ltr">
     <Head />
     <Preview>
@@ -118,6 +120,8 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
             <Text style={cashNote}>💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.</Text>
           ) : null}
         </Section>
+
+        <AppointmentLink url={appointmentUrl} />
 
         <Hr style={hr} />
 

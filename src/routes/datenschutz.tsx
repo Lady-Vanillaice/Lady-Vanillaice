@@ -67,6 +67,7 @@ function Datenschutz() {
               <li>Gewünschter Termin oder Zeitraum</li>
               <li>Deine Angaben zu Wünschen, Fantasien, Vorlieben und Tabus (per E-Mail oder im Vorgespräch)</li>
               <li>Nachrichten aus dem Chat auf dieser Website (Name, Nachrichtentext und – freiwillig – deine E-Mail-Adresse für einen Hinweis auf meine Antwort). Die Nachrichten werden privat gespeichert und nur ich kann sie lesen. In deinem Browser wird nur ein zufälliger Chat-Code gespeichert, damit du den Chat wiederfindest.</li>
+              <li>Deine persönliche Termin-Seite: Zusage, abgehakte Aufgaben und der Chat zu deinem Termin. Die Seite ist nur über deinen geheimen Link erreichbar – gib ihn bitte nicht weiter.</li>
               <li>Technische Daten wie IP-Adresse und Zeitpunkt der Kontaktaufnahme (automatisch bei E-Mail oder Website-Besuch)</li>
             </ul>
             <p className="mt-3">Weitere Daten erhebe ich nicht.</p>

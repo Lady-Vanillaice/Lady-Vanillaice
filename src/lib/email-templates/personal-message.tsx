@@ -12,8 +12,10 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { AppointmentLink } from './appointment-link'
 
 interface Props {
+  appointmentUrl?: string
   guestName?: string
   message?: string
   depositAmount?: string
@@ -33,7 +35,7 @@ const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 const WHATSAPP_NUMBER = '+4915170568230'
 const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 
-const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems }: Props) => (
+const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems, appointmentUrl }: Props) => (
   <Html lang="de" dir="ltr">
     <Head />
     <Preview>Eine persönliche Nachricht von Lady Vanilla Ice.</Preview>
@@ -123,6 +125,8 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
         ) : null}
           </>
         ) : null}
+
+        <AppointmentLink url={appointmentUrl} />
 
         <Hr style={hr} />
 

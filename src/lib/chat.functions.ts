@@ -2,8 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const SITE = "https://www.lady-vanillaice.com";
-
 async function adminDb(context: any) {
   const role = await context.supabase
     .from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
@@ -68,11 +66,10 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
     const { enforceRateLimit } = await import("./rate-limit.server");
     await enforceRateLimit("chat-message", 40, 10, data.lang);
     const db = await publicDb();
-    const { chatBucket, readChat, writeChat, listChatFiles, newChatId } = await import("./chat.server");
+    const { chatBucket, readChat, listChatFiles, newChatId, newChat, appendVisitorMessage } = await import("./chat.server");
     const bucket = await chatBucket(db, true);
     if (!bucket) throw new Error("Chat nicht verfügbar.");
     const now = new Date();
-    const nowIso = now.toISOString();
 
     let chat = data.id ? await readChat(bucket, data.id) : null;
     if (data.website) {
@@ -91,53 +88,12 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
       if (recent >= 25 || files.length >= 2000) {
         throw new Error(en ? "The chat is busy right now. Please try again later." : "Der Chat ist gerade ausgelastet. Bitte versuch es später noch einmal.");
       }
-      chat = {
-        id: newChatId(),
-        name,
-        email: data.email?.trim() || null,
-        lang: data.lang,
-        created_at: nowIso,
-        updated_at: nowIso,
-        adminSeenAt: null,
-        lastPushAt: null,
-        lastReplyMailAt: null,
-        messages: [],
-      };
+      chat = newChat({ name, email: data.email?.trim() || null, lang: data.lang });
     } else if (data.email?.trim() && !chat.email) {
       chat.email = data.email.trim();
     }
 
-    // Spam-Grenze pro Chat: höchstens 6 Nachrichten pro Minute, 400 insgesamt.
-    const minuteAgo = now.getTime() - 60_000;
-    const lastMinute = chat.messages.filter((m) => m.from === "visitor" && new Date(m.at).getTime() > minuteAgo).length;
-    if (lastMinute >= 6) throw new Error(en ? "Too many messages – please wait a moment." : "Zu viele Nachrichten – bitte warte kurz.");
-    if (chat.messages.length >= 400) throw new Error(en ? "This chat is full. Please start a new one." : "Dieser Chat ist voll. Bitte starte einen neuen.");
-
-    chat.messages.push({ id: crypto.randomUUID(), from: "visitor", text: data.text, at: nowIso });
-    chat.updated_at = nowIso;
-
-    // Push an den Admin – nicht bei jeder Nachricht, sondern höchstens alle 5 Minuten,
-    // außer der Admin hat seit dem letzten Push reingeschaut.
-    const lastPush = chat.lastPushAt ? new Date(chat.lastPushAt).getTime() : 0;
-    const seenSincePush = chat.adminSeenAt && (!chat.lastPushAt || chat.adminSeenAt > chat.lastPushAt);
-    const shouldPush = !lastPush || seenSincePush || now.getTime() - lastPush > 5 * 60_000;
-    if (shouldPush) chat.lastPushAt = nowIso;
-
-    await writeChat(bucket, chat);
-
-    if (shouldPush) {
-      try {
-        const { sendAdminPush } = await import("./push-notifications.server");
-        await sendAdminPush({
-          title: `Neue Chat-Nachricht von ${chat.name}`,
-          body: data.text.length > 120 ? `${data.text.slice(0, 117)}…` : data.text,
-          url: `/admin/chat?c=${chat.id}`,
-          tag: `chat:${chat.id}`,
-        });
-      } catch (pushError) {
-        console.error("Chat: Push fehlgeschlagen", pushError);
-      }
-    }
+    await appendVisitorMessage(bucket, chat, data.text, en);
     return visitorView(chat);
   });
 
@@ -146,7 +102,7 @@ export const listAdminChats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { chatBucket, listChats } = await import("./chat.server");
+    const { chatBucket, listChats, chatLink } = await import("./chat.server");
     const bucket = await chatBucket(db);
     if (!bucket) return [];
     const all = await listChats(bucket);
@@ -160,6 +116,7 @@ export const listAdminChats = createServerFn({ method: "GET" })
     const chats = all.filter((c) => c.updated_at >= cutoff);
     return chats.map((c) => ({
       ...c,
+      link: chatLink(c),
       unread: c.messages.filter((m) => m.from === "visitor" && (!c.adminSeenAt || m.at > c.adminSeenAt)).length,
     }));
   });
@@ -188,35 +145,12 @@ export const sendAdminChatReply = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const db = await adminDb(context);
-    const { chatBucket, readChat, writeChat } = await import("./chat.server");
+    const { chatBucket, readChat, appendAdminMessage } = await import("./chat.server");
     const bucket = await chatBucket(db);
     if (!bucket) throw new Error("Chat nicht gefunden.");
     const chat = await readChat(bucket, data.id);
     if (!chat) throw new Error("Chat nicht gefunden.");
-    const nowIso = new Date().toISOString();
-    chat.messages.push({ id: crypto.randomUUID(), from: "admin", text: data.text, at: nowIso });
-    chat.updated_at = nowIso;
-    chat.adminSeenAt = nowIso;
-
-    let mailed = false;
-    const lastMail = chat.lastReplyMailAt ? new Date(chat.lastReplyMailAt).getTime() : 0;
-    if (chat.email && Date.now() - lastMail > 15 * 60_000) {
-      try {
-        const { enqueueTransactionalEmail } = await import("./email/enqueue.server");
-        const res = await enqueueTransactionalEmail({
-          templateName: "chat-reply",
-          recipientEmail: chat.email,
-          templateData: { name: chat.name, text: data.text, link: `${SITE}/?chat=${chat.id}`, lang: chat.lang },
-          idempotencyKey: `chat-reply:${chat.id}:${nowIso}`,
-          metadata: { automation: "chat-reply" },
-        });
-        mailed = res.success;
-        if (mailed) chat.lastReplyMailAt = nowIso;
-      } catch (mailError) {
-        console.error("Chat: E-Mail fehlgeschlagen", mailError);
-      }
-    }
-    await writeChat(bucket, chat);
+    const { mailed } = await appendAdminMessage(bucket, chat, data.text);
     return { ok: true, mailed };
   });
 

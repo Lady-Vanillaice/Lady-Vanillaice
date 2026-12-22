@@ -1,8 +1,10 @@
 import React from 'react'
 import { Body, Container, Head, Heading, Hr, Html, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { AppointmentLink } from './appointment-link'
 
 interface Props {
+  appointmentUrl?: string
   guestName?: string
   wishDate?: string
   duration?: string
@@ -11,7 +13,7 @@ interface Props {
   session?: string
 }
 
-const Email = ({ guestName, wishDate, duration, studio, studioAddress, session }: Props) => (
+const Email = ({ guestName, wishDate, duration, studio, studioAddress, session, appointmentUrl }: Props) => (
   <Html lang="de" dir="ltr">
     <Head />
     <Preview>Erinnerung an deinen Termin morgen bei Lady Vanilla Ice.</Preview>
@@ -29,6 +31,7 @@ const Email = ({ guestName, wishDate, duration, studio, studioAddress, session }
           {studioAddress ? <Text style={row}><strong style={label}>Adresse:</strong> {studioAddress}</Text> : null}
           {session ? <Text style={row}><strong style={label}>Session:</strong> {session}</Text> : null}
         </Section>
+        <AppointmentLink url={appointmentUrl} />
         <Text style={p}>Bitte sei pünktlich, aber nicht zu früh. Falls sich bei deiner Anreise etwas ändert, gib mir bitte kurz Bescheid.</Text>
         <Text style={signature}>— Lady Vanilla Ice</Text>
       </Container>

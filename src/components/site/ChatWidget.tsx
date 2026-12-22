@@ -97,7 +97,8 @@ export function ChatWidget() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [open, messages.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (pathname.startsWith("/admin")) return null;
+  // Die Termin-Seite hat ihren eigenen Chat.
+  if (pathname.startsWith("/admin") || pathname.startsWith("/termin/")) return null;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();

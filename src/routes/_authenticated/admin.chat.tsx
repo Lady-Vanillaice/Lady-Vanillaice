@@ -18,7 +18,6 @@ export const Route = createFileRoute("/_authenticated/admin/chat")({
 
 type ChatRow = Awaited<ReturnType<typeof listAdminChats>>[number];
 
-const SITE = "https://www.lady-vanillaice.com";
 const when = (iso: string) =>
   new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(iso));
 
@@ -70,7 +69,7 @@ function AdminChatPage() {
                         }`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium text-vanilla truncate">{c.name}</span>
+                          <span className="font-medium text-vanilla truncate">{c.name}{c.appointment && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Termin</span>}</span>
                           <span className="text-[0.65rem] text-vanilla/45 shrink-0">{when(c.updated_at)}</span>
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-2">
@@ -136,11 +135,12 @@ function ChatDetail({ chat, onBack }: { chat: ChatRow; onBack: () => void }) {
           <div className="text-xs text-vanilla/55 flex flex-wrap gap-x-3">
             {chat.email ? <a href={`mailto:${chat.email}`} className="hover:text-champagne inline-flex items-center gap-1"><Mail size={11} /> {chat.email}</a> : <span>keine E-Mail angegeben</span>}
             <span>seit {when(chat.created_at)}</span>
+            {chat.appointment && <Link to="/admin/buchung/$id" params={{ id: chat.appointment.bookingId }} className="text-champagne hover:underline">Zur Buchung</Link>}
             {chat.lang === "en" && <span>Englisch</span>}
           </div>
         </div>
         <div className="flex gap-3">
-          <button type="button" title="Link zu diesem Chat kopieren (für den Gast)" onClick={() => navigator.clipboard?.writeText(`${SITE}/?chat=${chat.id}`).then(() => setInfo("Chat-Link kopiert."))} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-champagne inline-flex items-center gap-1">
+          <button type="button" title="Link zu diesem Chat kopieren (für den Gast)" onClick={() => navigator.clipboard?.writeText(chat.link).then(() => setInfo("Chat-Link kopiert."))} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-champagne inline-flex items-center gap-1">
             <Copy size={11} /> Link
           </button>
           <button
