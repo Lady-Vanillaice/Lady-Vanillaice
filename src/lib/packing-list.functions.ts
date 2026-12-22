@@ -26,19 +26,23 @@ export const listPackingList = createServerFn({ method: "GET" })
 
 const texts = z.array(z.string().trim().min(1).max(300)).max(200);
 
-/** Nur Admin: Haken und eigene Zusätze eines Termins speichern. */
-export const savePackingEntry = createServerFn({ method: "POST" })
+/** Nur Admin: Haken und eigene Zusätze speichern (mehrere Termine und Tage auf einmal). */
+export const savePackingEntries = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
     z.object({
-      id: z.union([z.string().uuid(), z.literal(GENERAL_PACKING_ID)]),
-      state: z.object({ packed: texts, hidden: texts, extra: texts }),
+      changes: z.array(
+        z.object({
+          id: z.union([z.string().uuid(), z.literal(GENERAL_PACKING_ID), z.string().regex(/^tag-\d{4}-\d{2}-\d{2}$/)]),
+          state: z.object({ packed: texts, hidden: texts, extra: texts }),
+        }),
+      ).min(1).max(200),
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { savePackingState } = await import("./packing-list.server");
-    await savePackingState(supabaseAdmin as any, data.id, data.state);
+    await Promise.all(data.changes.map(({ id, state }) => savePackingState(supabaseAdmin as any, id, state)));
     return { ok: true };
   });

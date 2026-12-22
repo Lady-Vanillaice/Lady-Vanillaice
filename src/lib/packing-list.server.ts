@@ -2,11 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { addDaysToKey, berlinDayKey } from "./berlin-day";
 import { splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
-import { emptyPackingState, GENERAL_PACKING_ID, type PackingEntry, type PackingList, type PackingState } from "./packing-list";
+import { dayPackingId, emptyPackingState, GENERAL_PACKING_ID, type PackingEntry, type PackingList, type PackingState } from "./packing-list";
 import { privateLocationBucket } from "./private-booking-location.server";
 import { detectWishes, wishList } from "./special-wishes";
 
-// Eine kleine Datei pro Termin im privaten Speicher (keine neuen Datenbank-Spalten).
+// Eine kleine Datei pro Termin und pro Tag im privaten Speicher (keine neuen Datenbank-Spalten).
 const FOLDER = "packing";
 const texts = z.array(z.string().max(300)).max(200);
 export const packingStateSchema = z.object({ packed: texts, hidden: texts, extra: texts });
@@ -57,16 +57,22 @@ function findNote(notes: NoteRow[], email: string | null, name: string | null) {
 /** Kommende Termine ab heute mit allem, was dafür eingepackt werden soll. */
 export async function loadPackingList(db: SupabaseClient): Promise<PackingList> {
   const today = berlinDayKey(new Date());
-  const [bookings, notes] = await Promise.all([
+  const [bookings, notes, slots] = await Promise.all([
     db
       .from("bookings")
       .select("id, guest_name, guest_email, status, message, admin_note, requested_start, availability_slots(starts_at)")
       .in("status", ["confirmed", "waiting_deposit"])
       .or(`requested_start.gte.${addDaysToKey(today, -1)},requested_start.is.null`),
     db.from("customer_notes").select("email, pseudonym, tabus, admin_note"),
+    db
+      .from("availability_slots")
+      .select("starts_at, location")
+      .eq("is_hidden", false)
+      .gte("starts_at", `${addDaysToKey(today, -1)}T00:00:00Z`),
   ]);
   if (bookings.error) throw new Error(bookings.error.message);
   if (notes.error) throw new Error(notes.error.message);
+  if (slots.error) throw new Error(slots.error.message);
 
   const upcoming = (bookings.data ?? [])
     .map((booking) => {
@@ -76,22 +82,28 @@ export async function loadPackingList(db: SupabaseClient): Promise<PackingList> 
     .filter(({ start }) => start && berlinDayKey(start) >= today)
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
-  const states = await loadStates(db, [GENERAL_PACKING_ID, ...upcoming.map(({ booking }) => booking.id)]);
+  // Arbeitstage: Tage mit Termin oder freigegebener Zeit, Urlaub zählt nicht.
+  const workDays = [
+    ...new Set([
+      ...upcoming.map(({ start }) => berlinDayKey(start)),
+      ...(slots.data ?? []).filter((slot) => !slot.location?.startsWith("__URLAUB__")).map((slot) => berlinDayKey(slot.starts_at)),
+    ]),
+  ].filter((day) => day >= today).sort();
+
+  const states = await loadStates(db, [GENERAL_PACKING_ID, ...workDays.map(dayPackingId), ...upcoming.map(({ booking }) => booking.id)]);
   const entries = upcoming.map(({ booking, start }): PackingEntry => {
     const note = findNote((notes.data ?? []) as NoteRow[], booking.guest_email, booking.guest_name);
     const saved = wishList(splitCustomerProfileExtras(splitCustomerAdminNote(note?.admin_note).adminNote).wuensche);
     const fromBooking = detectWishes([booking.message, booking.admin_note].filter(Boolean).join("\n—\n"), saved, note?.tabus);
     return {
-      bookingId: booking.id,
+      id: booking.id,
       name: note?.pseudonym?.trim() || booking.guest_name || "Gast",
       start,
       depositOpen: booking.status === "waiting_deposit",
-      wishes: [
-        ...saved.map((text) => ({ text, source: "kunde" as const })),
-        ...fromBooking.map((text) => ({ text, source: "buchung" as const })),
-      ],
+      wishes: [...saved, ...fromBooking],
       state: states.get(booking.id) ?? emptyPackingState(),
     };
   });
-  return { entries, general: states.get(GENERAL_PACKING_ID) ?? emptyPackingState() };
+  const days = workDays.map((day) => ({ day, state: states.get(dayPackingId(day)) ?? emptyPackingState() }));
+  return { entries, days, general: states.get(GENERAL_PACKING_ID) ?? emptyPackingState() };
 }
