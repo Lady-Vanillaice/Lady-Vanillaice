@@ -3,9 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CalendarDays, Users } from "lucide-react";
 import { listUpcomingSlots } from "@/lib/public-booking.functions";
 import { useLang, useTr } from "@/i18n";
-import rubyImage from "@/assets/ruby.jpg";
-import jolieImage from "@/assets/jolie.jpg";
-import millaImage from "@/assets/milla.jpg";
+import { duoPartnerImage } from "@/lib/duo-partner-image";
 
 /**
  * Öffentliche Liste der freien Duo-Termine, gruppiert nach Kollegin.
@@ -105,14 +103,6 @@ export function useDuoTermine() {
   return { ...q, termine: duoTermineFrom(q.data as PublicDay[] | undefined) };
 }
 
-function partnerImage(name: string) {
-  const n = name.toLowerCase();
-  if (n.includes("ruby")) return rubyImage;
-  if (n.includes("jolie")) return jolieImage;
-  if (n.includes("milla")) return millaImage;
-  return null;
-}
-
 export function DuoTermineList() {
   const tr = useTr();
   const { lang } = useLang();
@@ -155,7 +145,7 @@ export function DuoTermineList() {
       ) : (
         <div className="space-y-6">
           {ordered.map(([partner, items]) => {
-            const img = partner ? partnerImage(partner) : null;
+            const img = partner ? duoPartnerImage(partner)?.src : null;
             return (
               <section key={partner || "unbekannt"} className="border border-champagne/25 bg-card">
                 <header className="flex items-center gap-4 border-b border-champagne/15 px-4 py-3">

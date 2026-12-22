@@ -802,10 +802,12 @@ export const submitBooking = createServerFn({ method: "POST" })
 
     try {
       const { sendNewBookingPush } = await import("@/lib/push-notifications.server");
+      const { parsePrepBlock } = await import("@/lib/preparation");
       await sendNewBookingPush({
         bookingId: row.id,
         guestName: data.guest_name,
         requestedStart: insertData.requested_start ?? null,
+        preparation: parsePrepBlock(data.message)?.paket ?? null,
       });
     } catch (err) {
       console.error("Failed to send booking push notification", err);

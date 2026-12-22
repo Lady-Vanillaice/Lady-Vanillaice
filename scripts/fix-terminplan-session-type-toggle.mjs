@@ -54,11 +54,6 @@ replaceIfPresent(
 );
 replaceIfPresent(
   terminplan,
-  `  const q = useQuery({`,
-  `  const bookingTypeMut = useMutation({\n    mutationFn: ({ id, is_duo }: { id: string; is_duo: boolean }) => setBookingDuoFlagFn({ data: { id, is_duo } }),\n    onSuccess: async () => {\n      await Promise.all([\n        qc.invalidateQueries({ queryKey: ["admin-terminplan"], refetchType: "all" }),\n        qc.invalidateQueries({ queryKey: ["admin-booking-detail"], refetchType: "all" }),\n        qc.invalidateQueries({ queryKey: ["cashbook"], refetchType: "all" }),\n        qc.invalidateQueries({ queryKey: ["admin-slots"], refetchType: "all" }),\n      ]);\n    },\n  });\n\n  const q = useQuery({`,
-);
-replaceIfPresent(
-  terminplan,
   `                      <EntryCard e={e} closure={closures.get(e.id)} />\n                      {!isPureCustomContent(e) && (`,
   `                      <EntryCard e={e} closure={closures.get(e.id)} />\n                      {!isPureCustomContent(e) && (\n                        <div className="grid grid-cols-2 gap-2">\n                          <button type="button" disabled={bookingTypeMut.isPending || !e.is_duo} onClick={() => bookingTypeMut.mutate({ id: e.id, is_duo: false })} className={\`border px-3 py-2 text-[0.65rem] uppercase tracking-[0.16em] transition disabled:opacity-45 \${!e.is_duo ? "border-green-500/40 bg-green-500/10 text-green-200" : "border-champagne/25 text-champagne hover:border-champagne/60"}\`}>\n                            {!e.is_duo ? "✓ Single" : "Als Single setzen"}\n                          </button>\n                          <button type="button" disabled={bookingTypeMut.isPending || e.is_duo} onClick={() => bookingTypeMut.mutate({ id: e.id, is_duo: true })} className={\`border px-3 py-2 text-[0.65rem] uppercase tracking-[0.16em] transition disabled:opacity-45 \${e.is_duo ? "border-green-500/40 bg-green-500/10 text-green-200" : "border-champagne/25 text-champagne hover:border-champagne/60"}\`}>\n                            {e.is_duo ? "✓ Duo" : "Als Duo setzen"}\n                          </button>\n                        </div>\n                      )}\n                      {!isPureCustomContent(e) && (`,
 );

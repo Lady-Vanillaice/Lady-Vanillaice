@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+const text = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null);
+
+/** Termin, den Jolies Admin nach dem Bestätigen schickt. */
+export const partnerAppointmentSchema = z.object({
+  id: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  status: z.enum(["bestaetigt", "abgesagt"]),
+  datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  uhrzeit: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  dauer_minuten: z.number().int().min(15).max(720),
+  name: text(120),
+  email: text(255),
+  whatsapp: text(60),
+  vorlieben: text(1500),
+  tabus: text(1000),
+  safeword: text(40),
+  gesundheit: text(500),
+  nachricht: text(1000),
+  preis: z.number().min(0).max(20000).nullish(),
+});
+export type PartnerAppointmentInput = z.infer<typeof partnerAppointmentSchema>;

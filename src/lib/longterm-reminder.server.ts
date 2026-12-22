@@ -46,7 +46,7 @@ export async function sendLongtermExpiryReminders(supabaseAdmin: any) {
     await sendAdminPush({
       title: "Langzeiterziehung läuft aus",
       body: `${c.kunde} (${c.paket}) · ${left === 0 ? "endet heute" : `noch ${left} Tag${left === 1 ? "" : "e"}`} – bis ${d}.${m}.${y}`,
-      url: "/admin/terminplan",
+      url: "/admin/langzeit",
       tag: slug,
     });
     await supabaseAdmin.from("site_content").upsert({ slug, body: new Date().toISOString(), updated_at: new Date().toISOString() });
@@ -100,7 +100,7 @@ function parseUsed(raw: string | undefined): string[] {
   }
 }
 
-async function saveIdeasFile(db: any, ideas: Record<string, string>) {
+export async function saveIdeasFile(db: any, ideas: Record<string, string>) {
   const { privateLocationBucket } = await import("./private-booking-location.server");
   const bucket = await privateLocationBucket(db, true);
   if (!bucket) throw new Error("Der private Speicher ist nicht verfügbar.");
@@ -270,27 +270,44 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
   }
 
   const ideas = await ensureAutoTaskIdeas(supabaseAdmin).catch(() => readTaskIdeas(supabaseAdmin).catch(() => ({} as Record<string, string>)));
-  const due = [...latest.values()]
+  const phones = await loadLongtermPhones(supabaseAdmin).catch(() => ({} as Record<string, string>));
+  const { whatsappNumber } = await import("./preparation");
+  /** Öffnet WhatsApp direkt mit dem fertigen Text. */
+  const waLink = (phone: string | null | undefined, text: string) =>
+    text.trim() ? `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(text.trim())}` : "";
+  const longtermDue = [...latest.values()]
     .filter((c) => planLongtermTasks(c, today).dates.includes(today))
-    .map((c) => ({ kunde: c.kunde, paket: c.paket, idee: ideas[ideaKey(c.kunde, today)] ?? "" }));
+    .map((c) => {
+      const idee = ideas[ideaKey(c.kunde, today)] ?? "";
+      return { kunde: c.kunde, paket: c.paket, idee, waLink: waLink(phones[`__phone__|${c.kunde.trim().toLowerCase()}`], idee) };
+    });
+  const prepDue: typeof longtermDue = [];
 
   // Vorbereitung (Zusatz zur Session): Nachrichten-Tage bis zum Termin.
   try {
     const { loadPrepClients, prepDates, prepIdeaKunde, prepMessagesLabel, prepPackage } = await import("./preparation");
     const { loadPrepRequests, paidRequestsAsClients } = await import("./preparation-requests.server");
     const prepClients = [...(await loadPrepClients(supabaseAdmin)), ...paidRequestsAsClients(await loadPrepRequests(supabaseAdmin))];
+    const { ensureAutoPrepMessages } = await import("./preparation-messages.server");
+    const prepIdeas = await ensureAutoPrepMessages(supabaseAdmin).catch((err) => {
+      console.error("Automatische Vorbereitungs-Nachrichten fehlgeschlagen", err);
+      return ideas;
+    });
     for (const c of prepClients) {
       if (!prepDates(c.paket, c.ab, c.sessionKey).includes(today)) continue;
       const [sy, sm, sd] = c.sessionKey.split("-");
-      due.push({
+      const idee = prepIdeas[ideaKey(prepIdeaKunde(c.bookingId), today)] ?? "";
+      prepDue.push({
         kunde: c.kunde,
         paket: `Vorbereitung ${c.paket} (${prepMessagesLabel(prepPackage(c.paket).perWeek)}) · Session am ${sd}.${sm}.${sy}`,
-        idee: ideas[ideaKey(prepIdeaKunde(c.bookingId), today)] ?? "",
+        idee,
+        waLink: waLink(c.phone || prepIdeas[`__phone__|${prepIdeaKunde(c.bookingId).toLowerCase()}`], idee),
       });
     }
   } catch (prepError) {
     console.error("Vorbereitung reminder scan failed", prepError);
   }
+  const due = [...longtermDue, ...prepDue];
   if (!due.length) return { sent: 0 };
 
   const { enqueueTransactionalEmail } = await import("./email/enqueue.server");
@@ -305,11 +322,18 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
   });
   if (!result.success) throw new Error(result.reason ?? "E-Mail fehlgeschlagen");
   const { sendAdminPush } = await import("./push-notifications.server");
-  await sendAdminPush({
-    title: "Heute für Langzeiterziehung/Vorbereitung",
-    body: due.map((c) => c.kunde).join(", "),
-    url: "/admin/terminplan",
+  if (longtermDue.length) await sendAdminPush({
+    title: "Heute für Langzeiterziehung",
+    body: longtermDue.map((c) => c.kunde).join(", "),
+    url: "/admin/langzeit",
     tag: markerSlug,
+  });
+  // Eigene Mitteilung: Antippen öffnet den fertigen Text mit WhatsApp-Knopf.
+  if (prepDue.length) await sendAdminPush({
+    title: "Heute Vorbereitung per WhatsApp schicken",
+    body: `${prepDue.map((c) => c.kunde).join(", ")} · Text ist fertig, hier antippen`,
+    url: "/admin/vorbereitung",
+    tag: `preparation-task:${today}`,
   });
   await supabaseAdmin.from("site_content").upsert({ slug: markerSlug, body: now.toISOString(), updated_at: now.toISOString() });
   return { sent: 1 };

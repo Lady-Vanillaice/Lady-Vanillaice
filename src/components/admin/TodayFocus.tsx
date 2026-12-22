@@ -1,3 +1,4 @@
+import { PrepTodayReminder } from "@/components/admin/prep-today-reminder";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -79,6 +80,7 @@ export function TodayFocus() {
   const tile = "block border bg-card p-4 transition hover:border-champagne/70";
   return (
     <div className="mb-6 grid gap-3 sm:grid-cols-2">
+      <PrepTodayReminder />
       <Link to="/admin/terminplan" className={`${tile} border-champagne/40 sm:col-span-2`}>
         <div className="flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.18em] text-champagne">
           <CalendarClock size={16} /> {nextDayKey
@@ -124,7 +126,7 @@ export function TodayFocus() {
       </Link>
 
       {expiring.length > 0 && (
-        <Link to="/admin/terminplan" className={`${tile} border-purple-400/50 sm:col-span-2`}>
+        <Link to="/admin/langzeit" className={`${tile} border-purple-400/50 sm:col-span-2`}>
           <div className="flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.18em] text-champagne">
             <Crown size={16} /> Langzeiterziehung läuft aus
           </div>

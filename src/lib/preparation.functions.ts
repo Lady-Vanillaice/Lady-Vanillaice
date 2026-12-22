@@ -97,7 +97,7 @@ export const submitPreparationRequest = createServerFn({ method: "POST" })
       await sendAdminPush({
         title: "Neue Vorbereitungs-Anfrage",
         body: `${entry.name} · ${paket} · ${preis} € · Session am ${d}.${m}.${y}`,
-        url: "/admin/terminplan",
+        url: "/admin/vorbereitung",
         tag: `preparation-request:${entry.id}`,
       });
     } catch (pushError) {

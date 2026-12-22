@@ -1,3 +1,4 @@
+import { PrepBanner } from "@/components/admin/prep-banner";
 import { useEffect, useState } from "react";
 import { formatMinHours, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { setSlotDayType } from "@/lib/slot-day-type.functions";
@@ -245,6 +246,10 @@ export function BookingCard({
           {b.guest_phone && <div className="text-xs text-vanilla/70 mt-0.5">{b.guest_phone}</div>}
         </div>
         <BookingStatusBadge status={b.status} />
+      </div>
+
+      <div className="mb-3 empty:hidden">
+        <PrepBanner message={b.message} adminNote={b.admin_note} start={b.requested_start ?? slot?.starts_at} />
       </div>
 
       {(slot || b.requested_start) && (
