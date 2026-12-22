@@ -46,7 +46,7 @@ export async function sendLongtermExpiryReminders(supabaseAdmin: any) {
     await sendAdminPush({
       title: "Langzeiterziehung läuft aus",
       body: `${c.kunde} (${c.paket}) · ${left === 0 ? "endet heute" : `noch ${left} Tag${left === 1 ? "" : "e"}`} – bis ${d}.${m}.${y}`,
-      url: "/admin/terminplan",
+      url: "/admin/langzeit",
       tag: slug,
     });
     await supabaseAdmin.from("site_content").upsert({ slug, body: new Date().toISOString(), updated_at: new Date().toISOString() });

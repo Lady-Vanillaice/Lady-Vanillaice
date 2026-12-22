@@ -713,7 +713,7 @@ const depositDateMut = useMutation({
   return (
 
     <>
-      <section className="pt-6 pb-16 md:pt-10">
+      <section className="pt-28 pb-16">
         <div className="container-luxe max-w-3xl">
           <Link
             to="/admin/terminplan"

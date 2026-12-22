@@ -84,9 +84,11 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAgbRouteImport } from './routes/_authenticated/admin.agb'
+import { Route as AuthenticatedAdminBiSessionRouteImport } from './routes/_authenticated/admin.bi-session'
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminContentdrehRouteImport } from './routes/_authenticated/admin.contentdreh'
 import { Route as AuthenticatedAdminCustomRouteImport } from './routes/_authenticated/admin.custom'
+import { Route as AuthenticatedAdminCustomContentRouteImport } from './routes/_authenticated/admin.custom-content'
 import { Route as AuthenticatedAdminDuoRouteImport } from './routes/_authenticated/admin.duo'
 import { Route as AuthenticatedAdminErfahrungsberichteRouteImport } from './routes/_authenticated/admin.erfahrungsberichte'
 import { Route as AuthenticatedAdminFotoshootingRouteImport } from './routes/_authenticated/admin.fotoshooting'
@@ -94,12 +96,15 @@ import { Route as AuthenticatedAdminJournalRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminKalenderRouteImport } from './routes/_authenticated/admin.kalender'
 import { Route as AuthenticatedAdminKassenbuchRouteImport } from './routes/_authenticated/admin.kassenbuch'
 import { Route as AuthenticatedAdminKundenRouteImport } from './routes/_authenticated/admin.kunden'
+import { Route as AuthenticatedAdminLangzeitRouteImport } from './routes/_authenticated/admin.langzeit'
 import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_authenticated/admin.newsletter'
 import { Route as AuthenticatedAdminSicherungRouteImport } from './routes/_authenticated/admin.sicherung'
 import { Route as AuthenticatedAdminStatusbilderRouteImport } from './routes/_authenticated/admin.statusbilder'
+import { Route as AuthenticatedAdminTerminExternRouteImport } from './routes/_authenticated/admin.termin-extern'
 import { Route as AuthenticatedAdminTermineRouteImport } from './routes/_authenticated/admin.termine'
 import { Route as AuthenticatedAdminTerminplanRouteImport } from './routes/_authenticated/admin.terminplan'
 import { Route as AuthenticatedAdminUmplanenRouteImport } from './routes/_authenticated/admin.umplanen'
+import { Route as AuthenticatedAdminVorbereitungRouteImport } from './routes/_authenticated/admin.vorbereitung'
 import { Route as AuthenticatedAdminWaescheRouteImport } from './routes/_authenticated/admin.waesche'
 import { Route as AuthenticatedAdminWartelisteRouteImport } from './routes/_authenticated/admin.warteliste'
 import { Route as ApiCronBookingEmailsRouteImport } from './routes/api/cron/booking-emails'
@@ -493,6 +498,12 @@ const AuthenticatedAdminAgbRoute = AuthenticatedAdminAgbRouteImport.update({
   path: '/agb',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminBiSessionRoute =
+  AuthenticatedAdminBiSessionRouteImport.update({
+    id: '/bi-session',
+    path: '/bi-session',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminChatRoute = AuthenticatedAdminChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -508,6 +519,12 @@ const AuthenticatedAdminCustomRoute =
   AuthenticatedAdminCustomRouteImport.update({
     id: '/custom',
     path: '/custom',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminCustomContentRoute =
+  AuthenticatedAdminCustomContentRouteImport.update({
+    id: '/custom-content',
+    path: '/custom-content',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminDuoRoute = AuthenticatedAdminDuoRouteImport.update({
@@ -551,6 +568,12 @@ const AuthenticatedAdminKundenRoute =
     path: '/kunden',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminLangzeitRoute =
+  AuthenticatedAdminLangzeitRouteImport.update({
+    id: '/langzeit',
+    path: '/langzeit',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminNewsletterRoute =
   AuthenticatedAdminNewsletterRouteImport.update({
     id: '/newsletter',
@@ -569,6 +592,12 @@ const AuthenticatedAdminStatusbilderRoute =
     path: '/statusbilder',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminTerminExternRoute =
+  AuthenticatedAdminTerminExternRouteImport.update({
+    id: '/termin-extern',
+    path: '/termin-extern',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminTermineRoute =
   AuthenticatedAdminTermineRouteImport.update({
     id: '/termine',
@@ -585,6 +614,12 @@ const AuthenticatedAdminUmplanenRoute =
   AuthenticatedAdminUmplanenRouteImport.update({
     id: '/umplanen',
     path: '/umplanen',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminVorbereitungRoute =
+  AuthenticatedAdminVorbereitungRouteImport.update({
+    id: '/vorbereitung',
+    path: '/vorbereitung',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminWaescheRoute =
@@ -740,9 +775,11 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/agb': typeof AuthenticatedAdminAgbRoute
+  '/admin/bi-session': typeof AuthenticatedAdminBiSessionRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/admin/custom': typeof AuthenticatedAdminCustomRoute
+  '/admin/custom-content': typeof AuthenticatedAdminCustomContentRoute
   '/admin/duo': typeof AuthenticatedAdminDuoRoute
   '/admin/erfahrungsberichte': typeof AuthenticatedAdminErfahrungsberichteRoute
   '/admin/fotoshooting': typeof AuthenticatedAdminFotoshootingRoute
@@ -750,12 +787,15 @@ export interface FileRoutesByFullPath {
   '/admin/kalender': typeof AuthenticatedAdminKalenderRoute
   '/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
   '/admin/kunden': typeof AuthenticatedAdminKundenRoute
+  '/admin/langzeit': typeof AuthenticatedAdminLangzeitRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
   '/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
+  '/admin/termin-extern': typeof AuthenticatedAdminTerminExternRoute
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
   '/admin/umplanen': typeof AuthenticatedAdminUmplanenRoute
+  '/admin/vorbereitung': typeof AuthenticatedAdminVorbereitungRoute
   '/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
@@ -845,9 +885,11 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/agb': typeof AuthenticatedAdminAgbRoute
+  '/admin/bi-session': typeof AuthenticatedAdminBiSessionRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/admin/custom': typeof AuthenticatedAdminCustomRoute
+  '/admin/custom-content': typeof AuthenticatedAdminCustomContentRoute
   '/admin/duo': typeof AuthenticatedAdminDuoRoute
   '/admin/erfahrungsberichte': typeof AuthenticatedAdminErfahrungsberichteRoute
   '/admin/fotoshooting': typeof AuthenticatedAdminFotoshootingRoute
@@ -855,12 +897,15 @@ export interface FileRoutesByTo {
   '/admin/kalender': typeof AuthenticatedAdminKalenderRoute
   '/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
   '/admin/kunden': typeof AuthenticatedAdminKundenRoute
+  '/admin/langzeit': typeof AuthenticatedAdminLangzeitRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
   '/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
+  '/admin/termin-extern': typeof AuthenticatedAdminTerminExternRoute
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
   '/admin/umplanen': typeof AuthenticatedAdminUmplanenRoute
+  '/admin/vorbereitung': typeof AuthenticatedAdminVorbereitungRoute
   '/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
@@ -953,9 +998,11 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/agb': typeof AuthenticatedAdminAgbRoute
+  '/_authenticated/admin/bi-session': typeof AuthenticatedAdminBiSessionRoute
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/_authenticated/admin/custom': typeof AuthenticatedAdminCustomRoute
+  '/_authenticated/admin/custom-content': typeof AuthenticatedAdminCustomContentRoute
   '/_authenticated/admin/duo': typeof AuthenticatedAdminDuoRoute
   '/_authenticated/admin/erfahrungsberichte': typeof AuthenticatedAdminErfahrungsberichteRoute
   '/_authenticated/admin/fotoshooting': typeof AuthenticatedAdminFotoshootingRoute
@@ -963,12 +1010,15 @@ export interface FileRoutesById {
   '/_authenticated/admin/kalender': typeof AuthenticatedAdminKalenderRoute
   '/_authenticated/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
   '/_authenticated/admin/kunden': typeof AuthenticatedAdminKundenRoute
+  '/_authenticated/admin/langzeit': typeof AuthenticatedAdminLangzeitRoute
   '/_authenticated/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/_authenticated/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
   '/_authenticated/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
+  '/_authenticated/admin/termin-extern': typeof AuthenticatedAdminTerminExternRoute
   '/_authenticated/admin/termine': typeof AuthenticatedAdminTermineRoute
   '/_authenticated/admin/terminplan': typeof AuthenticatedAdminTerminplanRoute
   '/_authenticated/admin/umplanen': typeof AuthenticatedAdminUmplanenRoute
+  '/_authenticated/admin/vorbereitung': typeof AuthenticatedAdminVorbereitungRoute
   '/_authenticated/admin/waesche': typeof AuthenticatedAdminWaescheRoute
   '/_authenticated/admin/warteliste': typeof AuthenticatedAdminWartelisteRoute
   '/api/cron/booking-emails': typeof ApiCronBookingEmailsRoute
@@ -1061,9 +1111,11 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/agb'
+    | '/admin/bi-session'
     | '/admin/chat'
     | '/admin/contentdreh'
     | '/admin/custom'
+    | '/admin/custom-content'
     | '/admin/duo'
     | '/admin/erfahrungsberichte'
     | '/admin/fotoshooting'
@@ -1071,12 +1123,15 @@ export interface FileRouteTypes {
     | '/admin/kalender'
     | '/admin/kassenbuch'
     | '/admin/kunden'
+    | '/admin/langzeit'
     | '/admin/newsletter'
     | '/admin/sicherung'
     | '/admin/statusbilder'
+    | '/admin/termin-extern'
     | '/admin/termine'
     | '/admin/terminplan'
     | '/admin/umplanen'
+    | '/admin/vorbereitung'
     | '/admin/waesche'
     | '/admin/warteliste'
     | '/api/cron/booking-emails'
@@ -1166,9 +1221,11 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/agb'
+    | '/admin/bi-session'
     | '/admin/chat'
     | '/admin/contentdreh'
     | '/admin/custom'
+    | '/admin/custom-content'
     | '/admin/duo'
     | '/admin/erfahrungsberichte'
     | '/admin/fotoshooting'
@@ -1176,12 +1233,15 @@ export interface FileRouteTypes {
     | '/admin/kalender'
     | '/admin/kassenbuch'
     | '/admin/kunden'
+    | '/admin/langzeit'
     | '/admin/newsletter'
     | '/admin/sicherung'
     | '/admin/statusbilder'
+    | '/admin/termin-extern'
     | '/admin/termine'
     | '/admin/terminplan'
     | '/admin/umplanen'
+    | '/admin/vorbereitung'
     | '/admin/waesche'
     | '/admin/warteliste'
     | '/api/cron/booking-emails'
@@ -1273,9 +1333,11 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/agb'
+    | '/_authenticated/admin/bi-session'
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/contentdreh'
     | '/_authenticated/admin/custom'
+    | '/_authenticated/admin/custom-content'
     | '/_authenticated/admin/duo'
     | '/_authenticated/admin/erfahrungsberichte'
     | '/_authenticated/admin/fotoshooting'
@@ -1283,12 +1345,15 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/kalender'
     | '/_authenticated/admin/kassenbuch'
     | '/_authenticated/admin/kunden'
+    | '/_authenticated/admin/langzeit'
     | '/_authenticated/admin/newsletter'
     | '/_authenticated/admin/sicherung'
     | '/_authenticated/admin/statusbilder'
+    | '/_authenticated/admin/termin-extern'
     | '/_authenticated/admin/termine'
     | '/_authenticated/admin/terminplan'
     | '/_authenticated/admin/umplanen'
+    | '/_authenticated/admin/vorbereitung'
     | '/_authenticated/admin/waesche'
     | '/_authenticated/admin/warteliste'
     | '/api/cron/booking-emails'
@@ -1918,6 +1983,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAgbRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/bi-session': {
+      id: '/_authenticated/admin/bi-session'
+      path: '/bi-session'
+      fullPath: '/admin/bi-session'
+      preLoaderRoute: typeof AuthenticatedAdminBiSessionRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/chat': {
       id: '/_authenticated/admin/chat'
       path: '/chat'
@@ -1937,6 +2009,13 @@ declare module '@tanstack/react-router' {
       path: '/custom'
       fullPath: '/admin/custom'
       preLoaderRoute: typeof AuthenticatedAdminCustomRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/custom-content': {
+      id: '/_authenticated/admin/custom-content'
+      path: '/custom-content'
+      fullPath: '/admin/custom-content'
+      preLoaderRoute: typeof AuthenticatedAdminCustomContentRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/duo': {
@@ -1988,6 +2067,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminKundenRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/langzeit': {
+      id: '/_authenticated/admin/langzeit'
+      path: '/langzeit'
+      fullPath: '/admin/langzeit'
+      preLoaderRoute: typeof AuthenticatedAdminLangzeitRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/newsletter': {
       id: '/_authenticated/admin/newsletter'
       path: '/newsletter'
@@ -2009,6 +2095,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminStatusbilderRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/termin-extern': {
+      id: '/_authenticated/admin/termin-extern'
+      path: '/termin-extern'
+      fullPath: '/admin/termin-extern'
+      preLoaderRoute: typeof AuthenticatedAdminTerminExternRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/termine': {
       id: '/_authenticated/admin/termine'
       path: '/termine'
@@ -2028,6 +2121,13 @@ declare module '@tanstack/react-router' {
       path: '/umplanen'
       fullPath: '/admin/umplanen'
       preLoaderRoute: typeof AuthenticatedAdminUmplanenRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/vorbereitung': {
+      id: '/_authenticated/admin/vorbereitung'
+      path: '/vorbereitung'
+      fullPath: '/admin/vorbereitung'
+      preLoaderRoute: typeof AuthenticatedAdminVorbereitungRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/waesche': {
@@ -2133,9 +2233,11 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAgbRoute: typeof AuthenticatedAdminAgbRoute
+  AuthenticatedAdminBiSessionRoute: typeof AuthenticatedAdminBiSessionRoute
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminContentdrehRoute: typeof AuthenticatedAdminContentdrehRoute
   AuthenticatedAdminCustomRoute: typeof AuthenticatedAdminCustomRoute
+  AuthenticatedAdminCustomContentRoute: typeof AuthenticatedAdminCustomContentRoute
   AuthenticatedAdminDuoRoute: typeof AuthenticatedAdminDuoRoute
   AuthenticatedAdminErfahrungsberichteRoute: typeof AuthenticatedAdminErfahrungsberichteRoute
   AuthenticatedAdminFotoshootingRoute: typeof AuthenticatedAdminFotoshootingRoute
@@ -2143,12 +2245,15 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminKalenderRoute: typeof AuthenticatedAdminKalenderRoute
   AuthenticatedAdminKassenbuchRoute: typeof AuthenticatedAdminKassenbuchRoute
   AuthenticatedAdminKundenRoute: typeof AuthenticatedAdminKundenRoute
+  AuthenticatedAdminLangzeitRoute: typeof AuthenticatedAdminLangzeitRoute
   AuthenticatedAdminNewsletterRoute: typeof AuthenticatedAdminNewsletterRoute
   AuthenticatedAdminSicherungRoute: typeof AuthenticatedAdminSicherungRoute
   AuthenticatedAdminStatusbilderRoute: typeof AuthenticatedAdminStatusbilderRoute
+  AuthenticatedAdminTerminExternRoute: typeof AuthenticatedAdminTerminExternRoute
   AuthenticatedAdminTermineRoute: typeof AuthenticatedAdminTermineRoute
   AuthenticatedAdminTerminplanRoute: typeof AuthenticatedAdminTerminplanRoute
   AuthenticatedAdminUmplanenRoute: typeof AuthenticatedAdminUmplanenRoute
+  AuthenticatedAdminVorbereitungRoute: typeof AuthenticatedAdminVorbereitungRoute
   AuthenticatedAdminWaescheRoute: typeof AuthenticatedAdminWaescheRoute
   AuthenticatedAdminWartelisteRoute: typeof AuthenticatedAdminWartelisteRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -2158,9 +2263,11 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAgbRoute: AuthenticatedAdminAgbRoute,
+  AuthenticatedAdminBiSessionRoute: AuthenticatedAdminBiSessionRoute,
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminContentdrehRoute: AuthenticatedAdminContentdrehRoute,
   AuthenticatedAdminCustomRoute: AuthenticatedAdminCustomRoute,
+  AuthenticatedAdminCustomContentRoute: AuthenticatedAdminCustomContentRoute,
   AuthenticatedAdminDuoRoute: AuthenticatedAdminDuoRoute,
   AuthenticatedAdminErfahrungsberichteRoute:
     AuthenticatedAdminErfahrungsberichteRoute,
@@ -2169,12 +2276,15 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminKalenderRoute: AuthenticatedAdminKalenderRoute,
   AuthenticatedAdminKassenbuchRoute: AuthenticatedAdminKassenbuchRoute,
   AuthenticatedAdminKundenRoute: AuthenticatedAdminKundenRoute,
+  AuthenticatedAdminLangzeitRoute: AuthenticatedAdminLangzeitRoute,
   AuthenticatedAdminNewsletterRoute: AuthenticatedAdminNewsletterRoute,
   AuthenticatedAdminSicherungRoute: AuthenticatedAdminSicherungRoute,
   AuthenticatedAdminStatusbilderRoute: AuthenticatedAdminStatusbilderRoute,
+  AuthenticatedAdminTerminExternRoute: AuthenticatedAdminTerminExternRoute,
   AuthenticatedAdminTermineRoute: AuthenticatedAdminTermineRoute,
   AuthenticatedAdminTerminplanRoute: AuthenticatedAdminTerminplanRoute,
   AuthenticatedAdminUmplanenRoute: AuthenticatedAdminUmplanenRoute,
+  AuthenticatedAdminVorbereitungRoute: AuthenticatedAdminVorbereitungRoute,
   AuthenticatedAdminWaescheRoute: AuthenticatedAdminWaescheRoute,
   AuthenticatedAdminWartelisteRoute: AuthenticatedAdminWartelisteRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,

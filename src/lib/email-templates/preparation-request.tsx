@@ -32,8 +32,8 @@ const Email = ({ name, phone, email, sessionLabel, paket, preis, days, message }
         </Section>
         <Text style={p}>Schick die Zahlungsaufforderung. Sobald bezahlt ist, im Terminplan bei „Vorbereitung“ auf „Bezahlt“ tippen – dann startet die Vorbereitung und es landet im Kassenbuch.</Text>
         <Section style={{ marginTop: 22 }}>
-          <Button href="https://www.lady-vanillaice.com/admin/terminplan" style={button}>
-            Terminplan öffnen
+          <Button href="https://www.lady-vanillaice.com/admin/vorbereitung" style={button}>
+            Vorbereitung öffnen
           </Button>
         </Section>
       </Container>

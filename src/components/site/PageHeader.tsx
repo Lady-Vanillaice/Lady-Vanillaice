@@ -37,7 +37,7 @@ export function PageHeader({
             </div>
             <div className="grid grid-cols-5 gap-1 sm:gap-3">
               {([
-                { to: "/admin/terminplan" as const, title: "Extern", text: "Termin von Telegram, E-Mail oder Telefon eintragen.", Icon: CalendarPlus, search: undefined },
+                { to: "/admin/termin-extern" as const, title: "Extern", text: "Termin von Telegram, E-Mail oder Telefon eintragen.", Icon: CalendarPlus, search: undefined },
                 { to: "/admin/kassenbuch" as const, title: "Zahlsklave", text: "Zahlung direkt ins Kassenbuch eintragen.", Icon: Wallet, search: { neu: "zahlsklave" } },
                 { to: "/admin/custom" as const, title: "Custom", text: "Custom-Auftrag und Zahlung erfassen.", Icon: Sparkles, search: undefined },
                 { to: "/admin/kassenbuch" as const, title: "Cam", text: "Name, Betrag, Zahlungsart und Dauer ins Kassenbuch eintragen.", Icon: Video, search: { neu: "camsession" } },

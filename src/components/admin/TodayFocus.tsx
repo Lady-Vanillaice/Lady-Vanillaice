@@ -124,7 +124,7 @@ export function TodayFocus() {
       </Link>
 
       {expiring.length > 0 && (
-        <Link to="/admin/terminplan" className={`${tile} border-purple-400/50 sm:col-span-2`}>
+        <Link to="/admin/langzeit" className={`${tile} border-purple-400/50 sm:col-span-2`}>
           <div className="flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.18em] text-champagne">
             <Crown size={16} /> Langzeiterziehung läuft aus
           </div>
