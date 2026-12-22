@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Calendar, Check, Clock, MapPin, Send } from "lucide-react";
+import { Calendar, Check, Clock, Crown, MapPin, Send } from "lucide-react";
 import { useLang } from "@/i18n";
 import { getAppointmentPage, sendAppointmentChat, updateAppointmentTask } from "@/lib/appointment-page.functions";
 
@@ -127,31 +127,84 @@ function Message({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Verzierte Goldecke; für die anderen drei Ecken wird sie gespiegelt. */
+function FrameCorner({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 96 96" aria-hidden="true" className={`pointer-events-none absolute h-[4.5rem] w-[4.5rem] sm:h-24 sm:w-24 ${className}`} fill="none" stroke="url(#termin-gold)" strokeLinecap="round">
+      <path d="M13 78V33c0-11 9-20 20-20h45" strokeWidth="1" />
+      <path d="M13 52c14 0 22-7 22-17 0-7-5-11-10-11s-8 4-8 8 3 6 6 6 5-2 5-4" strokeWidth="1.6" />
+      <path d="M52 13c0 14-7 22-17 22" strokeWidth="1.6" />
+      <path d="M35 35c6 6 13 7 19 5-2-6-7-11-13-12M35 35c6 6 7 13 5 19-6-2-11-7-12-13" strokeWidth="1.3" />
+      <circle cx="78" cy="13" r="2.2" fill="url(#termin-gold)" stroke="none" />
+      <circle cx="13" cy="78" r="2.2" fill="url(#termin-gold)" stroke="none" />
+    </svg>
+  );
+}
+
+function Divider() {
+  return (
+    <div aria-hidden="true" className="mx-auto flex w-52 items-center gap-3">
+      <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#D4B483]" />
+      <span className="h-2 w-2 rotate-45 bg-[#E8CFA0]" />
+      <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#D4B483]" />
+    </div>
+  );
+}
+
 function Countdown({ start, end, tr }: { start: string; end: string | null; tr: Tr }) {
   const now = useNow();
   const left = now === null ? null : Math.max(0, new Date(start).getTime() - now);
   const running = left === 0 && (!end || now! < new Date(end).getTime());
   const total = left === null ? null : Math.floor(left / 1000);
-  const parts: [number | null, string][] = [
-    [total === null ? null : Math.floor(total / 86400), tr("Tage", "Days")],
-    [total === null ? null : Math.floor((total % 86400) / 3600), tr("Stunden", "Hours")],
-    [total === null ? null : Math.floor((total % 3600) / 60), tr("Minuten", "Minutes")],
-    [total === null ? null : total % 60, tr("Sekunden", "Seconds")],
+  const days = total === null ? null : Math.floor(total / 86400);
+  const two = (value: number | null) => (value === null ? "––" : String(value).padStart(2, "0"));
+  const clock: [string, string][] = [
+    [two(total === null ? null : Math.floor((total % 86400) / 3600)), tr("Stunden", "Hours")],
+    [two(total === null ? null : Math.floor((total % 3600) / 60)), tr("Minuten", "Minutes")],
+    [two(total === null ? null : total % 60), tr("Sekunden", "Seconds")],
   ];
-  if (running) {
-    return <div className="border border-champagne/50 bg-champagne/10 py-8 text-center font-display text-3xl gold-text">{tr("Es ist so weit", "It's time")}</div>;
-  }
+  const lastDay = days === 0;
+
   return (
-    <div role="timer" aria-label={tr("Zeit bis zu deinem Termin", "Time until your appointment")} className="border border-champagne/40 bg-champagne/[0.06] px-3 py-5">
-      <div className="text-center text-sm text-vanilla/70">{tr("Noch", "Only")}</div>
-      <div className="mt-2 grid grid-cols-4 text-center">
-        {parts.map(([value, label]) => (
-          <div key={label}>
-            <div className="font-display text-4xl sm:text-5xl text-champagne tabular-nums lining-nums leading-none">{value === null ? "–" : String(value).padStart(2, "0")}</div>
-            <div className="mt-2 text-xs text-vanilla/60">{label}</div>
+    <div role="timer" aria-label={tr("Zeit bis zu deinem Termin", "Time until your appointment")} className="termin-frame relative !mt-12 px-4 pb-12 pt-14 text-center sm:px-8 sm:pb-14 sm:pt-16">
+      <svg width="0" height="0" aria-hidden="true" className="absolute">
+        <defs>
+          <linearGradient id="termin-gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#FFF1BF" /><stop offset=".35" stopColor="#D4B483" /><stop offset=".65" stopColor="#9C7440" /><stop offset="1" stopColor="#F0D78C" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <span aria-hidden="true" className="termin-frame-shine" />
+      <FrameCorner className="-left-1 -top-1" />
+      <FrameCorner className="-right-1 -top-1 -scale-x-100" />
+      <FrameCorner className="-bottom-1 -left-1 -scale-y-100" />
+      <FrameCorner className="-bottom-1 -right-1 -scale-100" />
+      <span aria-hidden="true" className="absolute left-1/2 top-0 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#D4B483] bg-[#120d08] shadow-[0_0_30px_rgba(212,180,131,0.35)] outline outline-1 outline-offset-4 outline-[#D4B483]/40">
+        <Crown size={28} strokeWidth={1.3} className="text-[#F0D78C]" />
+      </span>
+
+      {running ? (
+        <div className="gold-text py-10 font-display text-5xl sm:text-6xl">{tr("Es ist so weit", "It's time")}</div>
+      ) : (
+        <>
+          <p className="font-display text-xl italic text-vanilla/80">{tr("Du gehörst mir in", "You are mine in")}</p>
+          {!lastDay && (
+            <>
+              <div className="gold-text mt-1 font-display text-[8.5rem] font-medium leading-[0.95] tabular-nums lining-nums sm:text-[11rem]">{days ?? "–"}</div>
+              <div className="mb-6 font-display text-3xl text-[#E8CFA0]">{days === 1 ? tr("Tag", "day") : tr("Tagen", "days")}</div>
+              <Divider />
+            </>
+          )}
+          <div className={`grid grid-cols-3 divide-x divide-[#D4B483]/30 ${lastDay ? "mt-8" : "mt-6"}`}>
+            {clock.map(([value, label]) => (
+              <div key={label}>
+                <div className={`gold-text font-display font-medium leading-none tabular-nums lining-nums ${lastDay ? "text-[4.5rem] sm:text-8xl" : "text-[3.4rem] sm:text-7xl"}`}>{value}</div>
+                <div className="mt-2 text-sm text-vanilla/70">{label}</div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </div>
   );
 }
