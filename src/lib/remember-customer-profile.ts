@@ -1,4 +1,5 @@
 import { addCustomerAlias, combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
+import { addDetectedWishes, wishList } from "@/lib/special-wishes";
 
 /**
  * Vorlieben, Tabus, Gesundheit und Safeword aus einem Termin dauerhaft beim
@@ -116,15 +117,25 @@ export async function rememberCustomerProfile(supabase: any, input: RememberProf
     };
     if (!existing?.pseudonym && name) payload.pseudonym = name;
 
+    const { adminNote, specialRules } = splitCustomerAdminNote(existing?.admin_note);
+    const extras = splitCustomerProfileExtras(adminNote);
+    // Sachen zum Anziehen/Mitbringen automatisch unter „Spezielle Wünsche“ (Packliste) ergänzen.
+    const wuensche = addDetectedWishes(extras.wuensche, incoming.vorlieben, existing?.vorlieben, payload.tabus);
+    const wishesChanged = wuensche !== extras.wuensche;
+
     if (found.extraColumns) {
       payload.gesundheit = merge(existing?.gesundheit, incoming.gesundheit);
       payload.safeword = merge(existing?.safeword, incoming.safeword);
-    } else if (incoming.gesundheit || incoming.safeword) {
+      if (wishesChanged) {
+        payload.admin_note = combineCustomerAdminNote(
+          combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, extras.pseudonyme, extras.utensilien, wuensche),
+          specialRules,
+        );
+      }
+    } else if (incoming.gesundheit || incoming.safeword || wishesChanged) {
       // Ältere Datenbank ohne eigene Spalten: in festen Blöcken in der Notiz.
-      const { adminNote, specialRules } = splitCustomerAdminNote(existing?.admin_note);
-      const extras = splitCustomerProfileExtras(adminNote);
       payload.admin_note = combineCustomerAdminNote(
-        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword), extras.pseudonyme, extras.utensilien),
+        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword), extras.pseudonyme, extras.utensilien, wuensche),
         specialRules,
       );
     }
@@ -204,15 +215,20 @@ export async function rememberProfileAfterRename(supabase: any, bookingId: strin
         dateLabel,
         preferName: true,
       });
-      if (extras.note) {
+      if (extras.note || extras.wuensche) {
         const { data: target } = await supabase.from("customer_notes").select("admin_note").eq("id", real.id).maybeSingle();
         const split = splitCustomerAdminNote(target?.admin_note);
         const targetExtras = splitCustomerProfileExtras(split.adminNote);
-        if (!targetExtras.note.includes(extras.note)) {
-          const joined = [targetExtras.note, extras.note].filter(Boolean).join("\n\n");
+        // Wünsche beider Einträge zusammenführen, ohne Doppelte.
+        const known = wishList(targetExtras.wuensche);
+        const extraWishes = wishList(extras.wuensche).filter((wish) => !known.some((entry) => entry.toLocaleLowerCase("de-DE") === wish.toLocaleLowerCase("de-DE")));
+        const wuensche = [...known, ...extraWishes].join("\n") || null;
+        const newNote = !!extras.note && !targetExtras.note.includes(extras.note);
+        if (newNote || extraWishes.length) {
+          const joined = newNote ? [targetExtras.note, extras.note].filter(Boolean).join("\n\n") : targetExtras.note;
           await supabase
             .from("customer_notes")
-            .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(joined, targetExtras.gesundheit, targetExtras.safeword, targetExtras.pseudonyme, targetExtras.utensilien || extras.utensilien), split.specialRules) })
+            .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(joined, targetExtras.gesundheit, targetExtras.safeword, targetExtras.pseudonyme, targetExtras.utensilien || extras.utensilien, wuensche), split.specialRules) })
             .eq("id", real.id);
         }
       }
@@ -253,6 +269,6 @@ async function addAliasToNote(supabase: any, noteId: string, alias: string | nul
   if ((nextAliases ?? null) === (extras.pseudonyme ?? null)) return;
   await supabase
     .from("customer_notes")
-    .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, nextAliases, extras.utensilien), split.specialRules) })
+    .update({ admin_note: combineCustomerAdminNote(combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, nextAliases, extras.utensilien, extras.wuensche), split.specialRules) })
     .eq("id", noteId);
 }

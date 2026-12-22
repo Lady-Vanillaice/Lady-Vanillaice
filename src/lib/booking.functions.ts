@@ -1882,6 +1882,7 @@ export const getBookingDetail = createServerFn({ method: "GET" })
           tabus: crmNote.tabus,
           gesundheit: crmNote.gesundheit ?? splitCustomerProfileExtras(crmSplit.adminNote).gesundheit,
           safeword: crmNote.safeword ?? splitCustomerProfileExtras(crmSplit.adminNote).safeword,
+          wuensche: splitCustomerProfileExtras(crmSplit.adminNote).wuensche,
           adminNote: splitCustomerProfileExtras(crmSplit.adminNote).note || null,
           matchedBy: booking.guest_email && crmNote.email?.toLowerCase() === String(booking.guest_email).toLowerCase() ? "email" : "name",
         }

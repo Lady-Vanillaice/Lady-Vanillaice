@@ -7,7 +7,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { CustomerSessionHistory } from "@/components/admin/CustomerSessionHistory";
 import { PageHeader } from "@/components/site/PageHeader";
-import { ArrowLeft, Search, Mail, Phone, User, Save, X, CalendarCheck, Star, ShieldAlert, HeartPulse, KeyRound, FileDown, MessageCircle, Crown, NotebookPen, Pencil } from "lucide-react";
+import { ArrowLeft, Search, Mail, Phone, User, Save, X, CalendarCheck, Star, ShieldAlert, HeartPulse, KeyRound, FileDown, MessageCircle, Crown, NotebookPen, Pencil, Luggage } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { listCustomers, listCustomerVisitRecords, upsertCustomerNote, type CustomerRow } from "@/lib/customers.functions";
@@ -16,8 +16,11 @@ import { customersForBooking } from "@/lib/booking-customer-match";
 
 export const Route = createFileRoute("/_authenticated/admin/kunden")({
   // ?buchung=<id>: direkt den Kunden dieser Buchung zeigen (Knopf in den Buchungsdetails).
-  validateSearch: (s: Record<string, unknown>): { buchung?: string } =>
-    typeof s.buchung === "string" && /^[0-9a-f-]{36}$/i.test(s.buchung) ? { buchung: s.buchung } : {},
+  // &von=packliste: gleich „Spezielle Wünsche“ öffnen, der Zurück-Pfeil führt wieder zur Packliste.
+  validateSearch: (s: Record<string, unknown>): { buchung?: string; von?: "packliste" } =>
+    typeof s.buchung === "string" && /^[0-9a-f-]{36}$/i.test(s.buchung)
+      ? { buchung: s.buchung, ...(s.von === "packliste" ? { von: "packliste" as const } : {}) }
+      : {},
   head: () => ({
     meta: [{ title: "Kunden — Admin" }, { name: "robots", content: "noindex,nofollow" }],
   }),
@@ -25,7 +28,8 @@ export const Route = createFileRoute("/_authenticated/admin/kunden")({
 });
 
 function AdminKundenPage() {
-  const { buchung } = Route.useSearch();
+  const { buchung, von } = Route.useSearch();
+  const fromPackingList = von === "packliste";
   const navigate = useNavigate();
   const qc = useQueryClient();
   const listFn = useServerFn(listCustomers);
@@ -62,7 +66,8 @@ function AdminKundenPage() {
         )
       : null;
   const openKey = openEmail === undefined ? bookingMatch?.customers[0]?.email.toLowerCase() ?? null : openEmail;
-  const backToBooking = () => navigate({ to: "/admin/buchung/$id", params: { id: buchung! } });
+  const backToBooking = () =>
+    fromPackingList ? navigate({ to: "/admin/packliste" }) : navigate({ to: "/admin/buchung/$id", params: { id: buchung! } });
 
 
   const downloadCustomerReport = async () => {
@@ -176,6 +181,7 @@ function AdminKundenPage() {
       gesundheit?: string | null;
       safeword?: string | null;
       utensilien?: string | null;
+      wuensche?: string | null;
       admin_note?: string | null;
       special_rules?: string | null;
     }) => upsertFn({ data: v }),
@@ -185,6 +191,7 @@ function AdminKundenPage() {
         qc.invalidateQueries({ queryKey: ["admin-customers"] }),
         qc.invalidateQueries({ queryKey: ["customers"] }),
         qc.invalidateQueries({ queryKey: ["admin-booking-detail"] }),
+        qc.invalidateQueries({ queryKey: ["packing-list"] }),
       ]);
     },
   });
@@ -218,6 +225,7 @@ function AdminKundenPage() {
         c.note?.gesundheit ?? "",
         c.note?.safeword ?? "",
         c.note?.utensilien ?? "",
+        c.note?.wuensche ?? "",
         c.booking_profile.gesundheit ?? "",
         c.booking_profile.safeword ?? "",
         c.note?.admin_note ?? "",
@@ -293,6 +301,7 @@ function AdminKundenPage() {
           <CustomerEditor
             customer={c}
             pending={upsertMut.isPending}
+            initialTab={fromPackingList ? "wuensche" : "ueberblick"}
             error={upsertMut.error instanceof Error ? upsertMut.error.message : null}
             onSave={async (v) => {
               await upsertMut.mutateAsync(v);
@@ -313,9 +322,15 @@ function AdminKundenPage() {
     return (
       <section className="min-h-screen pt-28 pb-16">
         <div className="container-luxe max-w-3xl">
-          <Link to="/admin/buchung/$id" params={{ id: buchung }} className="btn-outline-gold !py-3 !px-4 !text-[0.65rem]">
-            <ArrowLeft size={16} /> Zurück zur Buchung
-          </Link>
+          {fromPackingList ? (
+            <Link to="/admin/packliste" className="btn-outline-gold !py-3 !px-4 !text-[0.65rem]">
+              <ArrowLeft size={16} /> Zurück zur Packliste
+            </Link>
+          ) : (
+            <Link to="/admin/buchung/$id" params={{ id: buchung }} className="btn-outline-gold !py-3 !px-4 !text-[0.65rem]">
+              <ArrowLeft size={16} /> Zurück zur Buchung
+            </Link>
+          )}
           <h1 className="mb-6 mt-8 font-display text-4xl leading-tight text-vanilla">Kundenprofil</h1>
           {loadError ? (
             <div className="border border-bordeaux/50 bg-bordeaux/10 p-4 text-sm text-vanilla/80">
@@ -440,12 +455,14 @@ function AdminKundenPage() {
 function CustomerEditor({
   customer,
   pending,
+  initialTab = "ueberblick",
   error,
   onSave,
   onClose,
 }: {
   customer: CustomerRow;
   pending: boolean;
+  initialTab?: string;
   error: string | null;
   onSave: (v: {
     email: string;
@@ -456,6 +473,7 @@ function CustomerEditor({
     gesundheit: string | null;
     safeword: string | null;
     utensilien: string | null;
+    wuensche: string | null;
     admin_note: string | null;
     special_rules: string | null;
   }) => void | Promise<void>;
@@ -472,13 +490,15 @@ function CustomerEditor({
   const [gesundheit, setGesundheit] = useState(customer.note?.gesundheit ?? customer.booking_profile.gesundheit ?? "");
   const [safeword, setSafeword] = useState(customer.note?.safeword ?? customer.booking_profile.safeword ?? "");
   const [utensilien, setUtensilien] = useState(customer.note?.utensilien ?? "");
+  const [wuensche, setWuensche] = useState(customer.note?.wuensche ?? "");
   const [adminNote, setAdminNote] = useState(customer.note?.admin_note ?? "");
   const [specialRules, setSpecialRules] = useState(customer.note?.special_rules ?? "");
-  const [customerTab, setCustomerTab] = useState("ueberblick");
+  const [customerTab, setCustomerTab] = useState(initialTab);
   const customerTabs = [
     { id: "ueberblick", label: "Überblick" },
     { id: "sicherheit", label: "Sicherheit" },
     { id: "vorlieben", label: "Vorlieben & Notizen" },
+    { id: "wuensche", label: "Spezielle Wünsche" },
     { id: "termine", label: "Termine", badge: customer.bookings_count || null },
   ];
   const digits = phone.replace(/[^\d+]/g, "");
@@ -527,6 +547,7 @@ function CustomerEditor({
         {summaryRow("Tabus", tabus, "danger", "sicherheit")}
         {summaryRow("Gesundheit", gesundheit, "plain", "sicherheit")}
         {summaryRow("Sonderregeln", specialRules, "gold", "vorlieben")}
+        {summaryRow("Spezielle Wünsche (einpacken)", wuensche, "gold", "wuensche")}
         {(customer.longterm || utensilien) && summaryRow("Utensilien zu Hause", utensilien, "gold", "vorlieben")}
       </div>
 
@@ -589,6 +610,14 @@ function CustomerEditor({
       </div>
       </>}
 
+      {customerTab === "wuensche" && (
+      <div>
+        <label className="eyebrow flex items-center gap-2 mb-1.5 text-champagne"><Luggage size={12} /> Spezielle Wünsche</label>
+        <p className="text-xs text-vanilla/55 mb-2">Was du für ihn anziehen oder mitbringen sollst. Schreib jede Sache in eine eigene Zeile, dann erscheint sie bei jedem Termin in deiner Packliste.</p>
+        <textarea rows={7} value={wuensche} onChange={(e) => setWuensche(e.target.value)} className="input-luxe resize-y" maxLength={4000} placeholder={"Normale Klamotten\nSocken\nSneaker"} />
+      </div>
+      )}
+
       {customerTab === "termine" && (
         <CustomerSessionHistory key={customer.email.toLowerCase()} email={customer.email} />
       )}
@@ -607,6 +636,7 @@ function CustomerEditor({
               gesundheit: gesundheit.trim() || null,
               safeword: safeword.trim() || null,
               utensilien: utensilien.trim() || null,
+              wuensche: wuensche.trim() || null,
               admin_note: adminNote.trim() || null,
               special_rules: specialRules.trim() || null,
             })

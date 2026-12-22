@@ -605,6 +605,7 @@ function customerProfileItems(list: CustomerRow[], email: string | null, name: s
     ["Sonderregeln", customer.note?.special_rules?.trim() || null],
     ["Gesundheit", pick("gesundheit")],
     ["Vorlieben", pick("vorlieben")],
+    ["Spezielle Wünsche", withNote ? customer.note?.wuensche?.trim() || null : null],
     ["Notiz", withNote ? customer.note?.admin_note?.trim() || null : null],
   ];
   return items.filter((item): item is [string, string] => Boolean(item[1]));

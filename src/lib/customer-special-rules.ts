@@ -22,11 +22,11 @@ export function combineCustomerAdminNote(adminNote: string | null | undefined, s
 
 // Ältere Datenbank ohne eigene Spalten für Gesundheit/Safeword: beides wird
 // in der Notiz in festen Blöcken gespeichert und beim Lesen wieder getrennt.
-const EXTRA_TAGS = { gesundheit: "CRM_GESUNDHEIT", safeword: "CRM_SAFEWORD", pseudonyme: "CRM_PSEUDONYME", utensilien: "CRM_UTENSILIEN" } as const;
+const EXTRA_TAGS = { gesundheit: "CRM_GESUNDHEIT", safeword: "CRM_SAFEWORD", pseudonyme: "CRM_PSEUDONYME", utensilien: "CRM_UTENSILIEN", wuensche: "CRM_WUENSCHE" } as const;
 
 export function splitCustomerProfileExtras(value: string | null | undefined) {
   let note = value ?? "";
-  const result: { note: string; gesundheit: string | null; safeword: string | null; pseudonyme: string | null; utensilien: string | null } = { note: "", gesundheit: null, safeword: null, pseudonyme: null, utensilien: null };
+  const result: { note: string; gesundheit: string | null; safeword: string | null; pseudonyme: string | null; utensilien: string | null; wuensche: string | null } = { note: "", gesundheit: null, safeword: null, pseudonyme: null, utensilien: null, wuensche: null };
   for (const key of Object.keys(EXTRA_TAGS) as Array<keyof typeof EXTRA_TAGS>) {
     const tag = EXTRA_TAGS[key];
     const re = new RegExp(`\\[\\[${tag}\\]\\]\\n?([\\s\\S]*?)\\n?\\[\\[\\/${tag}\\]\\]`);
@@ -56,6 +56,7 @@ export function combineCustomerProfileExtras(
   safeword: string | null | undefined,
   pseudonyme?: string | null,
   utensilien?: string | null,
+  wuensche?: string | null,
 ) {
   const split = splitCustomerProfileExtras(note);
   const clean = split.note;
@@ -63,12 +64,15 @@ export function combineCustomerProfileExtras(
   const aliases = pseudonyme === undefined ? split.pseudonyme : pseudonyme;
   // „Utensilien zu Hause“ ebenso: nur ändern, wenn ausdrücklich mitgegeben.
   const tools = utensilien === undefined ? split.utensilien : utensilien;
+  // „Spezielle Wünsche“ (Packliste) ebenso.
+  const wishes = wuensche === undefined ? split.wuensche : wuensche;
   const parts = [
     clean || null,
     aliases?.trim() ? `[[${EXTRA_TAGS.pseudonyme}]]\n${aliases.trim()}\n[[/${EXTRA_TAGS.pseudonyme}]]` : null,
     safeword?.trim() ? `[[${EXTRA_TAGS.safeword}]]\n${safeword.trim()}\n[[/${EXTRA_TAGS.safeword}]]` : null,
     gesundheit?.trim() ? `[[${EXTRA_TAGS.gesundheit}]]\n${gesundheit.trim()}\n[[/${EXTRA_TAGS.gesundheit}]]` : null,
     tools?.trim() ? `[[${EXTRA_TAGS.utensilien}]]\n${tools.trim()}\n[[/${EXTRA_TAGS.utensilien}]]` : null,
+    wishes?.trim() ? `[[${EXTRA_TAGS.wuensche}]]\n${wishes.trim()}\n[[/${EXTRA_TAGS.wuensche}]]` : null,
   ].filter(Boolean);
   return parts.join("\n\n") || null;
 }

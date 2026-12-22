@@ -17,7 +17,7 @@ import {
 } from "@/lib/push-notifications.functions";
 import { PageHeader } from "@/components/site/PageHeader";
 import {
-  LogOut, Calendar, Mail, ShieldCheck, CheckCircle2, XCircle, MessageSquare, Quote,
+  Luggage, LogOut, Calendar, Mail, ShieldCheck, CheckCircle2, XCircle, MessageSquare, Quote,
   BookOpen, Camera, Sparkles, Wallet, RotateCcw, CalendarClock, Users, Clock3, BadgeEuro,
   CircleAlert, ArrowRight, ChevronDown, Download, Share, Bell, BellOff, Send, Building2, Plus, Trash2,
 } from "lucide-react";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 type HubCard = {
-  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder" | "/admin/waesche" | "/admin/chat" | "/admin/sicherung";
+  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder" | "/admin/waesche" | "/admin/chat" | "/admin/sicherung" | "/admin/packliste";
   title: string;
   description: string;
   Icon: typeof Calendar;
@@ -64,6 +64,7 @@ const HUB_GROUPS: HubGroup[] = [
   { label: "Termine & Kalender", hint: "Tagesgeschäft — Planung und Übersicht", cards: [
     { to: "/admin/terminplan", title: "Mein Terminplan", description: "Alle bestätigten Termine chronologisch nach Uhrzeit.", Icon: CalendarClock },
     { to: "/admin/kalender", title: "Kalender", description: "Termine anlegen, sperren und löschen.", Icon: Calendar },
+    { to: "/admin/packliste", title: "Packliste", description: "Was du für die nächsten Gäste einpacken musst: Kleidung, Schuhe und spezielle Wünsche.", Icon: Luggage },
   ]},
   { label: "Anfragen", hint: "Eingehende Buchungen prüfen und beantworten", cards: [
     { to: "/admin/chat", title: "Chat-Nachrichten", description: "Nachrichten aus dem Homepage-Chat lesen und direkt beantworten.", Icon: MessageSquare },

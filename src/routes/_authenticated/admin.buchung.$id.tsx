@@ -623,7 +623,7 @@ const depositDateMut = useMutation({
   if (!detailQ.data) return null;
 
   const { booking, emails, photoUrl, photoPath, customerSpecialRules } = detailQ.data;
-  const customerProfile = (detailQ.data as { customerProfile?: { email: string; name: string | null; vorlieben: string | null; tabus: string | null; gesundheit: string | null; safeword: string | null; adminNote: string | null; matchedBy: string } | null }).customerProfile ?? null;
+  const customerProfile = (detailQ.data as { customerProfile?: { email: string; name: string | null; vorlieben: string | null; tabus: string | null; gesundheit: string | null; safeword: string | null; wuensche: string | null; adminNote: string | null; matchedBy: string } | null }).customerProfile ?? null;
  const slot = booking.availability_slots as
   | {
       starts_at: string;
@@ -791,7 +791,7 @@ const depositDateMut = useMutation({
                     </div>
                   );
                 })()}
-                {customerProfile && (customerProfile.safeword || customerProfile.tabus || customerProfile.gesundheit || customerProfile.vorlieben || customerProfile.adminNote) && (
+                {customerProfile && (customerProfile.safeword || customerProfile.tabus || customerProfile.gesundheit || customerProfile.vorlieben || customerProfile.wuensche || customerProfile.adminNote) && (
                   <details className="border border-bordeaux/40 bg-bordeaux/5">
                     <summary className="cursor-pointer px-3 py-2 text-[0.62rem] uppercase tracking-[0.16em] text-champagne">
                       Kunden-Info
@@ -805,6 +805,7 @@ const depositDateMut = useMutation({
                         ["Tabus", customerProfile.tabus, true],
                         ["Gesundheit", customerProfile.gesundheit, false],
                         ["Vorlieben", customerProfile.vorlieben, false],
+                        ["Spezielle Wünsche", customerProfile.wuensche, false],
                         ["Notiz", customerProfile.adminNote, false],
                       ] as Array<[string, string | null, boolean]>).filter(([, v]) => v?.trim()).map(([label, value, important]) => (
                         <div key={label}>
