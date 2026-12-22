@@ -29,8 +29,7 @@ function visitSource(referrer?: string, utmSource?: string) {
 }
 
 const SOURCE_LABELS: Record<string, string> = {
-  direkt: "Direkt / Lesezeichen / App",
-  intern: "Eigene Homepage (andere Seite zuerst geöffnet)",
+  direkt: "Direkt",
   google: "Google",
   instagram: "Instagram",
   facebook: "Facebook",
@@ -195,6 +194,8 @@ export const getHomepageVisitStats = createServerFn({ method: "GET" })
       for (const row of list) {
         if (!row.source) continue;
         const key = canonicalSource(row.source);
+        // Wechsel innerhalb der eigenen Homepage ist keine Herkunft.
+        if (key === "intern") continue;
         counts.set(key, (counts.get(key) ?? 0) + 1);
       }
       return [...counts.entries()]
