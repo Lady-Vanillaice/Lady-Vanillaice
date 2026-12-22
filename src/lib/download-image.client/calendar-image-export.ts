@@ -4,6 +4,7 @@ import { getSlotAvailability } from "@/lib/public-booking.functions";
 import { listCalendarSpecials, type CalendarSpecial } from "@/lib/calendar-special.functions";
 import { saveCanvasAsPng } from "./core";
 import { imageDuoNameFor } from "./image-duo-names";
+import { duoPartnerImage } from "@/lib/duo-partner-image";
 import { listSlotMinDurations, minMinutesForSlotId, type SlotMinDurations } from "@/lib/slot-min-duration.functions";
 
 type SlotRow = {
@@ -335,6 +336,64 @@ async function loadData(mode: CalendarExportMode) {
   return { slots, availabilityByDay, vacations, specialsByDay };
 }
 
+const DUO_PHOTO_HEIGHT = 660;
+
+// Foto mit der Kollegin für das Tagesbild. Der Name kommt aus der Auswahl beim
+// Download – versteckte, nicht freigegebene Namen ergeben hier kein Foto.
+async function loadDuoPhoto(mode: CalendarExportMode, slots: SlotRow[]) {
+  if (mode.type !== "day") return null;
+  const duoSlots = slots.filter((slot) => slot.is_duo);
+  const name = imageDuoNameFor(mode.dayKey);
+  const entry = duoSlots.length && name ? duoPartnerImage(name) : null;
+  if (!entry) return null;
+  try {
+    const image = new Image();
+    image.src = entry.src;
+    await image.decode();
+    const optional = duoSlots.every((slot) => slot.duo_partner?.startsWith("OPTIONAL_DUO::"));
+    return { image, focusY: entry.focusY, caption: `${optional ? "Auch als Duo mit" : "Duo mit"} ${name}` };
+  } catch {
+    // Ohne Foto weitermachen, das Kalenderbild soll trotzdem klappen.
+    return null;
+  }
+}
+
+function drawDuoPhoto(
+  ctx: CanvasRenderingContext2D,
+  photo: NonNullable<Awaited<ReturnType<typeof loadDuoPhoto>>>,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
+  const { image, focusY, caption } = photo;
+  ctx.save();
+  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+  const sourceWidth = width / scale;
+  const sourceHeight = height / scale;
+  const sourceX = (image.naturalWidth - sourceWidth) / 2;
+  const sourceY = Math.min(
+    Math.max(0, image.naturalHeight * focusY - sourceHeight / 2),
+    image.naturalHeight - sourceHeight,
+  );
+  ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+
+  const shade = ctx.createLinearGradient(0, y + height - 190, 0, y + height);
+  shade.addColorStop(0, "rgba(11,11,12,0)");
+  shade.addColorStop(1, "rgba(11,11,12,0.92)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(x, y + height - 190, width, 190);
+  ctx.strokeStyle = COLORS.gold;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, width, height);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = COLORS.gold;
+  ctx.font = '46px Georgia, "Times New Roman", serif';
+  ctx.fillText(caption, x + width / 2, y + height - 36, width - 60);
+  ctx.restore();
+}
+
 export async function exportCalendarImage(mode: CalendarExportMode) {
   const { slots, availabilityByDay, vacations } = await loadData(mode);
   const width = 1080;
@@ -359,7 +418,9 @@ export async function exportCalendarImage(mode: CalendarExportMode) {
     (total, [, monthSlots]) => total + monthHeaderHeight + monthSlots.length * appointmentRowHeight,
     0,
   );
-  const height = headerHeight + legendHeight + dayEntries.length * timelineRowHeight + appointmentHeight + footerHeight;
+  const duoPhoto = await loadDuoPhoto(mode, slots);
+  const duoPhotoBlock = duoPhoto ? DUO_PHOTO_HEIGHT + 34 : 0;
+  const height = headerHeight + duoPhotoBlock + legendHeight + dayEntries.length * timelineRowHeight + appointmentHeight + footerHeight;
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -386,6 +447,10 @@ export async function exportCalendarImage(mode: CalendarExportMode) {
   ctx.fillText("F R E I E   T E R M I N E", width / 2, 262);
 
   let y = headerHeight;
+  if (duoPhoto) {
+    drawDuoPhoto(ctx, duoPhoto, outer + 28, y, width - (outer + 28) * 2, DUO_PHOTO_HEIGHT);
+    y += duoPhotoBlock;
+  }
   ctx.textAlign = "left";
   ctx.fillStyle = COLORS.gold;
   ctx.font = 'bold 18px Arial, sans-serif';
