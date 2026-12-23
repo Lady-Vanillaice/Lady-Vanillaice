@@ -101,6 +101,7 @@ import { Route as AuthenticatedAdminLangzeitRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_authenticated/admin.newsletter'
 import { Route as AuthenticatedAdminPacklisteRouteImport } from './routes/_authenticated/admin.packliste'
 import { Route as AuthenticatedAdminSicherungRouteImport } from './routes/_authenticated/admin.sicherung'
+import { Route as AuthenticatedAdminStatistikRouteImport } from './routes/_authenticated/admin.statistik'
 import { Route as AuthenticatedAdminStatusbilderRouteImport } from './routes/_authenticated/admin.statusbilder'
 import { Route as AuthenticatedAdminTerminExternRouteImport } from './routes/_authenticated/admin.termin-extern'
 import { Route as AuthenticatedAdminTermineRouteImport } from './routes/_authenticated/admin.termine'
@@ -599,6 +600,12 @@ const AuthenticatedAdminSicherungRoute =
     path: '/sicherung',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminStatistikRoute =
+  AuthenticatedAdminStatistikRouteImport.update({
+    id: '/statistik',
+    path: '/statistik',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminStatusbilderRoute =
   AuthenticatedAdminStatusbilderRouteImport.update({
     id: '/statusbilder',
@@ -805,6 +812,7 @@ export interface FileRoutesByFullPath {
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/packliste': typeof AuthenticatedAdminPacklisteRoute
   '/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
+  '/admin/statistik': typeof AuthenticatedAdminStatistikRoute
   '/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
   '/admin/termin-extern': typeof AuthenticatedAdminTerminExternRoute
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
@@ -917,6 +925,7 @@ export interface FileRoutesByTo {
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/packliste': typeof AuthenticatedAdminPacklisteRoute
   '/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
+  '/admin/statistik': typeof AuthenticatedAdminStatistikRoute
   '/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
   '/admin/termin-extern': typeof AuthenticatedAdminTerminExternRoute
   '/admin/termine': typeof AuthenticatedAdminTermineRoute
@@ -1032,6 +1041,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/_authenticated/admin/packliste': typeof AuthenticatedAdminPacklisteRoute
   '/_authenticated/admin/sicherung': typeof AuthenticatedAdminSicherungRoute
+  '/_authenticated/admin/statistik': typeof AuthenticatedAdminStatistikRoute
   '/_authenticated/admin/statusbilder': typeof AuthenticatedAdminStatusbilderRoute
   '/_authenticated/admin/termin-extern': typeof AuthenticatedAdminTerminExternRoute
   '/_authenticated/admin/termine': typeof AuthenticatedAdminTermineRoute
@@ -1147,6 +1157,7 @@ export interface FileRouteTypes {
     | '/admin/newsletter'
     | '/admin/packliste'
     | '/admin/sicherung'
+    | '/admin/statistik'
     | '/admin/statusbilder'
     | '/admin/termin-extern'
     | '/admin/termine'
@@ -1259,6 +1270,7 @@ export interface FileRouteTypes {
     | '/admin/newsletter'
     | '/admin/packliste'
     | '/admin/sicherung'
+    | '/admin/statistik'
     | '/admin/statusbilder'
     | '/admin/termin-extern'
     | '/admin/termine'
@@ -1373,6 +1385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/newsletter'
     | '/_authenticated/admin/packliste'
     | '/_authenticated/admin/sicherung'
+    | '/_authenticated/admin/statistik'
     | '/_authenticated/admin/statusbilder'
     | '/_authenticated/admin/termin-extern'
     | '/_authenticated/admin/termine'
@@ -2128,6 +2141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSicherungRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/statistik': {
+      id: '/_authenticated/admin/statistik'
+      path: '/statistik'
+      fullPath: '/admin/statistik'
+      preLoaderRoute: typeof AuthenticatedAdminStatistikRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/statusbilder': {
       id: '/_authenticated/admin/statusbilder'
       path: '/statusbilder'
@@ -2289,6 +2309,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminNewsletterRoute: typeof AuthenticatedAdminNewsletterRoute
   AuthenticatedAdminPacklisteRoute: typeof AuthenticatedAdminPacklisteRoute
   AuthenticatedAdminSicherungRoute: typeof AuthenticatedAdminSicherungRoute
+  AuthenticatedAdminStatistikRoute: typeof AuthenticatedAdminStatistikRoute
   AuthenticatedAdminStatusbilderRoute: typeof AuthenticatedAdminStatusbilderRoute
   AuthenticatedAdminTerminExternRoute: typeof AuthenticatedAdminTerminExternRoute
   AuthenticatedAdminTermineRoute: typeof AuthenticatedAdminTermineRoute
@@ -2321,6 +2342,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminNewsletterRoute: AuthenticatedAdminNewsletterRoute,
   AuthenticatedAdminPacklisteRoute: AuthenticatedAdminPacklisteRoute,
   AuthenticatedAdminSicherungRoute: AuthenticatedAdminSicherungRoute,
+  AuthenticatedAdminStatistikRoute: AuthenticatedAdminStatistikRoute,
   AuthenticatedAdminStatusbilderRoute: AuthenticatedAdminStatusbilderRoute,
   AuthenticatedAdminTerminExternRoute: AuthenticatedAdminTerminExternRoute,
   AuthenticatedAdminTermineRoute: AuthenticatedAdminTermineRoute,

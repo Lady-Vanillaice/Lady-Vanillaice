@@ -10,28 +10,8 @@ import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { updateBookingOnsitePayment } from "@/lib/rest-payment.functions";
 import { PageHeader } from "@/components/site/PageHeader";
 import { BookingCard, type Booking, type Slot } from "@/components/admin/admin-shared";
-import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, type AppointmentFilter } from "@/lib/appointment-inbox";
+import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, statusBucket, type AppointmentFilter, type StatusTab } from "@/lib/appointment-inbox";
 import { ArrowLeft, Plus, X, CheckCircle2 } from "lucide-react";
-
-type StatusTab = "offen" | "wartend" | "geschlossen";
-
-function statusBucket(b: Booking): StatusTab | null {
-  const s = b.status;
-  const appointmentIsPast = Boolean(
-    b.requested_start && new Date(b.requested_start).getTime() < Date.now(),
-  );
-  if ((b.message ?? "").includes("[DUO PREISANTWORT AUSSTEHEND]")) return null;
-  if (b.completed_at || b.fully_paid || b.cash_received_at) return "geschlossen";
-  if (s === "cancelled" || s === "declined") return "geschlossen";
-  if ((s === "confirmed" || s === "waiting_deposit") && appointmentIsPast) return "geschlossen";
-  if (s === "waiting_deposit") return "wartend";
-  if (s === "confirmed") return b.anzahlung_paid || b.deposit_exemption_reason ? null : "wartend";
-  if (s === "open") return "offen";
-  // pending / rescheduling: älter als 24h → geschlossen, sonst offen
-  const ageMs = Date.now() - new Date(b.created_at).getTime();
-  if (ageMs > 24 * 60 * 60 * 1000) return "geschlossen";
-  return "offen";
-}
 
 const TAB_META: Record<StatusTab, { label: string; empty: string }> = {
   offen: { label: "Offen", empty: "Keine offenen Anfragen." },

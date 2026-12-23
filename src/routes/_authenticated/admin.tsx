@@ -9,13 +9,20 @@ import {
   getMyAdminRequest,
 } from "@/lib/admin-access.functions";
 import { PageHeader } from "@/components/site/PageHeader";
-import { AdminWorkspaceBar } from "@/components/admin/AdminWorkspaceBar";
+import { AdminBottomNav } from "@/components/admin/AdminBottomNav";
 import { ShieldAlert, UserPlus } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin — Lady Vanilla Ice" }, { name: "robots", content: "noindex,nofollow" }] }),
+  head: () => ({
+    meta: [
+      { title: "Admin — Lady Vanilla Ice" },
+      { name: "robots", content: "noindex,nofollow" },
+      // viewport-fit=cover: nur so kennt die Leiste unten den Abstand zum iPhone-Strich.
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+    ],
+  }),
   component: AdminLayout,
 });
 
@@ -173,8 +180,8 @@ function AdminLayoutInner() {
 
   return (
     <>
-      <AdminWorkspaceBar />
       <Outlet />
+      <AdminBottomNav />
     </>
   );
 }
