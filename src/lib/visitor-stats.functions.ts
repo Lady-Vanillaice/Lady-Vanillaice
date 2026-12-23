@@ -170,8 +170,8 @@ export const getHomepageVisitStats = createServerFn({ method: "GET" })
       .filter((row): row is { date: string; visitorId: string; source: string } => Boolean(row))
       .filter((row) => row.date >= firstDate && row.date <= today);
 
-    const daily = Array.from({ length: 7 }, (_, index) => {
-      const date = shiftDateKey(today, index - 6);
+    const daily = Array.from({ length: 30 }, (_, index) => {
+      const date = shiftDateKey(today, index - 29);
       return {
         date,
         visitors: new Set(rows.filter((row) => row.date === date).map((row) => row.visitorId)).size,

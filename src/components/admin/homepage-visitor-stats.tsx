@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, Users } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
+import { VisitorsPerDayChart } from "@/components/admin/visitors-per-day-chart";
 import { getHomepageVisitStats } from "@/lib/visitor-stats.functions";
 
 /** Besucher-Karte: auf der Admin-Startseite und auf /admin/statistik. */
@@ -39,7 +40,9 @@ export function HomepageVisitorStatsCard() {
         </div>
       </div>
 
-      <div className="mt-3">
+      <VisitorsPerDayChart days={q.data.daily} />
+
+      <div className="mt-5">
         <h3 className="eyebrow text-champagne mb-2">Woher kommen die Besucher · dieser Monat</h3>
         {(q.data.sourcesThisMonth ?? []).length === 0 ? (
           <p className="text-xs text-vanilla/45">Noch keine Daten. Die Herkunft wird ab dem 20.12.2026 gespeichert.</p>
@@ -63,9 +66,9 @@ export function HomepageVisitorStatsCard() {
 
         <div className="grid md:grid-cols-2 gap-4 mt-4">
           <div>
-            <h3 className="eyebrow text-champagne mb-2">Täglich · letzte 7 Tage</h3>
-            <div className="divide-y divide-champagne/10 border border-champagne/15">
-              {q.data.daily.map((row) => (
+            <h3 className="eyebrow text-champagne mb-2">Täglich · letzte 30 Tage</h3>
+            <div className="max-h-80 overflow-y-auto divide-y divide-champagne/10 border border-champagne/15">
+              {[...q.data.daily].reverse().map((row) => (
                 <div key={row.date} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
                   <span className="text-vanilla/60">{format(new Date(`${row.date}T12:00:00`), "dd.MM.yyyy", { locale: de })}</span>
                   <strong className="font-display text-base text-champagne">{row.visitors}</strong>
