@@ -390,7 +390,9 @@ function DayPlanDownloadButton({ day, items, withProfiles = false }: { day: Date
         ? `${entry.duration_minutes} Min. · ${(entry.duration_minutes / 60).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Std.`
         : entry.duration || "—";
       const appointmentType = entry.is_liegezeit_only
-        ? "LIEGEZEIT · KEINE SESSION"
+        ? entry.is_duo
+          ? `LIEGEZEIT · DUO · ${entry.duo_partner?.trim() || "Partnerin"}`
+          : "LIEGEZEIT · KEINE SESSION"
         : entry.is_duo
           ? `DUO · ${entry.duo_partner?.trim() || "Partnerin"}`
           : entry.duration === "Custom Content"
@@ -544,7 +546,7 @@ function EntryCard({ e, closure }: { e: Entry; closure?: { report_decision: stri
         <PrepBanner message={e.guest_wish} adminNote={e.admin_note} start={e.start} />
 
         <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.14em] text-champagne">
-          {!e.is_liegezeit_only ? <span>
+          {!e.is_liegezeit_only || e.is_duo ? <span>
             {e.is_duo
               ? `Duo – mit ${e.duo_partner?.trim() || "Partnerin"}`
               : "Single"}
