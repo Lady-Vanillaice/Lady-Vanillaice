@@ -52,6 +52,7 @@ function Datenschutz() {
               (DSGVO) und des Bundesdatenschutzgesetzes (BDSG). Ich gebe keine personenbezogenen
               Daten an Dritte weiter – weder an Werbepartner, Dienstleister noch sonstige Personen.
               Dies gilt besonders für sensible Angaben zu deinen Wünschen, Fantasien und Tabus.
+              Einzige Ausnahme sind Duo-Sessions mit Jolie Berrie, siehe Punkt 6.
             </p>
           </div>
 
@@ -97,7 +98,21 @@ function Datenschutz() {
           <div>
             <h2 className="font-display text-2xl gold-text mb-4">6. Weitergabe von Daten</h2>
             <p>
-              Es gibt keine Weitergabe an Dritte. Ich nutze keine externen Buchungstools,
+              Bei einer Session nur mit mir gebe ich deine Daten nicht an Dritte weiter.
+            </p>
+            <p className="mt-3">
+              Bei einer Duo-Session mit Jolie Berrie (
+              <a href="https://jolie-berrie.de" target="_blank" rel="noopener noreferrer" className="hover:text-champagne transition">jolie-berrie.de</a>
+              ) sind deine Daten für uns beide bestimmt, egal ob du bei ihr oder bei mir buchst. Wir
+              tauschen dann Termin, Name, Kontaktdaten, Nachricht, Vorlieben, Tabus, Safeword und
+              deine Hinweise zur Gesundheit aus, damit wir uns beide vorbereiten und deine Grenzen
+              einhalten können. Beträge und interne Notizen tauschen wir nicht aus. Grundlage ist
+              deine ausdrückliche Einwilligung bei der Buchung (Art. 6 Abs. 1 lit. a und Art. 9
+              Abs. 2 lit. a DSGVO). Du kannst sie jederzeit mit Wirkung für die Zukunft
+              widerrufen, eine kurze E-Mail an mich genügt.
+            </p>
+            <p className="mt-3">
+              Ich nutze keine externen Buchungstools,
               CRM-Systeme oder Cloud-Dienste für sensible Inhalte. Die gesamte Kommunikation
               läuft ausschließlich über meine eigene E-Mail-Adresse.
             </p>

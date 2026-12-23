@@ -40,6 +40,7 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
 - Bei Absage oder Verschiebung dieselbe id noch einmal senden, bei Absage mit "status": "abgesagt".
 - Antwort: {"ok": true, "ergebnis": "..."}. Mögliche Werte: eingetragen, aktualisiert, konflikt (dort steht bei Lady Vanillaice schon etwas anderes), verschiebung_gemeldet, absage_gemeldet, bereits_abgesagt, vergangen. Bei „konflikt“ Jolie im Admin einen Hinweis zeigen.
 - Klappt das Senden nicht, später noch einmal versuchen. Doppelt senden mit derselben id ist kein Problem.
+- Im Anfrageformular ein eigenes Häkchen einbauen, das nur bei Duo-Sessions mit Lady Vanilla Ice erscheint, nicht vorab angekreuzt und Pflicht ist: „Ich bin damit einverstanden, dass meine Angaben zu dieser Duo-Session (Name, Kontakt, Vorlieben, Tabus, Safeword und Hinweise zur Gesundheit) auch an Lady Vanilla Ice gehen, damit wir uns beide vorbereiten können. Das kann ich jederzeit widerrufen.“ Die Datenschutzerklärung entsprechend ergänzen.
 - Falls das Anfrageformular noch kein Feld für Safeword und E-Mail hat, beide als freiwillige Felder ergänzen.
 
 2) LADY VANILLAICE → JOLIE

@@ -1,3 +1,4 @@
+import { isPartnerDuo, PARTNER_CONSENT_LINE, PARTNER_CONSENT_TEXT } from "@/lib/partner-consent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatMinHours, listSlotMinDurations, minMinutesForDay } from "@/lib/slot-min-duration.functions";
 import { isPrivateLocation, PRIVATE_LOCATION_PUBLIC_TEXT } from "@/lib/slot-location";
@@ -1031,6 +1032,8 @@ function BookingPanel({
     onError: (e: Error) => setError(e.message),
   });
 
+  const partnerConsentNeeded = isPartnerDuo(slot.is_duo && sessionType === "duo", duoPartner);
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -1063,8 +1066,12 @@ function BookingPanel({
     const altParts: string[] = [];
     if (altDate) altParts.push(`Datum: ${altDate}${altTime ? ` um ${altTime}` : ""}`);
     if (altNote) altParts.push(altNote);
+    if (partnerConsentNeeded && fd.get("partner_consent") !== "on") {
+      setError(tr("Bitte bestätige noch das Häkchen zur Duo-Session.", "Please tick the box for the duo session."));
+      return;
+    }
     const duoPrefix = slot.is_duo
-      ? `— Session-Art —\n${sessionType === "duo" ? `Duo Session${duoPartner ? ` (mit ${duoPartner})` : ""}` : "Single Session (nur mit Lady Vanilla Ice)"}\n\n`
+      ? `— Session-Art —\n${sessionType === "duo" ? `Duo Session${duoPartner ? ` (mit ${duoPartner})` : ""}` : "Single Session (nur mit Lady Vanilla Ice)"}${partnerConsentNeeded ? `\n${PARTNER_CONSENT_LINE}` : ""}\n\n`
       : "";
     const withAlt = altParts.length
       ? `${baseMessage}\n\n— Ausweichtermin —\n${altParts.join("\n")}`
@@ -1451,6 +1458,16 @@ function BookingPanel({
           <input type="checkbox" required className="mt-0.5 accent-[var(--color-champagne)]" />
           <span>{tr("Ich bin volljährig (18+) und stimme der vertraulichen Verarbeitung meiner Daten zur Terminvereinbarung zu.", "I am 18+ and consent to the confidential processing of my data for scheduling.")}</span>
         </label>
+
+        {partnerConsentNeeded && (
+          <label className="flex items-start gap-2 text-xs text-vanilla/65 cursor-pointer">
+            <input name="partner_consent" type="checkbox" required className="mt-0.5 accent-[var(--color-champagne)]" />
+            <span>
+              {tr(PARTNER_CONSENT_TEXT.de, PARTNER_CONSENT_TEXT.en)}{" "}
+              <a href="/datenschutz" className="text-champagne hover:underline">{tr("Datenschutzerklärung", "Privacy policy")}</a>
+            </span>
+          </label>
+        )}
 
         <button type="submit" disabled={submitMut.isPending || proposeMut.isPending} className="btn-gold w-full">
           <Crown size={14} />

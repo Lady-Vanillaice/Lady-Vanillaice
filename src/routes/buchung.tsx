@@ -6,6 +6,9 @@ import { Crown, Mail, MessageCircle, MapPin, ShieldCheck, Clock, Lock } from "lu
 import { submitBooking } from "@/lib/public-booking.functions";
 import { sendBookingWhatsApp } from "@/lib/whatsapp-booking.functions";
 import { useTr } from "@/i18n";
+import { useDuoTermine } from "@/components/site/duo-termine";
+import { isPartnerDuo, PARTNER_CONSENT_LINE, PARTNER_CONSENT_TEXT } from "@/lib/partner-consent";
+import { PARTNER_NAME } from "@/lib/partner-sync";
 
 export const Route = createFileRoute("/buchung")({
   head: () => ({
@@ -29,6 +32,10 @@ function Buchung() {
   const submit = useServerFn(submitBooking);
   const notifyWhatsApp = useServerFn(sendBookingWhatsApp);
   const tr = useTr();
+  // Das Häkchen für Jolie erscheint nur, wenn am Wunschtag ein Duo mit ihr frei ist.
+  const [wishDay, setWishDay] = useState("");
+  const { termine: duoTermine } = useDuoTermine();
+  const partnerDay = duoTermine.some((t) => t.dayKey === wishDay && isPartnerDuo(true, t.partner));
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -82,6 +89,7 @@ function Buchung() {
     };
     const liegezeitText = liegezeitDuration ? `Liegezeit: ${liegezeitDuration === "custom" ? (liegezeitNote || "individuelle Dauer") : `${liegezeitDuration} Minuten`} · ${liegezeitType || "unbeaufsichtigt"}` : null;
     const message = [
+      form.get("partner_consent") === "on" ? PARTNER_CONSENT_LINE : null,
       liegezeitText,
       phone ? `WhatsApp: ${phone}` : null,
       date ? `Wunschtermin: ${fmt(date)}${endDate ? ` – ${fmt(endDate)}` : ""}` : null,
@@ -108,6 +116,7 @@ function Buchung() {
       (e.target as HTMLFormElement).reset();
       setAgree(false);
       setMarketingConsent(false);
+      setWishDay("");
     } catch (err) {
       setStatus("error");
       setErrorMsg(err instanceof Error ? err.message : tr("Anfrage konnte nicht gesendet werden. Bitte versuche es später erneut.", "Your request could not be sent. Please try again later."));
@@ -134,7 +143,7 @@ function Buchung() {
               </div>
               <div><label className="eyebrow block mb-2">{tr("WhatsApp (optional)", "WhatsApp (optional)")}</label><input name="phone" type="tel" className="input-luxe" placeholder="+49 …" /></div>
               <div className="grid md:grid-cols-2 gap-6">
-                <div><label className="eyebrow block mb-2">{tr("Wunschtermin — Von", "Preferred date — From")}</label><div className="grid grid-cols-2 gap-2"><input name="date_day" type="date" required className="input-luxe" aria-label={tr("Wunschtermin Datum", "Preferred date")} /><input name="date_time" type="time" required className="input-luxe" aria-label={tr("Wunschtermin Uhrzeit", "Preferred time")} /></div></div>
+                <div><label className="eyebrow block mb-2">{tr("Wunschtermin — Von", "Preferred date — From")}</label><div className="grid grid-cols-2 gap-2"><input name="date_day" type="date" required onChange={(e) => setWishDay(e.target.value)} className="input-luxe" aria-label={tr("Wunschtermin Datum", "Preferred date")} /><input name="date_time" type="time" required className="input-luxe" aria-label={tr("Wunschtermin Uhrzeit", "Preferred time")} /></div></div>
                 <div><label className="eyebrow block mb-2">{tr("Wunschtermin — Bis", "Preferred date — Until")}</label><div className="grid grid-cols-2 gap-2"><input name="end_date_day" type="date" required className="input-luxe" aria-label={tr("Enddatum", "End date")} /><input name="end_date_time" type="time" required className="input-luxe" aria-label={tr("Endzeit", "End time")} /></div></div>
               </div>
               <details className="border border-champagne/20 bg-champagne/[0.03]">
@@ -206,6 +215,9 @@ function Buchung() {
 
               <label className="flex items-start gap-3 text-sm text-vanilla/70 cursor-pointer"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 accent-[var(--color-champagne)]" required /><span>{tr(<>Ich bin volljährig (18+) und stimme der vertraulichen Verarbeitung meiner Daten zur Terminvereinbarung gemäß <a href="/datenschutz" className="text-champagne hover:underline">Datenschutzerklärung</a> zu.</>, <>I am 18+ and consent to the confidential processing of my data for scheduling in accordance with the <a href="/datenschutz" className="text-champagne hover:underline">privacy policy</a>.</>)}</span></label>
               <label className="flex items-start gap-3 text-sm text-vanilla/70 cursor-pointer border border-champagne/20 p-4"><input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} className="mt-1 accent-[var(--color-champagne)]" /><span>{tr("Ich möchte freiwillig per E-Mail über neue verfügbare Termine informiert werden. Nach dem Absenden erhalte ich eine Bestätigungs-E-Mail. Ich kann mich jederzeit wieder abmelden.", "I voluntarily want to receive emails about newly available appointments. I will receive a confirmation email and can unsubscribe at any time.")}</span></label>
+              {partnerDay && (
+                <label className="flex items-start gap-3 text-sm text-vanilla/70 cursor-pointer border border-champagne/20 p-4"><input name="partner_consent" type="checkbox" className="mt-1 accent-[var(--color-champagne)]" /><span><span className="text-champagne">{tr(`Falls du an diesem Tag eine Duo-Session mit ${PARTNER_NAME} möchtest: `, `If you would like a duo session with ${PARTNER_NAME} on this day: `)}</span>{tr(PARTNER_CONSENT_TEXT.de, PARTNER_CONSENT_TEXT.en)}</span></label>
+              )}
               <div className="pt-2"><button type="submit" className="btn-gold w-full md:w-auto" disabled={!agree || status === "sending"}><Crown size={14} />{status === "sending" ? tr("Wird gesendet…", "Sending…") : status === "sent" ? tr("Anfrage erhalten — danke!", "Request received — thank you!") : tr("Termin anfragen", "Request appointment")}</button></div>
               <div className="border border-champagne/40 bg-champagne/5 p-4 text-xs text-vanilla/75 leading-relaxed"><div className="eyebrow mb-1.5 text-champagne">{tr("Längere Sessions", "Longer sessions")}</div>{tr("Ab 4 Stunden kann man auch so im Studio mit mir etwas vereinbaren. Gib einfach deinen Wunschtermin und einen Ausweichtermin an — ich melde mich persönlich zur Abstimmung. Für längere Sessions ab 4 Stunden können wir optional auch gerne einen anderen Tag wählen.", "From 4 hours upwards we can also arrange something at the studio outside the calendar. Just enter your preferred and an alternative date — I'll be in touch personally to coordinate. For sessions of 4 hours or more we can also choose a different day if you prefer.")}</div>
               {status === "sent" ? <p className="text-sm text-champagne leading-relaxed">{tr("Deine Anfrage ist bei mir eingegangen. Du erhältst gleich eine Bestätigung per E-Mail mit allen Zahlungs- und Absagebedingungen. Sobald die Anzahlung bei mir eingegangen ist, melde ich mich persönlich bei Dir, um die Details zu besprechen.", "Your request has been received. You'll get an email confirmation shortly with all payment and cancellation terms. As soon as the deposit reaches me, I'll be in touch personally to discuss the details.")}</p> : null}

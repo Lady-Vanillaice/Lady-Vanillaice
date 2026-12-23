@@ -82,7 +82,7 @@ const INLINE_HEADINGS: Record<string, SectionKey> = {
 };
 
 const DROP_LINE =
-  /^(?:Session-Art:.*|Jolie-Termin-ID:.*|\[\[[^\]]*\]\]|Manuell durch Admin eingetragen\..*|Automatisch von Jolie übernommen\.)$/i;
+  /^(?:Session-Art:.*|Einwilligung:.*|Jolie-Termin-ID:.*|\[\[[^\]]*\]\]|Manuell durch Admin eingetragen\..*|Automatisch von Jolie übernommen\.)$/i;
 
 type Parsed = {
   sections: Sections;
