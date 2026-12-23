@@ -138,6 +138,19 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
           }
         }
 
+        // EINMALIG (23.12.2026, von der Chefin freigegeben): Countdown-Link an 5 schon feste Termine.
+        // sendCountdownMail schickt pro Termin nur einmal. Danach wieder entfernen.
+        {
+          const { sendCountdownMail } = await import("@/lib/countdown-mail.server");
+          for (const id of [
+            "2559edbb-a5b8-4e31-be1c-2d5539d0e1f8",
+            "4bade52e-34b9-44e6-97ca-c974e9823f88",
+            "ee744276-8af3-4dad-9606-3d94fd3483c4",
+            "699df093-b57f-4ed7-8e4e-a4ae6d77ef7c",
+            "49d82931-08e1-43fd-bc1c-e16fb4424385",
+          ]) await sendCountdownMail(supabaseAdmin as any, id);
+        }
+
         let longtermReminders = 0;
         try {
           const { sendLongtermExpiryReminders } = await import("@/lib/longterm-reminder.server");
