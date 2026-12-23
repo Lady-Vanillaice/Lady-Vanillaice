@@ -106,7 +106,7 @@ function StatusbilderPage() {
             })}
           </div>
 
-          <div className="sticky bottom-4 mt-8">
+          <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] mt-8">
             <button
               type="button"
               onClick={() => void download()}

@@ -35,3 +35,36 @@ export function matchesAppointmentSearch(booking: InboxBooking, query: string) {
   return [booking.guest_name, booking.guest_email, booking.guest_phone ?? ""]
     .some(value => value.toLocaleLowerCase("de-DE").includes(normalized));
 }
+
+export type StatusTab = "offen" | "wartend" | "geschlossen";
+
+export type StatusBooking = {
+  status: string;
+  message: string | null;
+  requested_start?: string | null;
+  completed_at?: string | null;
+  fully_paid?: boolean | null;
+  cash_received_at?: string | null;
+  anzahlung_paid?: boolean | null;
+  deposit_exemption_reason?: string | null;
+  created_at: string;
+};
+
+/** Offen, wartend oder geschlossen – gilt für die Anfragen-Listen und die Zahl in der Leiste unten. */
+export function statusBucket(b: StatusBooking): StatusTab | null {
+  const s = b.status;
+  const appointmentIsPast = Boolean(
+    b.requested_start && new Date(b.requested_start).getTime() < Date.now(),
+  );
+  if ((b.message ?? "").includes("[DUO PREISANTWORT AUSSTEHEND]")) return null;
+  if (b.completed_at || b.fully_paid || b.cash_received_at) return "geschlossen";
+  if (s === "cancelled" || s === "declined") return "geschlossen";
+  if ((s === "confirmed" || s === "waiting_deposit") && appointmentIsPast) return "geschlossen";
+  if (s === "waiting_deposit") return "wartend";
+  if (s === "confirmed") return b.anzahlung_paid || b.deposit_exemption_reason ? null : "wartend";
+  if (s === "open") return "offen";
+  // pending / rescheduling: älter als 24h → geschlossen, sonst offen
+  const ageMs = Date.now() - new Date(b.created_at).getTime();
+  if (ageMs > 24 * 60 * 60 * 1000) return "geschlossen";
+  return "offen";
+}
