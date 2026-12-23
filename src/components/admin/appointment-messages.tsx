@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, ChevronDown, Copy, ExternalLink, Mail, MessageSquare, Send, X } from "lucide-react";
 import { getAdminAppointment, saveAppointmentExtraTasks, sendAdminAppointmentChat } from "@/lib/appointment-page.functions";
 import { previewEmail } from "@/lib/booking.functions";
+import { whatsappLink } from "@/lib/countdown-share";
 import { markAdminChatRead } from "@/lib/chat.functions";
 
 const when = (iso: string) =>
@@ -37,7 +38,7 @@ export function AppointmentBadges({ bookingId, onOpen }: { bookingId: string; on
 const TASK_LABEL = { deposit: "Anzahlung", confirm: "Zugesagt", envelope: "Umschlag mit Geld", shower: "Dusche", extra: "" } as const;
 
 /** Termin-Link, Aufgaben und Chat mit dem Kunden. */
-export function AppointmentPanel({ bookingId, guestName, guestPhone }: { bookingId: string; guestName: string; guestPhone: string | null }) {
+export function AppointmentPanel({ bookingId, guestName }: { bookingId: string; guestName: string }) {
   const qc = useQueryClient();
   const q = useAppointment(bookingId);
   const saveTasks = useServerFn(saveAppointmentExtraTasks);
@@ -78,20 +79,18 @@ export function AppointmentPanel({ bookingId, guestName, guestPhone }: { booking
   if (q.error) return <div className="bg-card border border-champagne/15 p-5 mb-6 text-sm text-red-300">{(q.error as Error).message}</div>;
   if (!data) return <div className="bg-card border border-champagne/15 p-5 mb-6 text-sm text-vanilla/60">Sobald ein Termin eingetragen ist, gibt es hier den Link für den Kunden.</div>;
 
-  const phone = (guestPhone ?? "").replace(/\D/g, "").replace(/^0(?!0)/, "49").replace(/^00/, "");
-  const waText = encodeURIComponent(`Hallo ${guestName}, hier ist deine Termin-Seite mit Countdown und allem, was du noch erledigen musst: ${data.url}`);
   const extras = data.extraTasks;
 
   return (
     <>
       <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6">
         <h2 className="font-display text-xl text-vanilla">Termin-Seite für den Kunden</h2>
-        <p className="mt-1 text-sm text-vanilla/60">Mit Countdown, Ort und Aufgaben. Der Link steht automatisch in deinen E-Mails an ihn.</p>
+        <p className="mt-1 text-sm text-vanilla/60">Mit Countdown, Ort und Aufgaben. {data.hasEmail ? "Der Link steht automatisch in deinen E-Mails an ihn." : "Er hat keine E-Mail hinterlegt, schick ihm den Link per WhatsApp."}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
           <button type="button" onClick={() => navigator.clipboard?.writeText(data.url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); })} className="flex items-center justify-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10">
             {copied ? <Check size={14} className="shrink-0" /> : <Copy size={14} className="shrink-0" />} {copied ? "Kopiert" : "Kopieren"}
           </button>
-          <a href={`https://wa.me/${phone}?text=${waText}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1 border border-green-500/50 px-1 py-2.5 text-green-300 hover:bg-green-500/10">
+          <a href={whatsappLink(data.phone, data.shareText)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1 border border-green-500/50 px-1 py-2.5 text-green-300 hover:bg-green-500/10">
             <MessageSquare size={14} className="shrink-0" /> WhatsApp
           </a>
           <a href={data.url} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10">
@@ -162,6 +161,7 @@ const EMAIL_LABEL: Record<string, string> = {
   "payment-reminder": "Zahlungserinnerung",
   "personal-message": "Persönliche Nachricht",
   "contentdreh-reply": "Antwort zum Content-Dreh",
+  "appointment-countdown": "Termin fix: Countdown-Link",
   "chat-reply": "Hinweis auf deine Chat-Antwort",
   "duo-price-confirmation": "Duo-Anfrage erhalten",
   "worn-items-offer": "Preisvorschlag Wäsche",

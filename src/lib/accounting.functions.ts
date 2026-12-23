@@ -40,6 +40,10 @@ export const updateBookingAccounting = createServerFn({ method: "POST" })
     if (bookingError) throw new Error(bookingError.message);
     if (!booking) throw new Error("Buchung nicht gefunden.");
 
+    const { supabaseAdmin: fixDb } = await import("@/integrations/supabase/client.server");
+    const { countdownIfNewlyFixed, isBookingFixed } = await import("./countdown-mail.server");
+    const wasFixed = await isBookingFixed(fixDb, data.id);
+
     const today = new Date().toISOString().slice(0, 10);
     const hasExemption = Boolean(data.deposit_exemption_reason);
     const completedDate = data.fully_paid ? (data.completed_at || today) : data.completed_at;
@@ -93,5 +97,5 @@ export const updateBookingAccounting = createServerFn({ method: "POST" })
       await activateDeferredBooking(supabaseAdmin, data.id, context.userId);
     }
 
-    return { ok: true };
+    return { ok: true, newlyFixed: await countdownIfNewlyFixed(fixDb, data.id, wasFixed) };
   });

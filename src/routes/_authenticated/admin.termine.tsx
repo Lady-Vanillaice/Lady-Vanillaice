@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { updateBookingStatus, deleteBooking } from "@/lib/booking.functions";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { updateBookingOnsitePayment } from "@/lib/rest-payment.functions";
+import { offerCountdown } from "@/components/admin/countdown-offer";
 import { PageHeader } from "@/components/site/PageHeader";
 import { BookingCard, type Booking, type Slot } from "@/components/admin/admin-shared";
 import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, type AppointmentFilter } from "@/lib/appointment-inbox";
@@ -157,7 +158,8 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
         await updateOnsitePaymentFn({ data: { id: v.id, amount: bookingData.bar ?? 0, method: restzahlung_method ?? null, paid_at: onsite_paid_at ?? null } });
       }
     },
-    onSuccess: () => {
+    onSuccess: (_saved, v) => {
+      if (v.status === "confirmed") offerCountdown(v.id);
       qc.invalidateQueries({ queryKey: ["admin-bookings"] });
       qc.invalidateQueries({ queryKey: ["admin-slots"] });
       qc.invalidateQueries({ queryKey: ["cashbook"] });

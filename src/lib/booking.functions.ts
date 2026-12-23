@@ -423,7 +423,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
     }
 
     // Send confirmation / reservation email to the guest.
-    if ((data.status === "confirmed" || data.status === "waiting_deposit") && booking.guest_email) {
+    if ((data.status === "confirmed" || data.status === "waiting_deposit") && booking.guest_email && !/@intern\.local$/i.test(booking.guest_email)) {
       try {
         const { enqueueTransactionalEmail } = await import("@/lib/email/enqueue.server");
 
@@ -474,7 +474,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
           },
           idempotencyKey: isReservation
             ? `booking-reserved-${booking.id}`
-            : `booking-confirmed-${booking.id}`,
+            : `booking-confirmed-${booking.id}-${startIso ?? ""}`,
         });
       } catch (err) {
         console.error("Failed to enqueue confirmation/reservation email", err);
@@ -1191,6 +1191,9 @@ export const updateBookingPayment = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.supabase, context.userId);
+    const { supabaseAdmin: fixDb } = await import("@/integrations/supabase/client.server");
+    const { countdownIfNewlyFixed, isBookingFixed } = await import("./countdown-mail.server");
+    const wasFixed = await isBookingFixed(fixDb, data.id);
     const payload: { anzahlung: number; bar: number; anzahlung_method?: string | null; anzahlung_paid?: boolean; anzahlung_paid_at?: string | null; deposit_exemption_reason?: string | null } = {
       anzahlung: data.deposit_exemption_reason ? 0 : data.anzahlung,
       bar: data.bar,
@@ -1209,7 +1212,7 @@ export const updateBookingPayment = createServerFn({ method: "POST" })
       .update(payload)
       .eq("id", data.id);
     if (error) throw new Error(error.message);
-    return { ok: true };
+    return { ok: true, newlyFixed: await countdownIfNewlyFixed(fixDb, data.id, wasFixed) };
   });
 
 /* ---------- ADMIN: mark deposit as received and send final confirmation ---------- */
@@ -1339,6 +1342,9 @@ export const updateDepositPaidDate = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.supabase, context.userId);
+    const { supabaseAdmin: fixDb } = await import("@/integrations/supabase/client.server");
+    const { countdownIfNewlyFixed, isBookingFixed } = await import("./countdown-mail.server");
+    const wasFixed = await isBookingFixed(fixDb, data.id);
 
     const { error } = await context.supabase
       .from("bookings")
@@ -1356,7 +1362,7 @@ export const updateDepositPaidDate = createServerFn({ method: "POST" })
       await activateDeferredBooking(deferredDb, data.id, context.userId);
     }
 
-    return { ok: true };
+    return { ok: true, newlyFixed: await countdownIfNewlyFixed(fixDb, data.id, wasFixed) };
   });
 
 export const updateBookingStudio = createServerFn({ method: "POST" })
@@ -1513,7 +1519,7 @@ async function createDeferredManualBooking(
     await supabaseAdmin.from("bookings").delete().eq("id", inserted.id);
     throw saveError;
   }
-  return { ok: true, slot_id: null, deposit_pending: true };
+  return { ok: true, slot_id: null, deposit_pending: true, booking_ids: [] as string[] };
 }
 
 export const createManualBooking = createServerFn({ method: "POST" })
@@ -1613,7 +1619,7 @@ export const createManualBooking = createServerFn({ method: "POST" })
         ...profileSections,
         `—\nNur Liegezeit (${durationMinutes} Minuten), keine Session. Manuell durch Admin eingetragen.`,
       ].join("\n\n").slice(0, 2000);
-      const { error: liegezeitErr } = await supabaseAdmin
+      const { data: liegezeitBooking, error: liegezeitErr } = await supabaseAdmin
         .from("bookings")
         .insert({
           slot_id: null,
@@ -1634,9 +1640,13 @@ export const createManualBooking = createServerFn({ method: "POST" })
           bar: data.total_amount - (depositExemptionReason ? 0 : data.deposit_amount),
           cash_received_at: data.onsite_paid_at ? `${data.onsite_paid_at}T12:00:00.000Z` : null,
           fully_paid: Boolean(data.onsite_paid_at) || (!depositExemptionReason && data.total_amount === data.deposit_amount),
-        });
-      if (liegezeitErr) throw new Error(liegezeitErr.message);
-      return { ok: true, slot_id: null, liegezeit_only: true };
+        })
+        .select("id")
+        .single();
+      if (liegezeitErr || !liegezeitBooking) throw new Error(liegezeitErr?.message ?? "Termin konnte nicht gespeichert werden.");
+      const { sendCountdownMail } = await import("./countdown-mail.server");
+      await sendCountdownMail(supabaseAdmin, liegezeitBooking.id);
+      return { ok: true, slot_id: null, liegezeit_only: true, booking_ids: [liegezeitBooking.id] };
     }
 
     // First check only real blocked/reserved/booked slots. Open availability
@@ -1764,7 +1774,7 @@ export const createManualBooking = createServerFn({ method: "POST" })
     }
 
     // 2. Create the confirmed booking that fills the whole window.
-    const { error: bookingErr } = await supabaseAdmin
+    const { data: createdBooking, error: bookingErr } = await supabaseAdmin
       .from("bookings")
       .insert({
         slot_id: slot.id,
@@ -1791,14 +1801,20 @@ export const createManualBooking = createServerFn({ method: "POST" })
         bar: data.total_amount - (depositExemptionReason ? 0 : data.deposit_amount),
         cash_received_at: data.onsite_paid_at ? `${data.onsite_paid_at}T12:00:00.000Z` : null,
         fully_paid: Boolean(data.onsite_paid_at) || (!depositExemptionReason && data.total_amount === data.deposit_amount),
-      });
-    if (bookingErr) {
+      })
+      .select("id")
+      .single();
+    if (bookingErr || !createdBooking) {
       // Roll back the slot to avoid orphan blocked windows.
       await supabaseAdmin.from("availability_slots").delete().eq("id", slot.id);
-      throw new Error(bookingErr.message);
+      throw new Error(bookingErr?.message ?? "Termin konnte nicht gespeichert werden.");
     }
 
-    return { ok: true, slot_id: slot.id };
+    // Termin ist fix: Countdown-Link per Mail (ohne echte E-Mail bietet der Admin WhatsApp an).
+    const { sendCountdownMail } = await import("./countdown-mail.server");
+    await sendCountdownMail(supabaseAdmin, createdBooking.id);
+
+    return { ok: true, slot_id: slot.id, booking_ids: [createdBooking.id] };
   });
 
 export const getBookingDetail = createServerFn({ method: "GET" })

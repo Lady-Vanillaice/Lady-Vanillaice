@@ -1157,7 +1157,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
             className="input-luxe !py-2"
             autoComplete="email"
           />
-          <p className="mt-1 text-[0.65rem] text-vanilla/45">Wird für spätere Nachrichten im Bereich Kommunikation gespeichert. Beim Eintragen wird keine automatische E-Mail versendet.</p>
+          <p className="mt-1 text-[0.65rem] text-vanilla/45">Ist der Termin fix, bekommt er sofort eine E-Mail mit seinem Countdown-Link. Ohne E-Mail bekommst du eine fertige WhatsApp-Nachricht.</p>
         </div>
       </div>
 

@@ -5,9 +5,9 @@ import { Button, Section, Text } from '@react-email/components'
 export const AppointmentLink = ({ url }: { url?: string }) =>
   url ? (
     <Section style={box}>
-      <Text style={title}>⏳ Deine Termin-Seite</Text>
-      <Text style={text}>Countdown, Uhrzeit, Ort und alles, was du bis dahin noch erledigen musst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.</Text>
-      <Button href={url} style={btn}>Termin-Seite öffnen</Button>
+      <Text style={title}>⏳ Dein Countdown läuft</Text>
+      <Text style={text}>Freu dich schon auf mich: Hier siehst du, wie lange du noch warten musst, dazu Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.</Text>
+      <Button href={url} style={btn}>Countdown ansehen</Button>
     </Section>
   ) : null
 

@@ -151,8 +151,16 @@ async function adminView(db: any, bookingId: string) {
   const page = await pages.ensureAppointmentPage(db, bookingId);
   const chat = await loadChat(db, page.chatId);
   const view = await pages.buildAppointmentView(db, page, booking);
+  const share = await import("./countdown-share");
+  const url = pages.appointmentUrl(page.token);
+  const fixedUpcoming = share.isFixedUpcoming(booking);
   return {
-    url: pages.appointmentUrl(page.token),
+    url,
+    guestName: view.guestName,
+    hasEmail: Boolean(share.realEmail(booking.guest_email)),
+    phone: share.whatsappNumber(booking.guest_phone, booking.message),
+    fixedUpcoming,
+    shareText: share.countdownWhatsappText(view.guestName, view.start, fixedUpcoming, url),
     phase: view.phase,
     start: view.start,
     confirmed: view.confirmed,

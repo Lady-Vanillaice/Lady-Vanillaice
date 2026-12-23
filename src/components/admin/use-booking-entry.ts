@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { ManualBookingValues } from "@/components/admin/admin-shared";
 import type { BiSessionValues } from "@/components/admin/bi-session-form";
+import { offerCountdown } from "@/components/admin/countdown-offer";
 import { createBiSession } from "@/lib/bi-session.functions";
 import { createManualBooking } from "@/lib/booking.functions";
 import { listCustomers } from "@/lib/customers.functions";
@@ -33,7 +34,10 @@ export function useCreateManualBooking() {
   const refresh = useRefreshBookings();
   return useMutation({
     mutationFn: (input: ManualBookingValues) => createFn({ data: input }),
-    onSuccess: refresh,
+    onSuccess: async (result) => {
+      offerCountdown(result.booking_ids ?? []);
+      await refresh();
+    },
   });
 }
 
@@ -42,6 +46,9 @@ export function useCreateBiSession() {
   const refresh = useRefreshBookings();
   return useMutation({
     mutationFn: (input: BiSessionValues) => createFn({ data: input }),
-    onSuccess: refresh,
+    onSuccess: async (result) => {
+      offerCountdown(result.booking_ids ?? []);
+      await refresh();
+    },
   });
 }

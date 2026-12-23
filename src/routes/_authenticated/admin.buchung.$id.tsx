@@ -28,6 +28,7 @@ import {
   retryEmail,
 } from "@/lib/booking.functions";
 import { AppointmentBadges, AppointmentPanel, SentEmailItem, SentEmailList } from "@/components/admin/appointment-messages";
+import { offerCountdown } from "@/components/admin/countdown-offer";
 import { PrivateBookingLocation } from "@/components/admin/PrivateBookingLocation";
 import { PageHeader } from "../../components/site/PageHeader";
 import {
@@ -286,7 +287,8 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
       }
       return saveSchedule({ data: { id, requested_start: iso, duration_minutes: dur } });
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      if ("newlyFixed" in saved && saved.newlyFixed) offerCountdown(id);
       setScheduleSaved(true);
       setTimeout(() => setScheduleSaved(false), 2500);
       qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
@@ -385,7 +387,7 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
     mutationFn: async () => {
       const a = Number((anzahlungInput || "0").replace(",", ".")) || 0;
       const b = Number((barInput || "0").replace(",", ".")) || 0;
-      await savePayment({ data: { id, anzahlung: depositExemptionReason ? 0 : a, bar: b, anzahlung_method: depositExemptionReason ? null : anzahlungMethod.trim() || null, deposit_exemption_reason: depositExemptionReason || null } });
+      const saved = await savePayment({ data: { id, anzahlung: depositExemptionReason ? 0 : a, bar: b, anzahlung_method: depositExemptionReason ? null : anzahlungMethod.trim() || null, deposit_exemption_reason: depositExemptionReason || null } });
       await updateOnsitePaymentFn({ data: { id, amount: b, method: b > 0 ? restPaymentMethod.trim() || null : null, paid_at: b > 0 ? barPaidDate || null : null } });
       const latexAmount = parseEuroInput(latexInput);
       const savedNote = (detailQ.data?.booking as { admin_note?: string | null } | undefined)?.admin_note ?? "";
@@ -396,8 +398,10 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
         await saveNote({ data: { id, admin_note: nextNote } });
         setNote(nextNote);
       }
+      return saved;
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      if (saved.newlyFixed) offerCountdown(id);
       setPaymentSaved(true);
       setTimeout(() => setPaymentSaved(false), 2500);
       qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
@@ -415,6 +419,7 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
       },
     }),
     onSuccess: () => {
+      offerCountdown(id);
       qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
       qc.invalidateQueries({ queryKey: ["admin-bookings"] });
       qc.invalidateQueries({ queryKey: ["cashbook"] });
@@ -429,7 +434,8 @@ const depositDateMut = useMutation({
         anzahlung_paid_at: anzahlungPaidDate,
       },
     }),
-  onSuccess: () => {
+  onSuccess: (saved) => {
+    if (saved.newlyFixed) offerCountdown(id);
     qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
     qc.invalidateQueries({ queryKey: ["cashbook"] });
     router.invalidate();
@@ -562,7 +568,8 @@ const depositDateMut = useMutation({
       deposit_partner_amount: v.deposit_partner_amount,
       deposit_partner_payment: v.deposit_partner_payment,
     } }),
-    onSuccess: () => {
+    onSuccess: (_saved, v) => {
+      if (v.status === "confirmed") offerCountdown(id);
       qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
       qc.invalidateQueries({ queryKey: ["admin-bookings"] });
       qc.invalidateQueries({ queryKey: ["admin-slots"] });
@@ -1186,7 +1193,7 @@ const depositDateMut = useMutation({
           </>)}
 
           {activeTab === "communication" && (<>
-          <AppointmentPanel bookingId={id} guestName={booking.guest_name} guestPhone={booking.guest_phone} />
+          <AppointmentPanel bookingId={id} guestName={booking.guest_name} />
           <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
           {/* PERSÖNLICHE NACHRICHT — separat versendbar */}
 

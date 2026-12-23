@@ -180,10 +180,13 @@ export const createBiSession = createServerFn({ method: "POST" })
       };
     });
 
-    const { error: bookingErr } = await supabaseAdmin.from("bookings").insert(rows as any);
+    const { data: created, error: bookingErr } = await supabaseAdmin.from("bookings").insert(rows as any).select("id");
     if (bookingErr) {
       await supabaseAdmin.from("availability_slots").delete().eq("id", slot.id);
       throw new Error(bookingErr.message);
     }
-    return { ok: true, slot_id: slot.id };
+    const bookingIds = (created ?? []).map((row) => row.id);
+    const { sendCountdownMail } = await import("./countdown-mail.server");
+    for (const id of bookingIds) await sendCountdownMail(supabaseAdmin, id);
+    return { ok: true, slot_id: slot.id, booking_ids: bookingIds };
   });

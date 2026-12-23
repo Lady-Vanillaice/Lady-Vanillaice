@@ -211,7 +211,13 @@ export async function activatePaidDeferredBookings(db: Db) {
   for (const row of list) {
     if (row.status === "confirmed" && storedIds && !storedIds.has(row.id)) continue;
     try {
-      if (await activateDeferredBooking(db, row.id, null)) activated += 1;
+      if (await activateDeferredBooking(db, row.id, null)) {
+        activated += 1;
+        if (row.status === "waiting_deposit") {
+          const { sendCountdownMail } = await import("./countdown-mail.server");
+          await sendCountdownMail(db, row.id);
+        }
+      }
     } catch (err) {
       console.error("Deferred booking activation failed", row.id, err);
     }

@@ -60,6 +60,13 @@ export const updateBookingSchedule = createServerFn({ method: "POST" })
     if (bookingErr) throw new Error(bookingErr.message);
     if (!booking) throw new Error("Buchung nicht gefunden.");
 
+    // Umgeplanter Termin ist wieder fix: Countdown-Link mit dem neuen Datum schicken.
+    const afterReschedule = async () => {
+      if (booking.status !== "rescheduling") return false;
+      const { countdownIfNewlyFixed } = await import("./countdown-mail.server");
+      return countdownIfNewlyFixed(supabaseAdmin, data.id, false);
+    };
+
     const requestedStart = new Date(data.requested_start);
     if (!Number.isFinite(requestedStart.getTime())) {
       throw new Error("Bitte gib ein gültiges Datum und eine gültige Uhrzeit ein.");
@@ -177,7 +184,7 @@ export const updateBookingSchedule = createServerFn({ method: "POST" })
         // Frei gewordene Teile des alten Zeitraums (vorne und/oder hinten).
         const { releaseFreedParts } = await import("./slot-sync.server");
         await releaseFreedParts(supabaseAdmin, oldStart, oldEnd, newStart, newEnd);
-        return { ok: true, slot_id: currentSlot.id };
+        return { ok: true, slot_id: currentSlot.id, newlyFixed: await afterReschedule() };
       }
     }
 
@@ -269,5 +276,5 @@ export const updateBookingSchedule = createServerFn({ method: "POST" })
       }
     }
 
-    return { ok: true, slot_id: nextSlotId };
+    return { ok: true, slot_id: nextSlotId, newlyFixed: await afterReschedule() };
   });
