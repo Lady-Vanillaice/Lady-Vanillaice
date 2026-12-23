@@ -4,7 +4,7 @@
 // Jolies Seite zeigt öffentlich nur Zeiten. Die Kundendaten schickt Jolies Admin
 // geschützt an /api/public/partner-termine (siehe partner-api.server.ts).
 import {
-  PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar, suggestedDuoPrice,
+  PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar,
   type PartnerAppointment,
 } from "./partner-sync";
 import { setSessionTypeInNote } from "./session-type";
@@ -79,7 +79,6 @@ export type AppointmentDetails = {
   guest_phone: string | null;
   message: string;
   admin_note: string;
-  price: number | null;
   location?: string | null;
 };
 
@@ -91,11 +90,12 @@ export type SlotRow = {
 
 /** Automatische Texte eines Termins ohne Kundendaten. Daran erkennt man, ob schon von Hand etwas geändert wurde. */
 export const AUTO_MESSAGE = "Quelle: Kollegin\n\n—\nAutomatisch aus Jolies Kalender übernommen.";
-export const autoNote = (price: number) =>
-  setSessionTypeInNote(
-    `Automatisch von Jolies Kalender übernommen. Bitte Name, Vorlieben, Tabus und Preis prüfen (vorläufig ${price} €).\n\nVor Ort Zahlungsmethode: Bar`,
-    { isDuo: true, partner: PARTNER_NAME },
-  );
+/** Betrag und Anzahlung trägt jede selbst ein (Wunsch der Chefin, 23.12.2026). */
+export const AMOUNT_HINT = "Betrag und Anzahlung bitte selbst eintragen.";
+export const AUTO_NOTE = setSessionTypeInNote(
+  `Automatisch von Jolies Kalender übernommen. Bitte Name, Vorlieben und Tabus prüfen.\n\n${AMOUNT_HINT}`,
+  { isDuo: true, partner: PARTNER_NAME },
+);
 
 /** Ohne eigenes Zeitfenster: Ort vom selben Tag nehmen, sonst offen lassen. */
 async function locationOfDay(db: any, startMs: number): Promise<string> {
@@ -118,7 +118,6 @@ export async function insertAppointment(
   const startIso = new Date(item.startMs).toISOString();
   const endIso = new Date(item.endMs).toISOString();
   const minutes = Math.round((item.endMs - item.startMs) / 60_000);
-  const price = details?.price ?? suggestedDuoPrice(minutes);
 
   const location = open[0]?.location ?? details?.location ?? (await locationOfDay(db, item.startMs));
 
@@ -144,12 +143,10 @@ export async function insertAppointment(
       requested_start: startIso,
       message: details?.message ?? AUTO_MESSAGE,
       status: "confirmed",
-      admin_note: details ? setSessionTypeInNote(details.admin_note, { isDuo: true, partner: PARTNER_NAME }) : autoNote(price),
+      admin_note: details ? setSessionTypeInNote(details.admin_note, { isDuo: true, partner: PARTNER_NAME }) : AUTO_NOTE,
       anzahlung: 0,
-      anzahlung_method: "Bar",
       anzahlung_paid: false,
-      deposit_exemption_reason: "colleague_guarantees",
-      bar: price,
+      bar: 0,
       fully_paid: false,
     })
     .select("id")
@@ -253,7 +250,7 @@ export async function syncPartnerCalendar(db: any): Promise<{ imported: number; 
         imported += 1;
         await sendAdminPush({
           title: "Neuer Duo-Termin von Jolie",
-          body: `${when(item.startMs)} ist eingetragen. Bitte Name, Ort, Wünsche und Preis prüfen.`,
+          body: `${when(item.startMs)} ist eingetragen. Bitte Name, Ort, Wünsche, Betrag und Anzahlung ergänzen.`,
           url: `/admin/buchung/${bookingId}`,
           tag: `partner-${item.key}`,
         });

@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/public/partner-termine")({
           const { listPartnerAppointments } = await import("@/lib/partner-api.server");
           const termine = await listPartnerAppointments(supabaseAdmin);
           // Nur die Anzahl ins Protokoll, nie Kundendaten.
-          console.log(`[partner-termine] GET ok, ${termine.length} Termine`);
+          console.log(`[partner-termine] GET ok, ${termine.length} Termine, ${termine.filter((t) => t.safeword).length} mit Safeword, ${termine.filter((t) => t.tabus).length} mit Tabus`);
           return json({ ok: true, termine });
         } catch (error) {
           console.error("[partner-termine] GET", error instanceof Error ? error.message : "Fehler");

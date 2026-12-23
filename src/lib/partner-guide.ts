@@ -30,10 +30,13 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
   "vorlieben": "...",
   "tabus": "...",
   "safeword": "...",
-  "nachricht": "Möchte erleben, Erfahrung, Wichtig zu wissen",
-  "preis": 600
+  "gesundheit": "...",
+  "wuensche": "spezielle Wünsche, z. B. Outfit",
+  "nachricht": "Möchte erleben, Erfahrung, Wichtig zu wissen"
 }
 - Pflicht sind id, status, datum, uhrzeit und dauer_minuten. Alles andere weglassen oder null, wenn es fehlt.
+- Wirklich alle Angaben des Kunden mitschicken. Fehlt etwas in der Anfrage, vor allem das Safeword, auch im gespeicherten Kundenprofil und in früheren Terminen desselben Kunden nachsehen.
+- Betrag und Anzahlung nicht mitschicken, die trägt jede selbst ein. Interne Vermerke auch nicht.
 - Bei Absage oder Verschiebung dieselbe id noch einmal senden, bei Absage mit "status": "abgesagt".
 - Antwort: {"ok": true, "ergebnis": "..."}. Mögliche Werte: eingetragen, aktualisiert, konflikt (dort steht bei Lady Vanillaice schon etwas anderes), verschiebung_gemeldet, absage_gemeldet, bereits_abgesagt, vergangen. Bei „konflikt“ Jolie im Admin einen Hinweis zeigen.
 - Klappt das Senden nicht, später noch einmal versuchen. Doppelt senden mit derselben id ist kein Problem.
@@ -41,15 +44,22 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
 
 2) LADY VANILLAICE → JOLIE
 Alle 10 Minuten per Cronjob (Hostinger) dieselbe Adresse per GET abrufen. Antwort:
-{"ok": true, "termine": [{"id", "jolie_id", "datum", "uhrzeit", "dauer_minuten", "ort", "name", "email", "whatsapp", "vorlieben", "tabus", "safeword"}]}
-- Termine mit jolie_id überspringen, die stammen von Jolie selbst.
+{"ok": true, "termine": [{"id", "jolie_id", "datum", "uhrzeit", "dauer_minuten", "ort", "name", "email", "whatsapp", "vorlieben", "tabus", "safeword", "gesundheit", "wuensche", "nachricht"}]}
+- Termine mit jolie_id gehören zu dem Termin mit dieser id bei Jolie. Keinen neuen anlegen, nur fehlende Angaben ergänzen.
 - Alle anderen als bestätigten Duo-Termin in Jolies Terminen eintragen und die id merken, damit nichts doppelt entsteht. Gibt es zur selben Zeit schon denselben Termin, keinen zweiten anlegen.
-- Nie überschreiben: Was bei Jolie schon eingetragen ist, bleibt genau so stehen. Nur leere Felder ergänzen. Ist die Zeit bei Jolie mit etwas anderem belegt, nichts ändern und Jolie einen Hinweis zeigen.
+- Nie überschreiben: Was bei Jolie schon eingetragen ist, bleibt genau so stehen. Leere Felder ergänzen. Steht bei Vorlieben, Tabus oder Gesundheit schon ein anderer Text, den neuen darunter anfügen, falls er noch nicht enthalten ist. Ist die Zeit bei Jolie mit etwas anderem belegt, nichts ändern und Jolie einen Hinweis zeigen.
+- Alle Angaben bei Jolie sichtbar anzeigen, das Safeword und die Tabus gut erkennbar. Betrag und Anzahlung leer lassen, die trägt Jolie selbst ein.
+- Kommen später Angaben dazu, zum Beispiel ein Safeword, beim nächsten Abruf genauso ergänzen.
 - Diese Termine nicht wieder per POST zurückschicken.
 - Ändert sich Tag oder Uhrzeit, Jolie einen Hinweis zeigen. Fehlt er plötzlich, nicht löschen, sondern Jolie einen Hinweis zeigen. Bei einem Fehler oder ok = false nichts ändern.
 - Im öffentlichen Kalender die Zeit nur als belegt anzeigen.
 
-3) TESTEN
+3) DAMIT ES DAUERHAFT FUNKTIONIERT
+- Diese Regeln in den Projekt-Notizen festhalten und einen automatischen Test anlegen, der bei jeder Änderung am Programm mitläuft.
+- Unbekannte neue Felder in der Antwort ignorieren, fehlende Felder als leer behandeln.
+- Schlägt der Abruf mehrmals hintereinander fehl, Jolie im Admin einen Hinweis zeigen.
+
+4) TESTEN
 - Zuerst nur den GET-Abruf testen und Jolie zeigen, was ankommt.
 - Das Senden erst mit einem echten Termin testen, denn jeder gesendete Termin landet sofort im Kalender von Lady Vanillaice.
 `;

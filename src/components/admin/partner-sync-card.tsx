@@ -63,8 +63,8 @@ export function PartnerSyncCard() {
         </button>
       </div>
       <p className="text-xs text-vanilla/50">
-        In der Anleitung steht ein geheimer Schlüssel. Damit sieht Jolie Name, Kontakt, Vorlieben, Tabus und Safeword
-        eurer gemeinsamen Duo-Kunden, aber keine Preise. Nur direkt an Jolie schicken.
+        In der Anleitung steht ein geheimer Schlüssel. Damit sieht Jolie alle Kundenangaben (auch Safeword und Gesundheit)
+        eurer gemeinsamen Duo-Termine, aber keine Beträge und keine internen Vermerke. Nur direkt an Jolie schicken.
       </p>
       {guide && (
         <details className="text-xs">

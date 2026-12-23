@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const text = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null);
 
+/** Beträge werden bewusst nicht angenommen, die trägt jede selbst ein. */
 /** Termin, den Jolies Admin nach dem Bestätigen schickt. */
 export const partnerAppointmentSchema = z.object({
   id: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/),
@@ -18,6 +19,6 @@ export const partnerAppointmentSchema = z.object({
   gesundheit: text(500),
   nachricht: text(1000),
   ort: text(200),
-  preis: z.number().min(0).max(20000).nullish(),
+  wuensche: text(1000),
 });
 export type PartnerAppointmentInput = z.infer<typeof partnerAppointmentSchema>;

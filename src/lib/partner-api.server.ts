@@ -1,10 +1,10 @@
 // Geschützter Austausch von Duo-Terminen MIT Kundendaten zwischen dem Admin von
 // Jolie Berrie und diesem Admin. Nur mit persönlichem Schlüssel, Server zu Server.
-import { PARTNER_KEYWORD, PARTNER_NAME, berlinDay, berlinTimeToMs, suggestedDuoPrice } from "./partner-sync";
-import { AUTO_MESSAGE, AUTO_NAME, autoNote, checkAppointmentTime, insertAppointment, when, type AppointmentDetails } from "./partner-sync.server";
+import { PARTNER_KEYWORD, PARTNER_NAME, berlinDay, berlinTimeToMs } from "./partner-sync";
+import { AMOUNT_HINT, AUTO_MESSAGE, AUTO_NAME, AUTO_NOTE, checkAppointmentTime, insertAppointment, when, type AppointmentDetails } from "./partner-sync.server";
 import type { PartnerAppointmentInput } from "./partner-api.schema";
-import { splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
-import { profileFromMessage, rememberCustomerProfile } from "./remember-customer-profile";
+import { collectCustomerInfo } from "./partner-customer-info";
+import { rememberCustomerProfile } from "./remember-customer-profile";
 import { parseSessionType, setSessionTypeInNote } from "./session-type";
 
 const ID_LABEL = "Jolie-Termin-ID:";
@@ -17,9 +17,9 @@ const validPhone = (phone?: string | null) => (phone && phone.length >= 6 && pho
 
 type BookingRow = {
   id: string; guest_name: string; guest_email: string; guest_phone: string | null; message: string | null;
-  admin_note: string | null; requested_start: string | null; duration_minutes: number | null; status: string; bar: number | null;
+  admin_note: string | null; requested_start: string | null; duration_minutes: number | null; status: string;
 };
-const BOOKING_COLUMNS = "id, guest_name, guest_email, guest_phone, message, admin_note, requested_start, duration_minutes, status, bar";
+const BOOKING_COLUMNS = "id, guest_name, guest_email, guest_phone, message, admin_note, requested_start, duration_minutes, status";
 
 function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
   // Safeword und Tabus zuerst: Die Datenbank erlaubt 2000 Zeichen, gekürzt wird hinten.
@@ -28,6 +28,7 @@ function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
     input.tabus ? `Tabus & Grenzen:\n${input.tabus}` : null,
     input.gesundheit ? `Gesundheitliche Hinweise:\n${input.gesundheit}` : null,
     input.vorlieben ? `Vorlieben & Wünsche:\n${input.vorlieben}` : null,
+    input.wuensche ? `Spezielle Wünsche:\n${input.wuensche}` : null,
   ];
   const message = [
     "Quelle: Kollegin",
@@ -36,12 +37,10 @@ function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
     input.nachricht ? `Nachricht:\n${input.nachricht}` : null,
     "—\nAutomatisch von Jolie übernommen.",
   ].filter(Boolean).join("\n\n").slice(0, 2000);
-  const price = input.preis == null ? null : Math.round(input.preis / 5) * 5;
   const note = [
     ...sections,
     input.nachricht ? `Weitere Notiz:\n${input.nachricht}` : null,
-    price == null ? `Preis bitte prüfen (vorläufig ${suggestedDuoPrice(input.dauer_minuten)} €).` : null,
-    "Vor Ort Zahlungsmethode: Bar",
+    AMOUNT_HINT,
     `${ID_LABEL} ${input.id}`,
   ].filter(Boolean).join("\n\n");
   return {
@@ -50,7 +49,6 @@ function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
     guest_phone: validPhone(input.whatsapp),
     message,
     admin_note: note,
-    price,
     location: input.ort,
   };
 }
@@ -58,7 +56,7 @@ function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
 const remember = (db: any, input: PartnerAppointmentInput, email: string, name: string) =>
   rememberCustomerProfile(db, {
     // Ohne Namen nicht unter „Kunde von Jolie“ suchen, sonst würden verschiedene Gäste vermischt.
-    email, name: name === AUTO_NAME ? null : name, vorlieben: input.vorlieben, tabus: input.tabus, gesundheit: input.gesundheit,
+    email, name: name === AUTO_NAME ? null : name, vorlieben: [input.vorlieben, input.wuensche].filter(Boolean).join("\n") || null, tabus: input.tabus, gesundheit: input.gesundheit,
     safeword: input.safeword, mode: "merge", dateLabel: input.datum.split("-").reverse().join("."),
   });
 
@@ -68,9 +66,8 @@ async function enrichBooking(db: any, booking: BookingRow, input: PartnerAppoint
   const note = booking.admin_note ?? "";
   const mail = validMail(input.email);
   const autoBooking = booking.guest_name === AUTO_NAME;
-  const autoPrice = suggestedDuoPrice(booking.duration_minutes ?? input.dauer_minuten);
   // Nur Texte ersetzen, die noch genau so dastehen, wie der Abgleich sie geschrieben hat.
-  const untouchedNote = autoBooking && note === autoNote(autoPrice);
+  const untouchedNote = autoBooking && note === AUTO_NOTE;
   const fillMail = autoBooking && isInternalMail(booking.guest_email) && mail;
   const extra = [
     isInternalMail(booking.guest_email) && mail && !fillMail && !note.includes(mail) ? `E-Mail (von Jolie): ${mail}` : null,
@@ -84,7 +81,6 @@ async function enrichBooking(db: any, booking: BookingRow, input: PartnerAppoint
     ...(untouchedNote
       ? { admin_note: setSessionTypeInNote(details.admin_note, { isDuo: true, partner: PARTNER_NAME }) }
       : extra.length ? { admin_note: [note, ...extra].filter(Boolean).join("\n\n") } : {}),
-    ...(untouchedNote && details.price != null && Number(booking.bar) === autoPrice ? { bar: details.price } : {}),
   };
   if (Object.keys(update).length) {
     const { error } = await db.from("bookings").update(update).eq("id", booking.id);
@@ -162,13 +158,13 @@ export async function receivePartnerAppointment(db: any, input: PartnerAppointme
   await remember(db, input, details.guest_email, details.guest_name);
   await sendAdminPush({
     title: "Neuer Duo-Termin von Jolie",
-    body: `${details.guest_name} · ${when(startMs)} ist eingetragen.`,
+    body: `${details.guest_name} · ${when(startMs)} ist eingetragen. Bitte Betrag und Anzahlung ergänzen.`,
     url: `/admin/buchung/${bookingId}`, tag: `partner-api-${input.id}`,
   });
   return { ergebnis: "eingetragen" as const };
 }
 
-/** Kommende Duo-Termine mit Jolie samt Kundendaten, ohne Preise und interne Notizen. */
+/** Kommende Duo-Termine mit Jolie samt allen Kundenangaben, ohne Beträge und interne Vermerke. */
 export async function listPartnerAppointments(db: any) {
   const { data, error } = await db
     .from("bookings")
@@ -190,22 +186,36 @@ export async function listPartnerAppointments(db: any) {
     if (!type.isDuo || !partner.toLowerCase().includes(PARTNER_KEYWORD)) return [];
     return [{ b, slot, startMs }];
   });
-  const emails = [...new Set(rows.map(({ b }) => b.guest_email.trim().toLowerCase()))];
-  const notes = new Map<string, any>();
-  if (emails.length) {
-    const { data: noteRows, error: noteErr } = await db
-      .from("customer_notes").select("email, phone, vorlieben, tabus, admin_note").in("email", emails);
-    if (noteErr) throw new Error(noteErr.message);
-    for (const row of noteRows ?? []) {
-      // Das Safeword liegt in einem festen Block der Kunden-Notiz, nicht in einer eigenen Spalte.
-      // Der Rest der Notiz ist intern und geht nicht an Jolie.
-      const { safeword } = splitCustomerProfileExtras(splitCustomerAdminNote(row.admin_note).adminNote);
-      notes.set(String(row.email).toLowerCase(), { phone: row.phone, vorlieben: row.vorlieben, tabus: row.tabus, safeword });
+  // Kundenprofil und ältere Termine dazuholen. Über den Namen nur bei vollem Namen
+  // (Vor- und Nachname), damit nie die Angaben eines anderen Kunden mitgehen.
+  // „*“ statt einzelner Spalten: Eine fehlende Spalte darf den Abruf nicht stoppen.
+  const key = (value?: string | null) => (value ?? "").trim().toLocaleLowerCase("de-DE");
+  const isFullName = (name?: string | null) => (name ?? "").trim().split(/\s+/).length >= 2;
+  const escapeLike = (value: string) => value.replace(/[%_\\]/g, "\\$&");
+  const emails = [...new Set(rows.map(({ b }) => key(b.guest_email)))];
+  const names = [...new Set(rows.map(({ b }) => b.guest_name.trim()).filter(isFullName))];
+  const load = async (table: string, emailColumn: string, nameColumn: string) => {
+    const results = await Promise.all([
+      ...(emails.length ? [db.from(table).select("*").in(emailColumn, emails).limit(500)] : []),
+      ...names.map((name) => db.from(table).select("*").ilike(nameColumn, escapeLike(name)).limit(50)),
+    ]);
+    const found = new Map<string, any>();
+    for (const result of results) {
+      if (result.error) throw new Error(result.error.message);
+      for (const row of result.data ?? []) found.set(row.id, row);
     }
-  }
+    return [...found.values()];
+  };
+  const profiles = await load("customer_notes", "email", "pseudonym");
+  const history = (await load("bookings", "guest_email", "guest_name"))
+    .sort((a, b) => String(b.requested_start ?? b.created_at ?? "").localeCompare(String(a.requested_start ?? a.created_at ?? "")));
+
   return rows.map(({ b, slot, startMs }) => {
-    const profile = notes.get(b.guest_email.trim().toLowerCase());
-    const own = profileFromMessage(b.message);
+    const sameName = (name?: string | null) => isFullName(b.guest_name) && key(name) === key(b.guest_name);
+    const profile = profiles.find((row) => key(row.email) === key(b.guest_email)) ?? profiles.find((row) => sameName(row.pseudonym));
+    const older = history.filter((row) => row.id !== b.id && (key(row.guest_email) === key(b.guest_email) || sameName(row.guest_name)));
+    const mail = [b.guest_email, profile?.email, ...older.map((row) => row.guest_email)].find((value) => !isInternalMail(value));
+    const phone = [b, ...older].map((row) => row.guest_phone || row.message?.match(/^(?:Kontakt|WhatsApp):[ \t]*(.+)$/m)?.[1]?.trim());
     return {
       id: b.id,
       jolie_id: b.admin_note?.match(ID_RE)?.[1] ?? null,
@@ -214,11 +224,9 @@ export async function listPartnerAppointments(db: any) {
       dauer_minuten: b.duration_minutes,
       ort: realLocation(slot?.location) ?? null,
       name: b.guest_name,
-      email: isInternalMail(b.guest_email) ? null : b.guest_email,
-      whatsapp: b.guest_phone || profile?.phone || b.message?.match(/^Kontakt:\s*(.+)$/m)?.[1]?.trim() || null,
-      vorlieben: own.vorlieben || profile?.vorlieben || null,
-      tabus: own.tabus || profile?.tabus || null,
-      safeword: own.safeword || profile?.safeword || null,
+      email: mail ?? null,
+      whatsapp: phone[0] || profile?.phone || phone.find(Boolean) || null,
+      ...collectCustomerInfo(b, profile, older),
     };
   });
 }

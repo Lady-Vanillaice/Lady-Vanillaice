@@ -66,9 +66,3 @@ export function parsePartnerCalendar(raw: unknown, nowMs: number): PartnerAppoin
   }
   return [...out.values()].sort((a, b) => a.startMs - b.startMs);
 }
-
-/** Vorläufiger Duo-Preis: 300 € pro Stunde (30 Min. = 200 €), auf volle 5 € gerundet. */
-export function suggestedDuoPrice(minutes: number): number {
-  if (minutes <= 30) return 200;
-  return Math.round(((minutes / 60) * 300) / 5) * 5;
-}
