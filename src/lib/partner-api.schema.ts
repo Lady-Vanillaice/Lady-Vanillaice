@@ -17,6 +17,7 @@ export const partnerAppointmentSchema = z.object({
   safeword: text(40),
   gesundheit: text(500),
   nachricht: text(1000),
+  ort: text(200),
   preis: z.number().min(0).max(20000).nullish(),
 });
 export type PartnerAppointmentInput = z.infer<typeof partnerAppointmentSchema>;

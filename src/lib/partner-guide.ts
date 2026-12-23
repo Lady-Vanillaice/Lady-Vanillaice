@@ -23,6 +23,7 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
   "datum": "2027-01-28",
   "uhrzeit": "19:00",
   "dauer_minuten": 120,
+  "ort": "...",
   "name": "...",
   "email": "...",
   "whatsapp": "...",
@@ -34,7 +35,7 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
 }
 - Pflicht sind id, status, datum, uhrzeit und dauer_minuten. Alles andere weglassen oder null, wenn es fehlt.
 - Bei Absage oder Verschiebung dieselbe id noch einmal senden, bei Absage mit "status": "abgesagt".
-- Antwort: {"ok": true, "ergebnis": "..."}. Mögliche Werte: eingetragen, aktualisiert, konflikt (Zeit ist bei Lady Vanillaice belegt), verschiebung_gemeldet, absage_gemeldet, bereits_abgesagt, vergangen. Bei „konflikt“ Jolie im Admin einen Hinweis zeigen.
+- Antwort: {"ok": true, "ergebnis": "..."}. Mögliche Werte: eingetragen, aktualisiert, konflikt (dort steht bei Lady Vanillaice schon etwas anderes), verschiebung_gemeldet, absage_gemeldet, bereits_abgesagt, vergangen. Bei „konflikt“ Jolie im Admin einen Hinweis zeigen.
 - Klappt das Senden nicht, später noch einmal versuchen. Doppelt senden mit derselben id ist kein Problem.
 - Falls das Anfrageformular noch kein Feld für Safeword und E-Mail hat, beide als freiwillige Felder ergänzen.
 
@@ -42,9 +43,10 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
 Alle 10 Minuten per Cronjob (Hostinger) dieselbe Adresse per GET abrufen. Antwort:
 {"ok": true, "termine": [{"id", "jolie_id", "datum", "uhrzeit", "dauer_minuten", "ort", "name", "email", "whatsapp", "vorlieben", "tabus", "safeword"}]}
 - Termine mit jolie_id überspringen, die stammen von Jolie selbst.
-- Alle anderen als bestätigten Duo-Termin in Jolies Terminen eintragen und die id merken, damit nichts doppelt entsteht. Gibt es zur selben Zeit schon denselben Termin, nur ergänzen.
+- Alle anderen als bestätigten Duo-Termin in Jolies Terminen eintragen und die id merken, damit nichts doppelt entsteht. Gibt es zur selben Zeit schon denselben Termin, keinen zweiten anlegen.
+- Nie überschreiben: Was bei Jolie schon eingetragen ist, bleibt genau so stehen. Nur leere Felder ergänzen. Ist die Zeit bei Jolie mit etwas anderem belegt, nichts ändern und Jolie einen Hinweis zeigen.
 - Diese Termine nicht wieder per POST zurückschicken.
-- Ändert sich ein Termin, bei Jolie aktualisieren. Fehlt er plötzlich, nicht löschen, sondern Jolie einen Hinweis zeigen. Bei einem Fehler oder ok = false nichts ändern.
+- Ändert sich Tag oder Uhrzeit, Jolie einen Hinweis zeigen. Fehlt er plötzlich, nicht löschen, sondern Jolie einen Hinweis zeigen. Bei einem Fehler oder ok = false nichts ändern.
 - Im öffentlichen Kalender die Zeit nur als belegt anzeigen.
 
 3) TESTEN

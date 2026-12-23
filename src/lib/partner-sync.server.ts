@@ -80,6 +80,7 @@ export type AppointmentDetails = {
   message: string;
   admin_note: string;
   price: number | null;
+  location?: string | null;
 };
 
 export type SlotRow = {
@@ -87,6 +88,25 @@ export type SlotRow = {
   is_duo: boolean | null; duo_partner: string | null; is_content_shoot: boolean | null;
   buffer_minutes: number | null; is_hidden: boolean | null;
 };
+
+/** Automatische Texte eines Termins ohne Kundendaten. Daran erkennt man, ob schon von Hand etwas geändert wurde. */
+export const AUTO_MESSAGE = "Quelle: Kollegin\n\n—\nAutomatisch aus Jolies Kalender übernommen.";
+export const autoNote = (price: number) =>
+  setSessionTypeInNote(
+    `Automatisch von Jolies Kalender übernommen. Bitte Name, Vorlieben, Tabus und Preis prüfen (vorläufig ${price} €).\n\nVor Ort Zahlungsmethode: Bar`,
+    { isDuo: true, partner: PARTNER_NAME },
+  );
+
+/** Ohne eigenes Zeitfenster: Ort vom selben Tag nehmen, sonst offen lassen. */
+async function locationOfDay(db: any, startMs: number): Promise<string> {
+  const { data } = await db
+    .from("availability_slots").select("starts_at, location")
+    .gt("starts_at", new Date(startMs - 24 * 3600_000).toISOString())
+    .lt("starts_at", new Date(startMs + 24 * 3600_000).toISOString());
+  const day = berlinDay(startMs);
+  const row = ((data ?? []) as SlotRow[]).find((slot) => berlinDay(new Date(slot.starts_at).getTime()) === day);
+  return row?.location ?? "Ort noch offen";
+}
 
 /** Trägt den Termin ein: gebuchtes Zeitfenster + bestätigte Buchung, freie Zeit wird gekürzt. */
 export async function insertAppointment(
@@ -100,17 +120,18 @@ export async function insertAppointment(
   const minutes = Math.round((item.endMs - item.startMs) / 60_000);
   const price = details?.price ?? suggestedDuoPrice(minutes);
 
+  const location = open[0]?.location ?? details?.location ?? (await locationOfDay(db, item.startMs));
+
   const { data: slot, error: slotErr } = await db
     .from("availability_slots")
     .insert({
-      starts_at: startIso, ends_at: endIso, location: open[0]!.location,
+      starts_at: startIso, ends_at: endIso, location,
       status: "booked", is_hidden: true, is_duo: true, is_content_shoot: false, duo_partner: PARTNER_NAME,
     })
     .select("id")
     .single();
   if (slotErr || !slot) throw new Error(slotErr?.message ?? "Zeitfenster konnte nicht angelegt werden.");
 
-  const note = `Automatisch von Jolies Kalender übernommen. Bitte Name, Vorlieben, Tabus und Preis prüfen (vorläufig ${price} €).\n\nVor Ort Zahlungsmethode: Bar`;
   const { data: booking, error: bookingErr } = await db
     .from("bookings")
     .insert({
@@ -121,9 +142,9 @@ export async function insertAppointment(
       duration: "Duo Session",
       duration_minutes: minutes,
       requested_start: startIso,
-      message: details?.message ?? "Quelle: Kollegin\n\n—\nAutomatisch aus Jolies Kalender übernommen.",
+      message: details?.message ?? AUTO_MESSAGE,
       status: "confirmed",
-      admin_note: setSessionTypeInNote(details?.admin_note ?? note, { isDuo: true, partner: PARTNER_NAME }),
+      admin_note: details ? setSessionTypeInNote(details.admin_note, { isDuo: true, partner: PARTNER_NAME }) : autoNote(price),
       anzahlung: 0,
       anzahlung_method: "Bar",
       anzahlung_paid: false,
@@ -163,7 +184,11 @@ export async function insertAppointment(
   return booking.id as string;
 }
 
-/** Prüft, ob die Zeit bei der Chefin frei ist und zu einem Duo-Fenster mit Jolie gehört. */
+/**
+ * Prüft, ob die Zeit bei der Chefin frei ist. Frei heißt: nichts ist gebucht und
+ * alles, was dort offen ist, gehört zu einem Duo-Fenster mit Jolie. Steht dort noch
+ * gar nichts, wird der Termin ebenfalls ergänzt (Wunsch der Chefin, 23.12.2026).
+ */
 export async function checkAppointmentTime(
   db: any,
   item: Pick<PartnerAppointment, "startMs" | "endMs">,
@@ -175,7 +200,8 @@ export async function checkAppointmentTime(
     .lt("starts_at", new Date(item.endMs).toISOString())
     .gt("ends_at", new Date(item.startMs).toISOString());
   if (error) throw new Error(error.message);
-  const rows = ((data ?? []) as SlotRow[]).filter((row) => !row.is_content_shoot);
+  const all = (data ?? []) as SlotRow[];
+  const rows = all.filter((row) => !row.is_content_shoot);
   const busy = rows.filter((row) => row.status !== "open");
   const open = rows.filter((row) => row.status === "open" && !row.is_hidden);
   const withPartner = (row: SlotRow) =>
@@ -192,7 +218,7 @@ export async function checkAppointmentTime(
     open,
     /** Derselbe Duo-Termin steht schon im Terminplan. */
     same: busy.find((row) => new Date(row.starts_at).getTime() === item.startMs && withPartner(row)) ?? null,
-    free: busy.length === 0 && open.length > 0 && open.every(withPartner) && covered >= item.endMs,
+    free: busy.length === 0 && open.every(withPartner) && (covered >= item.endMs || all.length === open.length),
   };
 }
 
@@ -227,14 +253,14 @@ export async function syncPartnerCalendar(db: any): Promise<{ imported: number; 
         imported += 1;
         await sendAdminPush({
           title: "Neuer Duo-Termin von Jolie",
-          body: `${when(item.startMs)} ist eingetragen. Bitte Name, Wünsche und Preis ergänzen.`,
+          body: `${when(item.startMs)} ist eingetragen. Bitte Name, Ort, Wünsche und Preis prüfen.`,
           url: `/admin/buchung/${bookingId}`,
           tag: `partner-${item.key}`,
         });
       } else {
         await sendAdminPush({
           title: "Jolie hat einen Duo-Termin",
-          body: `${when(item.startMs)} passt nicht zu deinem Kalender (belegt oder kein Duo-Zeitfenster). Bitte prüfen.`,
+          body: `${when(item.startMs)} passt nicht zu deinem Kalender (dort steht schon etwas anderes). Bitte prüfen.`,
           url: "/admin/terminplan",
           tag: `partner-${item.key}`,
         });

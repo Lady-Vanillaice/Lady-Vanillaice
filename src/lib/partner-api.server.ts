@@ -1,7 +1,7 @@
 // Geschützter Austausch von Duo-Terminen MIT Kundendaten zwischen dem Admin von
 // Jolie Berrie und diesem Admin. Nur mit persönlichem Schlüssel, Server zu Server.
 import { PARTNER_KEYWORD, PARTNER_NAME, berlinDay, berlinTimeToMs, suggestedDuoPrice } from "./partner-sync";
-import { AUTO_NAME, checkAppointmentTime, insertAppointment, when, type AppointmentDetails } from "./partner-sync.server";
+import { AUTO_MESSAGE, AUTO_NAME, autoNote, checkAppointmentTime, insertAppointment, when, type AppointmentDetails } from "./partner-sync.server";
 import type { PartnerAppointmentInput } from "./partner-api.schema";
 import { splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
 import { profileFromMessage, rememberCustomerProfile } from "./remember-customer-profile";
@@ -17,9 +17,9 @@ const validPhone = (phone?: string | null) => (phone && phone.length >= 6 && pho
 
 type BookingRow = {
   id: string; guest_name: string; guest_email: string; guest_phone: string | null; message: string | null;
-  admin_note: string | null; requested_start: string | null; duration_minutes: number | null; status: string;
+  admin_note: string | null; requested_start: string | null; duration_minutes: number | null; status: string; bar: number | null;
 };
-const BOOKING_COLUMNS = "id, guest_name, guest_email, guest_phone, message, admin_note, requested_start, duration_minutes, status";
+const BOOKING_COLUMNS = "id, guest_name, guest_email, guest_phone, message, admin_note, requested_start, duration_minutes, status, bar";
 
 function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
   // Safeword und Tabus zuerst: Die Datenbank erlaubt 2000 Zeichen, gekürzt wird hinten.
@@ -51,40 +51,41 @@ function toDetails(input: PartnerAppointmentInput): AppointmentDetails {
     message,
     admin_note: note,
     price,
+    location: input.ort,
   };
 }
 
 const remember = (db: any, input: PartnerAppointmentInput, email: string, name: string) =>
   rememberCustomerProfile(db, {
-    email, name, vorlieben: input.vorlieben, tabus: input.tabus, gesundheit: input.gesundheit,
+    // Ohne Namen nicht unter „Kunde von Jolie“ suchen, sonst würden verschiedene Gäste vermischt.
+    email, name: name === AUTO_NAME ? null : name, vorlieben: input.vorlieben, tabus: input.tabus, gesundheit: input.gesundheit,
     safeword: input.safeword, mode: "merge", dateLabel: input.datum.split("-").reverse().join("."),
   });
 
 /** Ergänzt einen vorhandenen Termin. Von Hand Eingetragenes wird nie überschrieben. */
 async function enrichBooking(db: any, booking: BookingRow, input: PartnerAppointmentInput) {
   const details = toDetails(input);
-  let update: Record<string, unknown>;
-  if (booking.guest_name === AUTO_NAME) {
-    update = {
-      guest_name: details.guest_name,
-      guest_phone: details.guest_phone,
-      message: details.message,
-      admin_note: setSessionTypeInNote(details.admin_note, { isDuo: true, partner: PARTNER_NAME }),
-      ...(validMail(input.email) ? { guest_email: details.guest_email } : {}),
-      ...(details.price == null ? {} : { bar: details.price }),
-    };
-  } else {
-    const note = booking.admin_note ?? "";
-    const mail = validMail(input.email);
-    const extra = [
-      isInternalMail(booking.guest_email) && mail && !note.includes(mail) ? `E-Mail (von Jolie): ${mail}` : null,
-      ID_RE.test(note) ? null : `${ID_LABEL} ${input.id}`,
-    ].filter(Boolean);
-    update = {
-      ...(!booking.guest_phone && details.guest_phone ? { guest_phone: details.guest_phone } : {}),
-      ...(extra.length ? { admin_note: [note, ...extra].filter(Boolean).join("\n\n") } : {}),
-    };
-  }
+  const note = booking.admin_note ?? "";
+  const mail = validMail(input.email);
+  const autoBooking = booking.guest_name === AUTO_NAME;
+  const autoPrice = suggestedDuoPrice(booking.duration_minutes ?? input.dauer_minuten);
+  // Nur Texte ersetzen, die noch genau so dastehen, wie der Abgleich sie geschrieben hat.
+  const untouchedNote = autoBooking && note === autoNote(autoPrice);
+  const fillMail = autoBooking && isInternalMail(booking.guest_email) && mail;
+  const extra = [
+    isInternalMail(booking.guest_email) && mail && !fillMail && !note.includes(mail) ? `E-Mail (von Jolie): ${mail}` : null,
+    ID_RE.test(note) ? null : `${ID_LABEL} ${input.id}`,
+  ].filter(Boolean);
+  const update: Record<string, unknown> = {
+    ...(autoBooking && input.name ? { guest_name: input.name } : {}),
+    ...(fillMail ? { guest_email: mail } : {}),
+    ...(!booking.guest_phone && details.guest_phone ? { guest_phone: details.guest_phone } : {}),
+    ...(autoBooking && booking.message === AUTO_MESSAGE ? { message: details.message } : {}),
+    ...(untouchedNote
+      ? { admin_note: setSessionTypeInNote(details.admin_note, { isDuo: true, partner: PARTNER_NAME }) }
+      : extra.length ? { admin_note: [note, ...extra].filter(Boolean).join("\n\n") } : {}),
+    ...(untouchedNote && details.price != null && Number(booking.bar) === autoPrice ? { bar: details.price } : {}),
+  };
   if (Object.keys(update).length) {
     const { error } = await db.from("bookings").update(update).eq("id", booking.id);
     if (error) throw new Error(error.message);
@@ -151,7 +152,7 @@ export async function receivePartnerAppointment(db: any, input: PartnerAppointme
   if (!free) {
     await sendAdminPush({
       title: "Jolie hat einen Duo-Termin",
-      body: `${input.name ?? "Kunde"} · ${when(startMs)} passt nicht zu deinem Kalender (belegt oder kein Duo-Zeitfenster). Bitte prüfen.`,
+      body: `${input.name ?? "Kunde"} · ${when(startMs)} passt nicht zu deinem Kalender (dort steht schon etwas anderes). Bitte prüfen.`,
       url: "/admin/terminplan", tag: `partner-api-${input.id}`,
     });
     return { ergebnis: "konflikt" as const };
