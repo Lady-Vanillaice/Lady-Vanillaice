@@ -3,6 +3,7 @@
 import { PARTNER_KEYWORD, PARTNER_NAME, berlinDay, berlinTimeToMs, suggestedDuoPrice } from "./partner-sync";
 import { AUTO_NAME, checkAppointmentTime, insertAppointment, when, type AppointmentDetails } from "./partner-sync.server";
 import type { PartnerAppointmentInput } from "./partner-api.schema";
+import { splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
 import { profileFromMessage, rememberCustomerProfile } from "./remember-customer-profile";
 import { parseSessionType, setSessionTypeInNote } from "./session-type";
 
@@ -192,9 +193,14 @@ export async function listPartnerAppointments(db: any) {
   const notes = new Map<string, any>();
   if (emails.length) {
     const { data: noteRows, error: noteErr } = await db
-      .from("customer_notes").select("email, phone, vorlieben, tabus, safeword").in("email", emails);
+      .from("customer_notes").select("email, phone, vorlieben, tabus, admin_note").in("email", emails);
     if (noteErr) throw new Error(noteErr.message);
-    for (const row of noteRows ?? []) notes.set(String(row.email).toLowerCase(), row);
+    for (const row of noteRows ?? []) {
+      // Das Safeword liegt in einem festen Block der Kunden-Notiz, nicht in einer eigenen Spalte.
+      // Der Rest der Notiz ist intern und geht nicht an Jolie.
+      const { safeword } = splitCustomerProfileExtras(splitCustomerAdminNote(row.admin_note).adminNote);
+      notes.set(String(row.email).toLowerCase(), { phone: row.phone, vorlieben: row.vorlieben, tabus: row.tabus, safeword });
+    }
   }
   return rows.map(({ b, slot, startMs }) => {
     const profile = notes.get(b.guest_email.trim().toLowerCase());
