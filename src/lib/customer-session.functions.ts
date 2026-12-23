@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { realLocation } from "./slot-location";
+import { parseClosureNotes } from "./closure-notes";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { customerEmailSchema, customerSessionSchema } from "./customer-session.schema";
@@ -35,6 +36,22 @@ export const getCustomerSessionHistory = createServerFn({ method: "POST" })
         status: booking.status,
       };
     });
+    // Abgeschlossene Termine ohne eigenen Eintrag: Raum und Ablauf aus dem Abschluss zeigen.
+    const noted = new Set(sessions.flatMap(entry => entry.bookingId ? [entry.bookingId] : []));
+    const open = bookings.filter(booking => booking.date && !noted.has(booking.id));
+    if (open.length) {
+      const closures = await (db as any).from("booking_session_closures").select("booking_id, crm_notes, completed_at").in("booking_id", open.map(booking => booking.id));
+      if (closures.error) throw new Error("Die Session-Abschlüsse konnten nicht geladen werden.");
+      for (const row of (closures.data ?? []) as Array<{ booking_id: string; crm_notes: string | null; completed_at: string }>) {
+        const booking = open.find(item => item.id === row.booking_id);
+        const { room, activities } = parseClosureNotes(row.crm_notes);
+        if (!booking || (!room && !activities)) continue;
+        sessions.push({
+          id: booking.id, bookingId: booking.id, date: booking.date, time: booking.time, place: booking.place,
+          room, colleague: "", activities, liked: "", disliked: "", nextTime: "", gifts: "", notes: "", updatedAt: row.completed_at,
+        });
+      }
+    }
     return { bookings, sessions };
   });
 export const saveCustomerSession = createServerFn({ method: "POST" })

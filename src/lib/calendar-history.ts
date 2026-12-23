@@ -1,6 +1,7 @@
 import type { CustomerSession } from "./customer-session.schema";
 import { parseSessionType } from "./session-type";
 import { realLocation } from "./slot-location";
+import { parseClosureNotes } from "./closure-notes";
 
 /**
  * Frühere Sessions und gespeicherte Kundendaten für den Handy-Kalender.
@@ -127,6 +128,7 @@ export function toPastSession(
   const slotRoom = [location, realLocation(slot?.location) ?? ""]
     .map((value) => value.match(/\s[—–-]\s*Raum\s+(.+)$/i)?.[1]?.trim())
     .find(Boolean);
+  const closure = parseClosureNotes(closureNotes);
   const type = parseSessionType(booking.admin_note) ?? {
     isDuo: Boolean(slot?.is_duo),
     partner: slot?.duo_partner ?? null,
@@ -147,9 +149,9 @@ export function toPastSession(
         .replace(/\s[—–-]\s*Raum\s.*$/i, "")
         .split(",")[0]
         .trim() || null,
-    room: crm?.room?.trim() || slotRoom || null,
+    room: crm?.room?.trim() || closure.room || slotRoom || null,
     partner: crm?.colleague?.trim() || partner,
-    activities: crm?.activities?.trim() || closureNotes?.trim() || null,
+    activities: crm?.activities?.trim() || closure.activities || null,
     sure,
   };
 }

@@ -27,7 +27,7 @@ const db = { storage: {
   async createBucket(name, options) { assert.equal(options.public, false); info = { public: false }; return { error: null }; },
   from(name) { assert.equal(name, 'private-customer-sessions'); return bucket; },
 }, from() { return {
-  select() { return this; }, eq() { return this; }, ilike(field, pattern) { emailPattern = pattern; return this; }, order() { return this; },
+  select() { return this; }, eq() { return this; }, async in(field, ids) { return { error: null, data: ids.map(id => ({ booking_id: id, completed_at: '2026-10-12T10:00:00Z', crm_notes: 'Raum: Blue\nAblauf aus Abschluss' })) }; }, ilike(field, pattern) { emailPattern = pattern; return this; }, order() { return this; },
   async returns() { return { error: null, data: [{ id: bookingId, requested_start: '2026-10-12T08:00:00Z', status: 'confirmed', studio_override: null, availability_slots: { starts_at: '', location: 'Teststudio' } }] }; },
   async maybeSingle() { return { error: null, data: owner ? { guest_email: owner } : null }; },
 }; } };
@@ -52,6 +52,7 @@ function createServerFn() { return { middleware(values) { assert.equal(values.le
 const functions = load('src/lib/customer-session.functions.ts', {
   '@tanstack/react-start': { createServerFn }, '@/integrations/supabase/auth-middleware': { requireSupabaseAuth: {} },
   './customer-session.schema': schema, './customer-session.server': storage,
+  './slot-location': require('../src/lib/slot-location.ts'), './closure-notes': require('../src/lib/closure-notes.ts'),
   '@/integrations/supabase/client.server': { supabaseAdmin: db },
 });
 const context = admin => ({ userId: 'user', supabase: { from() { return { select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: admin ? { role: 'admin' } : null, error: null }; } }; } } });
@@ -62,6 +63,12 @@ const history = await functions.getCustomerSessionHistory({ context: context(tru
 assert.equal(emailPattern, 'test\\_customer@example.com');
 assert.equal(history.bookings[0].time, '10:00');
 assert.equal(history.sessions.length, 2);
+const savedFile = [...files.entries()].find(([key]) => key.includes(bookingId));
+files.delete(savedFile[0]);
+const fromClosure = (await functions.getCustomerSessionHistory({ context: context(true), data: { email: owner } })).sessions.find(entry => entry.bookingId === bookingId);
+assert.equal(fromClosure.room, 'Blue');
+assert.equal(fromClosure.activities, 'Ablauf aus Abschluss');
+files.set(...savedFile);
 await functions.saveCustomerSession({ context: context(true), data: { email: owner.toUpperCase(), entry: base } });
 assert.equal(files.size, 2);
 assert.throws(() => schema.customerSessionSchema.parse({ ...base, date: '2026-02-30' }));
