@@ -1,3 +1,4 @@
+import { isAwaitingConfirmation } from "@/lib/partner-sync";
 import { PrepBanner } from "@/components/admin/prep-banner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { parseSessionType } from "@/lib/session-type";
@@ -530,6 +531,7 @@ function EntryCard({ e, closure }: { e: Entry; closure?: { report_decision: stri
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-lg text-vanilla">{e.guest_name}</span>
+          {isAwaitingConfirmation(e.admin_note) ? <span className="border border-amber-300/70 bg-amber-300/10 px-2 py-1 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-amber-200">Noch bestätigen</span> : null}
           {e.is_liegezeit_only ? <span className="border border-champagne bg-champagne/15 px-2 py-1 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-champagne">Liegezeit · keine Session</span> : null}
           {parseBiSessionPartner(e.admin_note) ? <span className="border border-purple-300/60 bg-purple-900/30 px-2 py-1 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-purple-100">Bi-Session · mit {parseBiSessionPartner(e.admin_note)}</span> : null}
           <span

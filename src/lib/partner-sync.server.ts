@@ -4,7 +4,7 @@
 // Jolies Seite zeigt öffentlich nur Zeiten. Die Kundendaten schickt Jolies Admin
 // geschützt an /api/public/partner-termine (siehe partner-api.server.ts).
 import {
-  AUTO_NAME, PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar,
+  AUTO_NAME, CONFIRM_LINE, PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar,
   type PartnerAppointment,
 } from "./partner-sync";
 import { setSessionTypeInNote } from "./session-type";
@@ -91,7 +91,7 @@ export const AUTO_MESSAGE = "Quelle: Kollegin\n\n—\nAutomatisch aus Jolies Kal
 /** Betrag und Anzahlung trägt jede selbst ein (Wunsch der Chefin, 23.12.2026). */
 export const AMOUNT_HINT = "Betrag und Anzahlung bitte selbst eintragen.";
 export const AUTO_NOTE = setSessionTypeInNote(
-  `Automatisch von Jolies Kalender übernommen. Bitte Name, Vorlieben und Tabus prüfen.\n\n${AMOUNT_HINT}`,
+  `Automatisch von Jolies Kalender übernommen. Bitte Name, Vorlieben und Tabus prüfen.\n\n${AMOUNT_HINT}\n\n${CONFIRM_LINE}`,
   { isDuo: true, partner: PARTNER_NAME },
 );
 
@@ -247,8 +247,8 @@ export async function syncPartnerCalendar(db: any): Promise<{ imported: number; 
         bookingId = await insertAppointment(db, item, open);
         imported += 1;
         await sendAdminPush({
-          title: "Neuer Duo-Termin von Jolie",
-          body: `${when(item.startMs)} ist eingetragen, aber Jolies Seite hat keinen Namen geschickt. Bitte den Namen eintragen, dazu Betrag und Anzahlung.`,
+          title: "Neuer Duo-Termin von Jolie: bitte bestätigen",
+          body: `${when(item.startMs)} ist reserviert, der Name fehlt noch. Bitte Name und deinen Betrag eintragen und bestätigen.`,
           url: `/admin/buchung/${bookingId}`,
           tag: `partner-${item.key}`,
         });

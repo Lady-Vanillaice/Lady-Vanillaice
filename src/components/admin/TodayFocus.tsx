@@ -1,3 +1,4 @@
+import { PartnerConfirmReminder } from "@/components/admin/partner-confirm";
 import { PrepTodayReminder } from "@/components/admin/prep-today-reminder";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -80,6 +81,7 @@ export function TodayFocus() {
   const tile = "block border bg-card p-4 transition hover:border-champagne/70";
   return (
     <div className="mb-6 grid gap-3 sm:grid-cols-2">
+      <PartnerConfirmReminder />
       <PrepTodayReminder />
       <Link to="/admin/terminplan" className={`${tile} border-champagne/40 sm:col-span-2`}>
         <div className="flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.18em] text-champagne">

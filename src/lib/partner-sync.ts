@@ -5,6 +5,12 @@ export const PARTNER_NAME = "Jolie Berrie";
 export const PARTNER_KEYWORD = "jolie";
 /** Platzhalter, solange der Name eines Kunden von Jolie noch fehlt. */
 export const AUTO_NAME = "Kunde von Jolie";
+/**
+ * Zeile in der Admin-Notiz, solange die Chefin ihren Betrag noch nicht eingetragen und den
+ * übertragenen Termin nicht bestätigt hat (Wunsch 25.12.2026). Die Zeit ist trotzdem schon belegt.
+ */
+export const CONFIRM_LINE = "Jolie-Bestätigung: offen";
+export const isAwaitingConfirmation = (note?: string | null) => (note ?? "").split("\n").some((line) => line.trim() === CONFIRM_LINE);
 
 export type PartnerAppointment = { key: string; dayKey: string; startMs: number; endMs: number };
 

@@ -31,7 +31,7 @@ function union(values: Array<string | null | undefined>) {
  * Abschnitt aus der internen Notiz einer Buchung. Nur bis zur ersten Leerzeile
  * und ohne Verwaltungs-Zeilen, damit keine internen Vermerke mitgehen.
  */
-const INTERNAL_LINE = /^\s*(\[|—|Vor Ort Zahlungsmethode|Session-Art|Weitere Notiz|Notiz|Anzahlung|Preis|Betrag|Jolie-Termin-ID|E-Mail \(von Jolie\)|[^:\n]*Aufpreis)/i;
+const INTERNAL_LINE = /^\s*(\[|—|Vor Ort Zahlungsmethode|Session-Art|Weitere Notiz|Notiz|Anzahlung|Preis|Betrag|Jolie-Termin-ID|Jolie-Bestätigung|Name bei Jolie|E-Mail \(von Jolie\)|[^:\n]*Aufpreis)/i;
 const noteSection = (note: string | null | undefined, labels: readonly string[]) => {
   const lines = readProfileSection(note, [...labels])?.split(/\n\s*\n/)[0]?.split("\n") ?? [];
   const end = lines.findIndex((line) => INTERNAL_LINE.test(line));

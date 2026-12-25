@@ -1,12 +1,12 @@
 // Geschützter Austausch von Duo-Terminen MIT Kundendaten zwischen dem Admin von
 // Jolie Berrie und diesem Admin. Nur mit persönlichem Schlüssel, Server zu Server.
-import { AUTO_NAME, PARTNER_KEYWORD, PARTNER_NAME, berlinDay, berlinTimeToMs } from "./partner-sync";
+import { AUTO_NAME, CONFIRM_LINE, isAwaitingConfirmation, PARTNER_KEYWORD, PARTNER_NAME, berlinDay, berlinTimeToMs } from "./partner-sync";
 import { AMOUNT_HINT, AUTO_MESSAGE, AUTO_NOTE, checkAppointmentTime, insertAppointment, when, type AppointmentDetails } from "./partner-sync.server";
 import type { PartnerAppointmentInput } from "./partner-api.schema";
 import { bestName, bookingPhone, findKnownCustomer, isInternalMail, loadCrm, onlyNew, type KnownCustomer } from "./partner-crm";
 import { collectCustomerInfo } from "./partner-customer-info";
 import { splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
-import { rememberCustomerProfile } from "./remember-customer-profile";
+import { rememberCustomerProfile, rememberProfileAfterRename } from "./remember-customer-profile";
 import { parseSessionType, setSessionTypeInNote } from "./session-type";
 
 const ID_LABEL = "Jolie-Termin-ID:";
@@ -48,6 +48,7 @@ function toDetails(input: PartnerAppointmentInput, known: KnownCustomer | null):
     input.nachricht ? `Weitere Notiz:\n${input.nachricht}` : null,
     input.name && name !== input.name ? `Name bei Jolie: ${input.name}` : null,
     AMOUNT_HINT,
+    CONFIRM_LINE,
     OWN_ID_RE.test(input.id) ? null : `${ID_LABEL} ${input.id}`,
   ].filter(Boolean).join("\n\n");
   return {
@@ -195,11 +196,41 @@ export async function receivePartnerAppointment(db: any, input: PartnerAppointme
   const bookingId = await insertAppointment(db, { startMs, endMs }, open, details);
   await remember(db, input, details.guest_email, details.guest_name, known);
   await sendAdminPush({
-    title: "Neuer Duo-Termin von Jolie",
-    body: `${details.guest_name} · ${when(startMs)} ist eingetragen. ${nameMissing ? "Der Name fehlt noch, bitte eintragen. " : ""}Bitte Betrag und Anzahlung ergänzen.`,
+    title: "Neuer Duo-Termin von Jolie: bitte bestätigen",
+    body: `${details.guest_name} · ${when(startMs)} ist reserviert. ${nameMissing ? "Der Name fehlt noch. " : ""}Bitte deinen Betrag eintragen und bestätigen.`,
     url: `/admin/buchung/${bookingId}`, tag: `partner-api-${input.id}`,
   });
   return { ergebnis: "eingetragen" as const, name_fehlt: nameMissing };
+}
+
+export type PartnerConfirmation = { id: string; name: string; gesamt: number; anzahlung: number; zahlungsart: string | null; erhalten_am: string | null };
+
+/** Die Chefin trägt ihren eigenen Betrag ein und bestätigt. Erst damit gilt der Termin als fest. */
+export async function confirmPartnerBooking(db: any, input: PartnerConfirmation) {
+  const { data, error } = await db.from("bookings").select(BOOKING_COLUMNS).eq("id", input.id).limit(1);
+  if (error) throw new Error(error.message);
+  const booking = (data as BookingRow[] | null)?.[0];
+  if (!booking) throw new Error("Buchung nicht gefunden.");
+  if (booking.status !== "confirmed" || !isAwaitingConfirmation(booking.admin_note)) throw new Error("Dieser Termin ist schon bestätigt oder abgesagt.");
+  // Steht der Kunde schon im CRM, den Termin mit seinem Profil und seiner Nummer verbinden.
+  const known = isInternalMail(booking.guest_email) ? findKnownCustomer(await loadCrm(db), { name: input.name }, booking.id) : null;
+  const note = (booking.admin_note ?? "").split("\n")
+    .filter((line) => ![CONFIRM_LINE, AMOUNT_HINT, "Automatisch von Jolies Kalender übernommen. Bitte Name, Vorlieben und Tabus prüfen."].includes(line.trim()))
+    .join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const paid = input.anzahlung > 0 && Boolean(input.erhalten_am);
+  const { error: saveError } = await db.from("bookings").update({
+    guest_name: input.name,
+    ...(known?.email && known.note ? { guest_email: known.email } : {}),
+    ...(!booking.guest_phone && validPhone(known?.phone) ? { guest_phone: known!.phone } : {}),
+    bar: Math.round((input.gesamt - input.anzahlung) * 100) / 100,
+    anzahlung: input.anzahlung,
+    anzahlung_method: input.anzahlung > 0 ? input.zahlungsart : null,
+    anzahlung_paid: paid,
+    anzahlung_paid_at: paid ? `${input.erhalten_am}T12:00:00.000Z` : null,
+    admin_note: note,
+  }).eq("id", booking.id);
+  if (saveError) throw new Error(saveError.message);
+  await rememberProfileAfterRename(db, booking.id, booking.guest_name);
 }
 
 /** Kommende Duo-Termine mit Jolie samt allen Kundenangaben, ohne Beträge und interne Vermerke. */

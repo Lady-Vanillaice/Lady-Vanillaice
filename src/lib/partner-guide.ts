@@ -50,9 +50,9 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
 Alle 10 Minuten per Cronjob (Hostinger) dieselbe Adresse per GET abrufen. Antwort:
 {"ok": true, "termine": [{"id", "jolie_id", "datum", "uhrzeit", "dauer_minuten", "ort", "name", "email", "whatsapp", "vorlieben", "tabus", "safeword", "gesundheit", "wuensche", "nachricht"}]}
 - Termine mit jolie_id gehören zu dem Termin mit dieser id bei Jolie. Keinen neuen anlegen, nur fehlende Angaben ergänzen.
-- Alle anderen als bestätigten Duo-Termin in Jolies Terminen eintragen und die id merken, damit nichts doppelt entsteht. Gibt es zur selben Zeit schon denselben Termin, keinen zweiten anlegen.
+- Alle anderen als Duo-Termin „Noch zu bestätigen“ in Jolies Terminen eintragen (siehe Punkt 4) und die id merken, damit nichts doppelt entsteht. Gibt es zur selben Zeit schon denselben Termin, keinen zweiten anlegen.
 - Nie überschreiben: Was bei Jolie schon eingetragen ist, bleibt genau so stehen. Leere Felder ergänzen. Steht bei Vorlieben, Tabus oder Gesundheit schon ein anderer Text, den neuen darunter anfügen, falls er noch nicht enthalten ist. Ist die Zeit bei Jolie mit etwas anderem belegt, nichts ändern und Jolie einen Hinweis zeigen.
-- Alle Angaben bei Jolie sichtbar anzeigen, das Safeword und die Tabus gut erkennbar. Betrag und Anzahlung leer lassen, die trägt Jolie selbst ein.
+- Alle Angaben bei Jolie sichtbar anzeigen, das Safeword und die Tabus gut erkennbar. Betrag und Anzahlung leer lassen, die trägt Jolie beim Bestätigen selbst ein.
 - Kommen später Angaben dazu, zum Beispiel ein Safeword, beim nächsten Abruf genauso ergänzen.
 - Bei jedem dieser Termine auch in Jolies Kundenkartei und früheren Terminen nachsehen (E-Mail, WhatsApp-Nummer oder voller Name). Ist name leer, den Namen aus dem Termin nehmen, der bei Jolie zur selben Zeit steht.
 - Weiß Jolies Seite etwas, das in der Antwort fehlt (zum Beispiel Name, Safeword oder Tabus), nur diese fehlenden Angaben per POST senden: "id" ist die jolie_id, oder ohne jolie_id "lv-" und direkt dahinter die id aus der Antwort. status, datum, uhrzeit und dauer_minuten unverändert übernehmen.
@@ -60,12 +60,31 @@ Alle 10 Minuten per Cronjob (Hostinger) dieselbe Adresse per GET abrufen. Antwor
 - Ändert sich Tag oder Uhrzeit, Jolie einen Hinweis zeigen. Fehlt er plötzlich, nicht löschen, sondern Jolie einen Hinweis zeigen. Bei einem Fehler oder ok = false nichts ändern.
 - Im öffentlichen Kalender die Zeit nur als belegt anzeigen.
 
-3) DAMIT ES DAUERHAFT FUNKTIONIERT
+3) KUNDENKARTEI (CRM) IN JOLIES ADMIN, SO WIE BEI LADY VANILLAICE
+Zuerst prüfen, was es in Jolies Admin schon gibt. Nur Fehlendes ergänzen, nichts Vorhandenes löschen oder überschreiben.
+- Ein Eintrag pro Kunde: Name, frühere Pseudonyme, E-Mail, WhatsApp, Vorlieben, Tabus, Safeword, Gesundheit, spezielle Wünsche, eigene interne Notiz und frühere Sessions. Die interne Notiz und Beträge gehen nie an Lady Vanillaice.
+- Angaben aus jedem Termin und jeder Anfrage automatisch beim Kunden merken, damit sie beim nächsten Termin schon da sind.
+- Denselben Kunden über E-Mail, WhatsApp-Nummer oder vollen Namen wiedererkennen, damit keiner doppelt angelegt wird.
+- Bei jedem Termin die gespeicherten Kundenangaben direkt anzeigen, Tabus und Safeword gut sichtbar. Dazu eine Kundenliste mit Suche.
+- Für beide Seiten gilt: Egal in welcher der beiden Karteien etwas steht, am Ende sollen beide alle Angaben zum gemeinsamen Termin haben.
+- Die Kartei ist nur im angemeldeten Admin sichtbar und liegt in einem von außen gesperrten Ordner.
+
+4) NACHRICHT, EIGENER BETRAG UND BESTÄTIGUNG
+Das gilt für jeden Termin, der von Lady Vanillaice bei Jolie ankommt. Lady Vanillaice macht es bei Terminen von Jolie genauso.
+- Sofort nach dem Abruf eine Nachricht an Jolie schicken, über den Weg, den ihr Admin schon nutzt (Push aufs Handy, sonst E-Mail). In der Nachricht nur Name, Tag und Uhrzeit nennen, keine Vorlieben oder Gesundheitsangaben.
+- Den Termin als „Noch zu bestätigen“ eintragen. Die Zeit ist ab sofort belegt, damit niemand doppelt bucht.
+- Jolie öffnet den Termin, trägt ihren eigenen Betrag und die Anzahlung ein (auch „keine“ ist möglich) und tippt auf „Termin bestätigen“. Erst dann gilt er als fest eingetragen. Ohne Betrag lässt er sich nicht bestätigen.
+- Solange er offen ist, oben auf der Startseite des Admins anzeigen und im Terminplan deutlich markieren.
+- Beträge und die Bestätigung bleiben bei Jolie und werden nicht an Lady Vanillaice geschickt. Bei erneutem Abruf weder Betrag noch Bestätigung zurücksetzen und keine zweite Nachricht schicken.
+- Termine, die Jolie selbst schon mit Betrag bestätigt hat, müssen nicht noch einmal bestätigt werden.
+- Der Kunde bekommt durch diese Bestätigung keine automatische Nachricht.
+
+5) DAMIT ES DAUERHAFT FUNKTIONIERT
 - Diese Regeln in den Projekt-Notizen festhalten und einen automatischen Test anlegen, der bei jeder Änderung am Programm mitläuft.
 - Unbekannte neue Felder in der Antwort ignorieren, fehlende Felder als leer behandeln.
 - Schlägt der Abruf mehrmals hintereinander fehl, Jolie im Admin einen Hinweis zeigen.
 
-4) TESTEN
+6) TESTEN
 - Zuerst nur den GET-Abruf testen und Jolie zeigen, was ankommt.
 - Das Senden erst mit einem echten Termin testen, denn jeder gesendete Termin landet sofort im Kalender von Lady Vanillaice.
 `;

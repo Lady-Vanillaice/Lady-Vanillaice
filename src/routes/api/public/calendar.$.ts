@@ -3,7 +3,7 @@ import { realLocation } from "@/lib/slot-location";
 import { timingSafeEqual } from "node:crypto";
 import { parseSessionType } from "@/lib/session-type";
 import { calendarEventText } from "@/lib/calendar-event-text";
-import { PARTNER_KEYWORD, berlinDay } from "@/lib/partner-sync";
+import { isAwaitingConfirmation, PARTNER_KEYWORD, berlinDay } from "@/lib/partner-sync";
 
 const OPTIONAL_DUO_PREFIX = "OPTIONAL_DUO::";
 const SINGLE_COLOR = "#D0021B"; // rot
@@ -151,6 +151,7 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           if (sessionType.isDuo) tags.push(`Duo${sessionType.partner ? ` mit ${sessionType.partner.replace(OPTIONAL_DUO_PREFIX, "")}` : ""}`);
           else tags.push("Single");
           if (slot?.is_content_shoot) tags.push("Content");
+          if (isAwaitingConfirmation(b.admin_note)) tags.push("noch bestätigen");
 
           const title = variant === "partner" ? "Duo-Session mit Lady Vanillaice" : `${b.guest_name ?? "Buchung"}${tags.length ? ` · ${tags.join(" · ")}` : ""}`;
           const description = customerInfo ? calendarEventText(b, customerInfo.get(b.id)) : "";

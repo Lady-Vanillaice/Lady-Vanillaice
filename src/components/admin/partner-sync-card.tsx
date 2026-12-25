@@ -38,7 +38,7 @@ export function PartnerSyncCard() {
       <div>
         <span className="eyebrow block text-champagne">Verbunden mit Jolie Berrie</span>
         <p className="mt-1">
-          Bestätigt Jolie einen Termin an eurem Duo-Tag, steht er nach spätestens 10 Minuten in deinem Terminplan.
+          Bestätigt Jolie einen Termin an eurem Duo-Tag, steht er nach spätestens 10 Minuten in deinem Terminplan. Du bekommst eine Nachricht, trägst deinen Betrag ein und bestätigst ihn.
         </p>
         <p className="mt-1 text-xs text-vanilla/50">
           {time ? `Zuletzt abgeglichen: ${time} Uhr` : "Noch nicht abgeglichen"}

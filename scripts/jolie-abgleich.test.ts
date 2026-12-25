@@ -1,6 +1,7 @@
 // Regeln für den Abgleich mit Jolie (Wünsche der Chefin, 21. und 23.12.2026).
 // Alle Personen und Angaben hier sind erfunden.
-import { listPartnerAppointments, receivePartnerAppointment } from "../src/lib/partner-api.server";
+import { isAwaitingConfirmation } from "../src/lib/partner-sync";
+import { confirmPartnerBooking, listPartnerAppointments, receivePartnerAppointment } from "../src/lib/partner-api.server";
 import { partnerAppointmentSchema } from "../src/lib/partner-api.schema";
 import { partnerGuide } from "../src/lib/partner-guide";
 
@@ -186,6 +187,29 @@ const tests: Record<string, () => Promise<Array<[string, boolean]>>> = {
       ["Unbekannter Termin wird nicht angelegt", unknown.ergebnis === "unbekannt" && tables.bookings!.length === 2],
     ];
   },
+  "Nachricht, eigener Betrag und Bestätigung": async () => {
+    const pushes: Row[] = ((globalThis as any).__jolieTestPush = []);
+    reset({ notes: [{ id: "n1", email: "manuell+9@intern.local", pseudonym: "Test Person", phone: null, vorlieben: "Latex", tabus: "Wachs", admin_note: null }] });
+    await send({ name: null, email: null, whatsapp: null });
+    const row = tables.bookings![0]!;
+    const waiting = isAwaitingConfirmation(row.admin_note) && row.status === "confirmed" && tables.availability_slots![0]?.status === "booked";
+    const pushed = pushes.length === 1 && /bestätigen/.test(`${pushes[0]!.title} ${pushes[0]!.body}`);
+    await confirmPartnerBooking(db, { id: row.id, name: "Test Person", gesamt: 600, anzahlung: 150, zahlungsart: "PayPal", erhalten_am: `${YEAR - 1}-12-01` });
+    const done = tables.bookings![0]!;
+    const confirmed = JSON.stringify([done.bar, done.anzahlung, done.anzahlung_paid]);
+    await send();
+    const again = await confirmPartnerBooking(db, { id: row.id, name: "X", gesamt: 1, anzahlung: 0, zahlungsart: null, erhalten_am: null }).then(() => false, () => true);
+    const item = (await listPartnerAppointments(db))[0];
+    return [
+      ["Zeit sofort belegt, Bestätigung offen", waiting], ["Nachricht aufs Handy", pushed],
+      ["Betrag und Anzahlung gespeichert", confirmed === "[450,150,true]" && done.anzahlung_method === "PayPal"],
+      ["Danach bestätigt, Zuordnung bleibt", !isAwaitingConfirmation(done.admin_note) && Boolean(done.admin_note?.includes("Jolie-Termin-ID: j1"))],
+      ["Name gesetzt und mit dem CRM verbunden", done.guest_name === "Test Person" && done.guest_email === "manuell+9@intern.local"],
+      ["Erneutes Senden ändert Betrag und Bestätigung nicht", JSON.stringify([done.bar, done.anzahlung, done.anzahlung_paid]) === confirmed && !isAwaitingConfirmation(done.admin_note) && pushes.length === 1],
+      ["Nicht zweimal bestätigbar", again],
+      ["Bestätigung und Beträge gehen nicht zu Jolie", !/Bestätigung|450|"(bar|anzahlung)"/.test(JSON.stringify(item))],
+    ];
+  },
   "Belegte Zeit, Verschiebung und Absage ändern nichts": async () => {
     const outcome = async (more: Row) => {
       reset({ slots: [slot(more)] });
@@ -209,7 +233,7 @@ const tests: Record<string, () => Promise<Array<[string, boolean]>>> = {
     reset({ slots: [slot()], bookings: [booking()] });
     const guide = partnerGuide("TEST");
     const fields = Object.keys((await listPartnerAppointments(db))[0] ?? { fehlt: 1 }).map((field) => [field, guide.includes(`"${field}"`)] as [string, boolean]);
-    return [...fields, ["Name ist immer dabei", guide.includes("Der Name muss immer dabei sein") && guide.includes('"name_fehlt"')]];
+    return [...fields, ["Name ist immer dabei", guide.includes("Der Name muss immer dabei sein") && guide.includes('"name_fehlt"')], ["Kundenkartei und Bestätigung", guide.includes("KUNDENKARTEI") && guide.includes("Noch zu bestätigen")]];
   },
 };
 
