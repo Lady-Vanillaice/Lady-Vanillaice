@@ -31,7 +31,7 @@ const db: any = {
       insert: (row: Row) => { action = "insert"; payload = row; Object.keys(row).forEach(check); return query; },
       update: (row: Row) => { action = "update"; payload = row; Object.keys(row).forEach(check); return query; },
       delete: () => { action = "delete"; return query; },
-      order: () => query, limit: () => query,
+      order: () => query, limit: () => query, range: () => query,
       single: () => { single = true; return query; }, maybeSingle: () => { single = true; return query; },
       eq: (c: string, v: any) => add(c, (x) => x === v),
       in: (c: string, v: any[]) => add(c, (x) => v.includes(x)),
@@ -149,6 +149,43 @@ const tests: Record<string, () => Promise<Array<[string, boolean]>>> = {
       ["leere Felder gefüllt", profile.vorlieben === "Latex" && profile.admin_note.includes("Birne") && profile.admin_note.startsWith("INTERN")],
     ];
   },
+  "Name und Angaben kommen auch aus dem eigenen CRM": async () => {
+    const crmNote = { id: "n1", email: "manuell+9@intern.local", pseudonym: "Test Person", phone: null, vorlieben: "Latex", tabus: "Wachs",
+      admin_note: "[[CRM_SAFEWORD]]\nBirne\n[[/CRM_SAFEWORD]]\n\n[[CRM_PSEUDONYME]]\nSir Test\n[[/CRM_PSEUDONYME]]" };
+    const old = booking({ id: "alt", slot_id: null, requested_start: "2020-01-01T12:00:00Z", guest_email: "manuell+9@intern.local", message: "Quelle: WhatsApp\n\nKontakt: +49 170 1234567" });
+    const fresh = (more: Row = {}) => ({ name: null, email: null, whatsapp: null, vorlieben: null, tabus: null, safeword: null, gesundheit: null, ...more });
+    const run = async (input: Row, more: Parameters<typeof reset>[0] = {}) => {
+      reset({ bookings: [{ ...old }], notes: [{ ...crmNote }], ...more });
+      const result: Row = await send(fresh(input));
+      return { result, row: tables.bookings!.find((b) => b.id !== "alt") ?? {}, item: (await listPartnerAppointments(db))[0] };
+    };
+    const byPhone = await run({ whatsapp: "0170 1234567" });
+    const byName = await run({ name: "test person" });
+    const byAlias = await run({ name: "Sir Test" });
+    const firstOnly = await run({ name: "Test" });
+    const nobody = await run({});
+    const auto = booking({ guest_name: "Kunde von Jolie", guest_email: "manuell+5@intern.local", message: "x" });
+    const otherAuto = booking({ id: "alt2", slot_id: null, requested_start: "2020-02-01T12:00:00Z", guest_name: "Kunde von Jolie", guest_email: "manuell+6@intern.local", message: "Tabus & Grenzen:\nFREMD" });
+    reset({ slots: [slot()], bookings: [{ ...auto }, otherAuto], notes: [{ ...crmNote }] });
+    const nameless = (await listPartnerAppointments(db))[0];
+    await send(fresh({ id: "lv-b1", name: "Test Person", tabus: "Wachs\n\nNadeln" }));
+    await send(fresh({ id: "lv-b1", name: "Test Person", tabus: "Nadeln\n\nWachs" }));
+    const filled = tables.bookings![0]!, profile = tables.customer_notes![0]!;
+    const unknown = await send(fresh({ id: "lv-gibtsnicht" }));
+    return [
+      ["Name über die Nummer gefunden", byPhone.row.guest_name === "Test Person" && byPhone.row.guest_email === "manuell+9@intern.local"],
+      ["Name über den vollen Namen gefunden", byName.row.guest_email === "manuell+9@intern.local" && byName.row.guest_phone === "+49 170 1234567"],
+      ["Name über früheres Pseudonym gefunden", byAlias.row.guest_name === "Test Person" && Boolean(byAlias.row.admin_note?.includes("Name bei Jolie: Sir Test"))],
+      ["Angaben aus dem CRM gehen zu Jolie", [byPhone, byName, byAlias].every(({ item }) => item?.name === "Test Person" && item?.safeword === "Birne" && item?.tabus === "Wachs")],
+      ["Nur der Vorname ordnet niemanden zu", firstOnly.row.guest_name === "Test" && firstOnly.item?.safeword === null],
+      ["Fehlender Name wird gemeldet", nobody.result.name_fehlt === true && byPhone.result.name_fehlt === false],
+      ["Platzhalter geht nie als Name raus", nobody.item?.name === null && nameless?.name === null],
+      ["Kunden ohne Namen werden nicht vermischt", !JSON.stringify(nameless).includes("FREMD")],
+      ["Jolie kann Name und Angaben nachreichen", filled.guest_name === "Test Person" && filled.guest_email === "manuell+9@intern.local" && !filled.admin_note?.includes("lv-b1")],
+      ["Bekanntes wird nicht doppelt angehängt", profile.tabus.match(/Wachs/g)?.length === 1 && profile.tabus.match(/Nadeln/g)?.length === 1],
+      ["Unbekannter Termin wird nicht angelegt", unknown.ergebnis === "unbekannt" && tables.bookings!.length === 2],
+    ];
+  },
   "Belegte Zeit, Verschiebung und Absage ändern nichts": async () => {
     const outcome = async (more: Row) => {
       reset({ slots: [slot(more)] });
@@ -171,7 +208,8 @@ const tests: Record<string, () => Promise<Array<[string, boolean]>>> = {
   "Anleitung für Jolie nennt alle Felder": async () => {
     reset({ slots: [slot()], bookings: [booking()] });
     const guide = partnerGuide("TEST");
-    return Object.keys((await listPartnerAppointments(db))[0] ?? { fehlt: 1 }).map((field) => [field, guide.includes(`"${field}"`)] as [string, boolean]);
+    const fields = Object.keys((await listPartnerAppointments(db))[0] ?? { fehlt: 1 }).map((field) => [field, guide.includes(`"${field}"`)] as [string, boolean]);
+    return [...fields, ["Name ist immer dabei", guide.includes("Der Name muss immer dabei sein") && guide.includes('"name_fehlt"')]];
   },
 };
 

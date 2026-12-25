@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/public/partner-termine")({
           const { listPartnerAppointments } = await import("@/lib/partner-api.server");
           const termine = await listPartnerAppointments(supabaseAdmin);
           // Nur die Anzahl ins Protokoll, nie Kundendaten.
-          console.log(`[partner-termine] GET ok, ${termine.length} Termine, ${termine.filter((t) => t.safeword).length} mit Safeword, ${termine.filter((t) => t.tabus).length} mit Tabus`);
+          console.log(`[partner-termine] GET ok, ${termine.length} Termine, ${termine.filter((t) => t.safeword).length} mit Safeword, ${termine.filter((t) => t.tabus).length} mit Tabus, ${termine.filter((t) => t.name).length} mit Name`);
           return json({ ok: true, termine });
         } catch (error) {
           console.error("[partner-termine] GET", error instanceof Error ? error.message : "Fehler");
@@ -43,7 +43,9 @@ export const Route = createFileRoute("/api/public/partner-termine")({
           }
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { receivePartnerAppointment } = await import("@/lib/partner-api.server");
-          return json({ ok: true, ...(await receivePartnerAppointment(supabaseAdmin, parsed.data)) });
+          const result = await receivePartnerAppointment(supabaseAdmin, parsed.data);
+          console.log(`[partner-termine] POST ok, ${result.ergebnis}${"name_fehlt" in result && result.name_fehlt ? ", Name fehlt" : ""}`);
+          return json({ ok: true, ...result });
         } catch (error) {
           console.error("[partner-termine] POST", error instanceof Error ? error.message : "Fehler");
           return json({ ok: false, fehler: "Interner Fehler" }, 500);

@@ -4,7 +4,7 @@
 // Jolies Seite zeigt öffentlich nur Zeiten. Die Kundendaten schickt Jolies Admin
 // geschützt an /api/public/partner-termine (siehe partner-api.server.ts).
 import {
-  PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar,
+  AUTO_NAME, PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar,
   type PartnerAppointment,
 } from "./partner-sync";
 import { setSessionTypeInNote } from "./session-type";
@@ -70,8 +70,6 @@ async function fetchPartnerCalendar(): Promise<PartnerAppointment[]> {
 
 export const when = (ms: number) =>
   new Date(ms).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" });
-
-export const AUTO_NAME = "Kunde von Jolie";
 
 export type AppointmentDetails = {
   guest_name: string;
@@ -250,7 +248,7 @@ export async function syncPartnerCalendar(db: any): Promise<{ imported: number; 
         imported += 1;
         await sendAdminPush({
           title: "Neuer Duo-Termin von Jolie",
-          body: `${when(item.startMs)} ist eingetragen. Bitte Name, Ort, Wünsche, Betrag und Anzahlung ergänzen.`,
+          body: `${when(item.startMs)} ist eingetragen, aber Jolies Seite hat keinen Namen geschickt. Bitte den Namen eintragen, dazu Betrag und Anzahlung.`,
           url: `/admin/buchung/${bookingId}`,
           tag: `partner-${item.key}`,
         });

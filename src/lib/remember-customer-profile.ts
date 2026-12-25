@@ -1,4 +1,5 @@
 import { addCustomerAlias, combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "@/lib/customer-special-rules";
+import { AUTO_NAME } from "@/lib/partner-sync";
 import { addDetectedWishes, wishList } from "@/lib/special-wishes";
 
 /**
@@ -260,7 +261,8 @@ export async function rememberProfileAfterRename(supabase: any, bookingId: strin
 }
 
 async function addAliasToNote(supabase: any, noteId: string, alias: string | null | undefined, realName: string) {
-  if (!alias?.trim()) return;
+  // Der Platzhalter für Kunden ohne Namen ist kein Pseudonym.
+  if (!alias?.trim() || alias.trim() === AUTO_NAME) return;
   const { data: row } = await supabase.from("customer_notes").select("admin_note").eq("id", noteId).maybeSingle();
   if (!row) return;
   const split = splitCustomerAdminNote(row.admin_note);

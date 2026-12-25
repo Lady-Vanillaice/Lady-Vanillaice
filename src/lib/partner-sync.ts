@@ -3,6 +3,8 @@
 
 export const PARTNER_NAME = "Jolie Berrie";
 export const PARTNER_KEYWORD = "jolie";
+/** Platzhalter, solange der Name eines Kunden von Jolie noch fehlt. */
+export const AUTO_NAME = "Kunde von Jolie";
 
 export type PartnerAppointment = { key: string; dayKey: string; startMs: number; endMs: number };
 

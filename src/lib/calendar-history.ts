@@ -1,6 +1,7 @@
 import type { CustomerSession } from "./customer-session.schema";
 import { parseSessionType } from "./session-type";
 import { realLocation } from "./slot-location";
+import { AUTO_NAME } from "./partner-sync";
 import { parseClosureNotes } from "./closure-notes";
 
 /**
@@ -71,7 +72,8 @@ function sameCustomer(
   const phonesB = phoneKeys(b);
   if (phonesA.some((phone) => phonesB.includes(phone))) return "sure";
   const name = norm(a.guest_name);
-  if (!name || name !== norm(b.guest_name)) return null;
+  // „Kunde von Jolie“ ist nur ein Platzhalter: dahinter stecken verschiedene Kunden.
+  if (!name || name === norm(AUTO_NAME) || name !== norm(b.guest_name)) return null;
   if (isFullName(name)) return "sure";
   // Nur ein Vorname oder Pseudonym: verschiedene Adressen oder Nummern = verschiedene Kunden.
   if (!isInternal(emailA) && !isInternal(emailB)) return null;
