@@ -280,13 +280,15 @@ function pastSessionText(session: PastSession) {
   return [head, place, activities].join("\n");
 }
 
-function historyText(past: PastSession[]) {
+function historyText(past: PastSession[], isDuo: boolean) {
   const sure = past.filter((session) => session.sure);
   const list = sure.length ? sure : past;
+  if (!list.length && isDuo)
+    return "🆕 ERSTES DUO\nBisher keine gemeinsame Duo-Session eingetragen.";
   if (!list.length)
     return "🆕 ERSTE SESSION\nBisher keine gemeinsame Session eingetragen.";
   const title = sure.length
-    ? `🔁 SCHON DA GEWESEN: ${sure.length} ${sure.length === 1 ? "Session" : "Sessions"}`
+    ? `🔁 SCHON DA GEWESEN: ${sure.length} ${isDuo ? "Duo-" : ""}${sure.length === 1 ? "Session" : "Sessions"}`
     : "❓ VIELLEICHT SCHON DA GEWESEN\nGleicher Name, bitte prüfen, ob es derselbe Kunde ist:";
   const older = list.length - MAX_SESSIONS;
   return [
@@ -368,7 +370,7 @@ export function calendarEventText(
   if (health) blocks.push(`🩺 GESUNDHEIT\n${health}`);
 
   // Ohne geladene Kundendaten (Fehler, alte Termine) nichts behaupten.
-  if (customer) blocks.push(historyText(customer.past));
+  if (customer) blocks.push(historyText(customer.past, customer.isDuo));
 
   for (const [key, title] of MORE_LAYOUT) {
     let text = section(key);

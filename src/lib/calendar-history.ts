@@ -90,6 +90,24 @@ const isRealSession = (b: HistoryBooking) =>
   !/^Nur Liegezeit/m.test(b.admin_note ?? "") &&
   !/^Custom Content/.test(b.message ?? "");
 
+/**
+ * Single oder Duo: zuerst die Angabe in der Notiz, dann das Zeitfenster. Ältere
+ * Duos stehen manchmal nur in der Dauer („Duo Session“).
+ */
+function sessionTypeOf(b: HistoryBooking) {
+  const slot = Array.isArray(b.availability_slots)
+    ? b.availability_slots[0]
+    : b.availability_slots;
+  return (
+    parseSessionType(b.admin_note) ?? {
+      isDuo: Boolean(slot?.is_duo) || /^Duo Session/i.test(b.duration ?? ""),
+      partner: slot?.is_duo ? (slot.duo_partner ?? null) : null,
+    }
+  );
+}
+
+export const isDuoBooking = (b: HistoryBooking) => sessionTypeOf(b).isDuo;
+
 /** Abgeschlossene Sessions desselben Kunden vor diesem Termin, neueste zuerst. */
 export function findPastBookings(
   current: HistoryBooking,
@@ -131,10 +149,7 @@ export function toPastSession(
     .map((value) => value.match(/\s[—–-]\s*Raum\s+(.+)$/i)?.[1]?.trim())
     .find(Boolean);
   const closure = parseClosureNotes(closureNotes);
-  const type = parseSessionType(booking.admin_note) ?? {
-    isDuo: Boolean(slot?.is_duo),
-    partner: slot?.duo_partner ?? null,
-  };
+  const type = sessionTypeOf(booking);
   const partner = type.isDuo
     ? type.partner?.replace(/^OPTIONAL_DUO::/, "").trim() || "Kollegin"
     : null;

@@ -2,6 +2,7 @@ import type { CustomerSession } from "./customer-session.schema";
 import {
   findCustomerNote,
   findPastBookings,
+  isDuoBooking,
   toPastSession,
   type HistoryBooking,
   type HistoryNote,
@@ -13,6 +14,8 @@ import {
 } from "./customer-special-rules";
 
 export type CalendarCustomerInfo = {
+  isDuo: boolean;
+  /** Bei Duo-Terminen nur frühere Duos (Wunsch der Person), sonst alle. */
   past: PastSession[];
   profile: {
     vorlieben: string | null;
@@ -103,15 +106,20 @@ export async function loadCalendarCustomerInfo(): Promise<
       const extras = splitCustomerProfileExtras(
         splitCustomerAdminNote(note?.admin_note).adminNote,
       );
-      info.set(booking.id, {
-        past: past.map((entry) =>
-          toPastSession(
-            entry.booking,
-            entry.sure,
-            crm.get(entry.booking.id),
-            closures.get(entry.booking.id),
-          ),
+      const isDuo = isDuoBooking(booking);
+      const sessions = past.map((entry) =>
+        toPastSession(
+          entry.booking,
+          entry.sure,
+          crm.get(entry.booking.id),
+          closures.get(entry.booking.id),
         ),
+      );
+      info.set(booking.id, {
+        isDuo,
+        past: isDuo
+          ? sessions.filter((session) => session.partner)
+          : sessions,
         profile: {
           vorlieben: note?.vorlieben?.trim() || null,
           tabus: note?.tabus?.trim() || null,
