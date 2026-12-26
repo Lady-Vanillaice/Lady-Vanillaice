@@ -1,4 +1,5 @@
 import { PrepBanner } from "@/components/admin/prep-banner";
+import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
 import { PartnerConfirmCard } from "@/components/admin/partner-confirm";
 import { createFileRoute, Link, useRouter, useNavigate } from "@tanstack/react-router";
 import { parseSessionType } from "@/lib/session-type";
@@ -1171,6 +1172,7 @@ const depositDateMut = useMutation({
             <p className="text-sm text-vanilla/80 leading-relaxed whitespace-pre-line bg-anthracite/40 p-4 border border-champagne/10">
               {booking.message || "—"}
             </p>
+            {booking.duration === "Custom Content" && <div className="mt-4"><CustomPartnerEditor bookingId={id} message={booking.message} /></div>}
           </div>
 
           {/* CONTENT-DREH FOTO */}

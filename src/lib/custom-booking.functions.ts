@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { customPartnerLine, setCustomPartnerInMessage } from "@/lib/custom-partner-choice";
 
 const customInput = z.object({
   guest_name: z.string().trim().min(1).max(120),
@@ -8,6 +10,8 @@ const customInput = z.object({
   photo_count: z.string().trim().max(80).nullable().optional(),
   video_duration: z.string().trim().max(80).nullable().optional(),
   outfit: z.string().trim().max(500).nullable().optional(),
+  // Optional, damit noch offene ältere Formularseiten weiter senden können.
+  session_type: z.enum(["single", "duo"]).optional(),
   colleague: z.string().trim().max(200).nullable().optional(),
   message: z.string().trim().min(5).max(2000),
   age_confirmed: z.literal(true),
@@ -21,10 +25,11 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
 
     const combinedMessage = [
       "[CUSTOM ANFRAGE]",
+      data.session_type ? customPartnerLine({ isDuo: data.session_type === "duo", partner: data.colleague ?? null }) : null,
       data.photo_count ? `Anzahl Bilder: ${data.photo_count}` : null,
       data.video_duration ? `Dauer Video: ${data.video_duration}` : null,
       data.outfit ? `Outfitwunsch: ${data.outfit}` : null,
-      data.colleague ? `Mit Kollegin: ${data.colleague}` : null,
+      !data.session_type && data.colleague ? `Mit Kollegin: ${data.colleague}` : null,
       "",
       "Wunschvorstellung:",
       data.message,
@@ -85,4 +90,42 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
     }
 
     return { id: row.id };
+  });
+
+/** Admin: Single/Duo und Kollegin bei einer Custom-Anfrage nachtragen oder ändern. */
+export const updateCustomPartner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({
+      id: z.string().uuid(),
+      session_type: z.enum(["single", "duo"]),
+      partner: z.string().trim().max(120).nullable(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: role, error: roleError } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (roleError) throw new Error(roleError.message);
+    if (!role) throw new Error("Forbidden");
+
+    const { data: booking, error } = await context.supabase
+      .from("bookings")
+      .select("message")
+      .eq("id", data.id)
+      .eq("duration", "Custom Content")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!booking) throw new Error("Custom-Anfrage nicht gefunden.");
+
+    const message = setCustomPartnerInMessage(booking.message, {
+      isDuo: data.session_type === "duo",
+      partner: data.session_type === "duo" ? data.partner : null,
+    });
+    const { error: saveError } = await context.supabase.from("bookings").update({ message }).eq("id", data.id);
+    if (saveError) throw new Error(saveError.message);
+    return { ok: true };
   });
