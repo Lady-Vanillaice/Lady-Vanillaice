@@ -148,7 +148,7 @@ function ChatInvite() {
         <textarea
           aria-label="Text mit Chat-Link"
           className="input-luxe mt-2 w-full !text-sm"
-          rows={16}
+          rows={23}
           value={text}
           onChange={(e) => { setText(e.target.value); setInfo(null); }}
         />

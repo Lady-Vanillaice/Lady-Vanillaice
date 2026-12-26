@@ -1,4 +1,5 @@
 import { PrepBanner } from "@/components/admin/prep-banner";
+import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
 import { useEffect, useState } from "react";
 import { formatMinHours, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { setSlotDayType } from "@/lib/slot-day-type.functions";
@@ -275,6 +276,8 @@ export function BookingCard({
           {b.message}
         </p>
       </div>
+
+      {b.duration === "Custom Content" && <CustomPartnerEditor bookingId={b.id} message={b.message} />}
 
       {b.admin_note && (
         <div className="mb-3">

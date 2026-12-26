@@ -6,6 +6,13 @@ import { Crown, Camera } from "lucide-react";
 import { submitCustomRequest } from "@/lib/custom-booking.functions";
 import customImage from "@/assets/custom.jpg";
 import { useTr } from "@/i18n";
+import { DUO_PARTNERS } from "@/lib/duo-partner-image";
+import { ANY_PARTNER } from "@/lib/custom-partner-choice";
+
+const choiceClass = (active: boolean) =>
+  `flex cursor-pointer items-center gap-3 border p-3 text-sm transition focus-within:ring-1 focus-within:ring-champagne ${
+    active ? "border-champagne bg-champagne/15 text-vanilla" : "border-champagne/25 text-vanilla/70 hover:border-champagne/50"
+  }`;
 
 export const Route = createFileRoute("/custom")({
   head: () => ({
@@ -26,12 +33,14 @@ function CustomPage() {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
+  const [sessionType, setSessionType] = useState<"single" | "duo" | "">("");
+  const [partner, setPartner] = useState("");
   const submit = useServerFn(submitCustomRequest);
   const tr = useTr();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!agree || status === "sending") return;
+    if (!agree || !sessionType || status === "sending") return;
     const form = new FormData(e.currentTarget);
     const name = String(form.get("name") ?? "").trim();
     const email = String(form.get("email") ?? "").trim();
@@ -39,7 +48,6 @@ function CustomPage() {
     const photos = String(form.get("photos") ?? "").trim();
     const video = String(form.get("video") ?? "").trim();
     const outfit = String(form.get("outfit") ?? "").trim();
-    const colleague = String(form.get("colleague") ?? "").trim();
     const wishes = String(form.get("message") ?? "").trim();
 
     setStatus("sending");
@@ -53,7 +61,8 @@ function CustomPage() {
           photo_count: photos || null,
           video_duration: video || null,
           outfit: outfit || null,
-          colleague: colleague || null,
+          session_type: sessionType,
+          colleague: sessionType === "duo" ? partner : null,
           message: wishes,
           age_confirmed: true,
         },
@@ -61,6 +70,8 @@ function CustomPage() {
       setStatus("sent");
       (e.target as HTMLFormElement).reset();
       setAgree(false);
+      setSessionType("");
+      setPartner("");
     } catch (err) {
       setStatus("error");
       setErrorMsg(
@@ -146,24 +157,70 @@ function CustomPage() {
               </div>
             </div>
 
-            <div>
-              <label className="eyebrow block mb-2">{tr("Zusammen mit einer Kollegin?", "Together with a colleague?")}</label>
-              <input
-                name="colleague"
-                className="input-luxe"
-                placeholder={tr(
-                  "z. B. ja, mit welcher Kollegin oder gerne Vorschlag…",
-                  "e.g. yes, with which colleague, or a suggestion is welcome…"
-                )}
-                maxLength={200}
-              />
-              <p className="text-[0.7rem] text-vanilla/50 mt-1.5 leading-relaxed">
-                {tr(
-                  "Optional — falls Du Content zusammen mit einer Kollegin wünschst, gib das hier gerne an.",
-                  "Optional — if you'd like content together with a colleague, note it here."
-                )}
-              </p>
-            </div>
+            <fieldset>
+              <legend className="eyebrow block mb-2">{tr("Single oder Duo?", "Single or duo?")}</legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {([
+                  { value: "single", title: "Single", text: tr("nur mit mir", "just with me") },
+                  { value: "duo", title: "Duo", text: tr("mit einer Kollegin & mir", "with a colleague & me") },
+                ] as const).map((option) => (
+                  <label key={option.value} className={choiceClass(sessionType === option.value)}>
+                    <input
+                      type="radio"
+                      name="session_type"
+                      value={option.value}
+                      required
+                      checked={sessionType === option.value}
+                      onChange={() => {
+                        setSessionType(option.value);
+                        setPartner("");
+                      }}
+                      className="h-4 w-4 shrink-0 accent-[var(--color-champagne)]"
+                    />
+                    <span>
+                      <span className="block text-champagne">{option.title}</span>
+                      <span className="block text-xs">{option.text}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {sessionType === "duo" && (
+              <fieldset>
+                <legend className="eyebrow block mb-2">{tr("Mit wem?", "With whom?")}</legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {[...DUO_PARTNERS, null].map((lady) => {
+                    const value = lady?.name ?? ANY_PARTNER;
+                    return (
+                      <label key={value} className={choiceClass(partner === value)}>
+                        <input
+                          type="radio"
+                          name="partner"
+                          value={value}
+                          required
+                          checked={partner === value}
+                          onChange={() => setPartner(value)}
+                          className="h-4 w-4 shrink-0 accent-[var(--color-champagne)]"
+                        />
+                        {lady && (
+                          <img
+                            src={lady.src}
+                            alt=""
+                            loading="lazy"
+                            className="h-16 w-16 shrink-0 object-cover"
+                            style={{ objectPosition: `50% ${lady.focusY * 100}%` }}
+                          />
+                        )}
+                        <span className="text-champagne">
+                          {lady?.name ?? tr("Egal, such Du eine Kollegin aus", "No preference, you choose")}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
 
             <div>
               <label className="eyebrow block mb-2">{tr("Outfitwunsch", "Outfit preference")}</label>
