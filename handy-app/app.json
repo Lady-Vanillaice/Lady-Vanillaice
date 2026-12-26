@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "LVI Admin",
+    "slug": "lvi-admin",
+    "scheme": "lviadmin",
+    "version": "1.0.0",
+    "runtimeVersion": { "policy": "sdkVersion" },
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b0b0d",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ladyvanillaice.admin",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "de",
+        "NSCameraUsageDescription": "Damit du im Admin Fotos aufnehmen und hochladen kannst.",
+        "NSPhotoLibraryAddUsageDescription": "Damit du Bilder aus dem Admin in deinen Fotos sichern kannst."
+      }
+    },
+    "android": {
+      "package": "com.ladyvanillaice.admin",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0b0d",
+        "foregroundImage": "./assets/icon-android.png"
+      }
+    },
+    "plugins": [
+      ["expo-local-authentication", { "faceIDPermission": "Damit nur du den Admin öffnen kannst." }],
+      ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 180, "backgroundColor": "#0b0b0d" }],
+      "expo-sharing"
+    ]
+  }
+}
