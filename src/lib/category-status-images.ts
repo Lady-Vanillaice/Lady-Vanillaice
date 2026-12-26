@@ -1,4 +1,5 @@
 import { createClientOnlyFn } from "@tanstack/react-start";
+import { KEYHOLDING_PACKAGES } from "./keyholding";
 
 /** Eine Kategorie, die als WhatsApp-Statusbild (1080 × 1920) erzeugt werden kann. */
 export type StatusCard = {
@@ -119,6 +120,16 @@ export const STATUS_CARDS: StatusCard[] = [
     closing: "Bezahlt wird im Voraus. Tabus, Grenzen und dein Safeword besprechen wir, bevor es losgeht. Wann ich antworte, bestimme ich.",
     note: "pro Monat · Bewerbung per WhatsApp",
     path: "langzeiterziehung",
+  },
+  {
+    key: "keyholding",
+    eyebrow: "Dein Käfig · mein Schlüssel",
+    title: "Keyholding",
+    intro: "Du trägst den Käfig, ich verwalte den Schlüssel. Du darfst bitten – aufgeschlossen wirst du, wenn ich es will.",
+    rows: KEYHOLDING_PACKAGES.map((p) => ({ label: p.name, value: p.price != null ? `${p.price} €` : "auf Anfrage" })),
+    closing: "Bezahlt wird im Voraus. Tabus, Grenzen und den Notfall besprechen wir, bevor du dich verschließt.",
+    note: "Nur ab 18 · Anfrage per WhatsApp",
+    path: "keyholding",
   },
   {
     key: "vorbereitung",

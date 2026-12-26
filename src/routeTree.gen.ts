@@ -58,6 +58,7 @@ import { Route as GetrageneWaescheRouteImport } from './routes/getragene-waesche
 import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as KalenderRouteImport } from './routes/kalender'
 import { Route as KeuschhaltungDominaRouteImport } from './routes/keuschhaltung-domina'
+import { Route as KeyholdingRouteImport } from './routes/keyholding'
 import { Route as KontaktRouteImport } from './routes/kontakt'
 import { Route as KurzfristigeDominaTermineRouteImport } from './routes/kurzfristige-domina-termine'
 import { Route as LangzeiterziehungRouteImport } from './routes/langzeiterziehung'
@@ -365,6 +366,11 @@ const KalenderRoute = KalenderRouteImport.update({
 const KeuschhaltungDominaRoute = KeuschhaltungDominaRouteImport.update({
   id: '/keuschhaltung-domina',
   path: '/keuschhaltung-domina',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KeyholdingRoute = KeyholdingRouteImport.update({
+  id: '/keyholding',
+  path: '/keyholding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KontaktRoute = KontaktRouteImport.update({
@@ -770,6 +776,7 @@ export interface FileRoutesByFullPath {
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
   '/keuschhaltung-domina': typeof KeuschhaltungDominaRoute
+  '/keyholding': typeof KeyholdingRoute
   '/kontakt': typeof KontaktRoute
   '/kurzfristige-domina-termine': typeof KurzfristigeDominaTermineRoute
   '/langzeiterziehung': typeof LangzeiterziehungRoute
@@ -884,6 +891,7 @@ export interface FileRoutesByTo {
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
   '/keuschhaltung-domina': typeof KeuschhaltungDominaRoute
+  '/keyholding': typeof KeyholdingRoute
   '/kontakt': typeof KontaktRoute
   '/kurzfristige-domina-termine': typeof KurzfristigeDominaTermineRoute
   '/langzeiterziehung': typeof LangzeiterziehungRoute
@@ -999,6 +1007,7 @@ export interface FileRoutesById {
   '/impressum': typeof ImpressumRoute
   '/kalender': typeof KalenderRoute
   '/keuschhaltung-domina': typeof KeuschhaltungDominaRoute
+  '/keyholding': typeof KeyholdingRoute
   '/kontakt': typeof KontaktRoute
   '/kurzfristige-domina-termine': typeof KurzfristigeDominaTermineRoute
   '/langzeiterziehung': typeof LangzeiterziehungRoute
@@ -1115,6 +1124,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/kalender'
     | '/keuschhaltung-domina'
+    | '/keyholding'
     | '/kontakt'
     | '/kurzfristige-domina-termine'
     | '/langzeiterziehung'
@@ -1229,6 +1239,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/kalender'
     | '/keuschhaltung-domina'
+    | '/keyholding'
     | '/kontakt'
     | '/kurzfristige-domina-termine'
     | '/langzeiterziehung'
@@ -1343,6 +1354,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/kalender'
     | '/keuschhaltung-domina'
+    | '/keyholding'
     | '/kontakt'
     | '/kurzfristige-domina-termine'
     | '/langzeiterziehung'
@@ -1459,6 +1471,7 @@ export interface RootRouteChildren {
   ImpressumRoute: typeof ImpressumRoute
   KalenderRoute: typeof KalenderRoute
   KeuschhaltungDominaRoute: typeof KeuschhaltungDominaRoute
+  KeyholdingRoute: typeof KeyholdingRoute
   KontaktRoute: typeof KontaktRoute
   KurzfristigeDominaTermineRoute: typeof KurzfristigeDominaTermineRoute
   LangzeiterziehungRoute: typeof LangzeiterziehungRoute
@@ -1838,6 +1851,13 @@ declare module '@tanstack/react-router' {
       path: '/keuschhaltung-domina'
       fullPath: '/keuschhaltung-domina'
       preLoaderRoute: typeof KeuschhaltungDominaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/keyholding': {
+      id: '/keyholding'
+      path: '/keyholding'
+      fullPath: '/keyholding'
+      preLoaderRoute: typeof KeyholdingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kontakt': {
@@ -2421,6 +2441,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImpressumRoute: ImpressumRoute,
   KalenderRoute: KalenderRoute,
   KeuschhaltungDominaRoute: KeuschhaltungDominaRoute,
+  KeyholdingRoute: KeyholdingRoute,
   KontaktRoute: KontaktRoute,
   KurzfristigeDominaTermineRoute: KurzfristigeDominaTermineRoute,
   LangzeiterziehungRoute: LangzeiterziehungRoute,

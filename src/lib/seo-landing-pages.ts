@@ -67,6 +67,7 @@ const LINK = {
   oesterreich: { to: "/domina-oesterreich", label: "Gäste aus Österreich", text: "Anreise aus Salzburg, Innsbruck, Linz oder Wien." },
   kurzfristig: { to: "/kurzfristige-domina-termine", label: "Kurzfristige Termine", text: "Heute oder diese Woche noch frei?" },
   keuschhaltung: { to: "/keuschhaltung-domina", label: "Keuschhaltung", text: "Kontrolle über Tage und Wochen." },
+  keyholding: { to: "/keyholding", label: "Chastity Keyholding", text: "Du trägst den Käfig, ich habe den Schlüssel." },
   flughafen: { to: "/domina-freising-erding", label: "Vom Flughafen", text: "Aus Freising, Erding oder auf Durchreise." },
   augsburg: { to: "/domina-augsburg", label: "Gäste aus Augsburg", text: "In 30 bis 45 Minuten in München." },
   salzburg: { to: "/domina-salzburg", label: "Gäste aus Salzburg", text: "Rund 1,5 Stunden bis München." },
@@ -1343,7 +1344,7 @@ export const seoLandingPages = {
       },
       FAQ_DISKRETION,
     ],
-    related: [LINK.onlineErziehung, LINK.langzeit, LINK.erziehung, LINK.camDomina, LINK.leistungen, LINK.vorbereitung],
+    related: [LINK.keyholding, LINK.onlineErziehung, LINK.langzeit, LINK.erziehung, LINK.camDomina, LINK.leistungen],
   },
 
   ...cityPages,

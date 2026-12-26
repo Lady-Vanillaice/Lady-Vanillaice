@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../components/site/PageHeader";
 import { Check } from "lucide-react";
 import { useTr } from "@/i18n";
+import { KEYHOLDING_PACKAGES, keyholdingHasPrices } from "@/lib/keyholding";
 
 export const Route = createFileRoute("/preise")({
   head: () => ({
@@ -152,6 +153,28 @@ function Preise() {
       ],
       linkTo: "/custom" as const,
       linkLabel: tr("Custom Content anfragen", "Request custom content"),
+      compactPrice: true,
+    },
+    {
+      duration: "Chastity Keyholding",
+      price: tr("Auf Anfrage", "On request"),
+      priceRows: keyholdingHasPrices
+        ? KEYHOLDING_PACKAGES.map((p) => ({
+            amount: tr(`${p.price} €`, `€ ${p.price}`),
+            unit: tr(p.name, p.en),
+          }))
+        : undefined,
+      desc: tr(
+        "Du trägst den Käfig, ich verwalte den Schlüssel. Wann du aufgeschlossen wirst, entscheide ich.",
+        "You wear the cage, I hold the key. I decide when you are unlocked.",
+      ),
+      perks: [
+        tr("1 Woche, 1 Monat oder 3 Monate", "1 week, 1 month or 3 months"),
+        tr("Kontrolle mit Nachweis", "Control with proof"),
+        tr("Auch aus der Ferne möglich", "Also possible remotely"),
+      ],
+      linkTo: "/keyholding" as const,
+      linkLabel: tr("Keyholding ansehen", "View keyholding"),
       compactPrice: true,
     },
     {
