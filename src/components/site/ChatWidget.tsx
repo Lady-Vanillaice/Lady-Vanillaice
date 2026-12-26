@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { MessageCircle, Send, X, Copy, Check } from "lucide-react";
 import { useLang } from "@/i18n";
 import { getVisitorChat, sendVisitorMessage } from "@/lib/chat.functions";
+import { CHAT_INVITE_CODE } from "@/lib/chat-invite";
 
 type Msg = { id: string; from: "visitor" | "admin"; text: string; at: string };
 type Chat = { id: string; name: string; hasEmail: boolean; messages: Msg[] };
@@ -51,6 +52,12 @@ export function ChatWidget() {
         setChatId(fromUrl);
         setOpen(true);
       } else {
+        // Allgemeiner Einladungs-Link (?chat=start): Chat öffnen, vorhandenen Chat behalten.
+        if (fromUrl === CHAT_INVITE_CODE) {
+          url.searchParams.delete("chat");
+          window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+          setOpen(true);
+        }
         const stored = localStorage.getItem(ID_KEY);
         if (stored && /^[a-f0-9]{32}$/.test(stored)) setChatId(stored);
       }

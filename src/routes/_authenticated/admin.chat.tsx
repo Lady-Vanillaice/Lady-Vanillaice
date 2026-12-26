@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Copy, Mail, Send, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { deleteAdminChat, listAdminChats, markAdminChatRead, sendAdminChatReply } from "@/lib/chat.functions";
+import { CHAT_INVITE_LINK, CHAT_INVITE_TEXT } from "@/lib/chat-invite";
 
 export const Route = createFileRoute("/_authenticated/admin/chat")({
   head: () => ({
@@ -48,6 +49,8 @@ function AdminChatPage() {
           <Link to="/admin" className="btn-outline-gold mb-6 !py-2 !px-4 !text-[0.65rem]">
             <ArrowLeft size={12} /> Zum Admin-Bereich
           </Link>
+          {/* Am Handy ausblenden, solange ein Chat offen ist */}
+          <div className={current ? "hidden md:block" : ""}><ChatInvite /></div>
           {q.isLoading && <p className="text-sm text-vanilla/60">Lädt…</p>}
           {q.error && <p className="text-sm text-bordeaux">{(q.error as Error).message}</p>}
           {q.data && chats.length === 0 && <p className="text-sm text-vanilla/60">Noch keine Chat-Nachrichten.</p>}
@@ -93,6 +96,63 @@ function AdminChatPage() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Fertiger Text mit Chat-Link, z. B. als Antwort auf eine E-Mail. */
+function ChatInvite() {
+  const [lang, setLang] = useState<"de" | "en">("de");
+  const [text, setText] = useState(CHAT_INVITE_TEXT.de);
+  const [info, setInfo] = useState<string | null>(null);
+
+  const copy = async (value: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setInfo(done);
+    } catch {
+      setInfo("Kopieren hat nicht geklappt. Bitte den Text markieren und kopieren.");
+    }
+  };
+
+  return (
+    <div className="mb-8 border border-champagne/25 bg-card p-4">
+      <div className="eyebrow mb-1">Jemand schreibt dir per E‑Mail?</div>
+      <p className="text-xs text-vanilla/60">
+        Kopier diesen Text und schick ihn als Antwort. Der Link öffnet direkt deinen Chat, und die Nachricht landet hier.
+      </p>
+      <div className="mt-3 flex gap-4">
+        {(["de", "en"] as const).map((l) => (
+          <button
+            key={l}
+            type="button"
+            aria-pressed={lang === l}
+            onClick={() => { setLang(l); setText(CHAT_INVITE_TEXT[l]); setInfo(null); }}
+            className={`py-1 text-xs ${lang === l ? "text-champagne underline underline-offset-4" : "text-vanilla/50 hover:text-champagne"}`}
+          >
+            {l === "de" ? "Deutsch" : "Englisch"}
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => copy(text, "Text mit Link kopiert.")} className="btn-gold !py-2 !px-4 !text-[0.65rem]">
+          <Copy size={12} /> Text kopieren
+        </button>
+        <button type="button" onClick={() => copy(CHAT_INVITE_LINK, "Link kopiert.")} className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">
+          <Copy size={12} /> Nur Link
+        </button>
+        {info && <span role="status" className="text-xs text-champagne">{info}</span>}
+      </div>
+      <details className="mt-3">
+        <summary className="cursor-pointer text-xs text-vanilla/60 hover:text-champagne">Text ansehen oder ändern</summary>
+        <textarea
+          aria-label="Text mit Chat-Link"
+          className="input-luxe mt-2 w-full !text-sm"
+          rows={16}
+          value={text}
+          onChange={(e) => { setText(e.target.value); setInfo(null); }}
+        />
+      </details>
+    </div>
   );
 }
 
