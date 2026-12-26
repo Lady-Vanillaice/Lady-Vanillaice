@@ -23,42 +23,24 @@ export const Route = createFileRoute("/keyholding")({
 function KeyholdingPage() {
   const tr = useTr();
 
-  const steps = [
-    {
-      title: tr("Wir reden", "We talk"),
-      text: tr(
-        "Du schreibst mir, welche Erfahrung du hast und welchen Käfig du trägst. Wir klären Tabus, Grenzen und deinen Alltag.",
-        "You tell me about your experience and which cage you wear. We discuss your limits, your boundaries and your daily life.",
-      ),
-    },
-    {
-      title: tr("Du verschließt dich", "You lock yourself"),
-      text: tr(
-        "Ab jetzt gehört der Schlüssel mir. Ob du ihn mir persönlich übergibst oder wir es aus der Ferne lösen, besprechen wir vorher.",
-        "From now on the key is mine. Whether you hand it over in person or we arrange it remotely is agreed beforehand.",
-      ),
-    },
-    {
-      title: tr("Ich kontrolliere", "I control"),
-      text: tr(
-        "Du meldest dich bei mir und beweist mir, dass du verschlossen bist, wenn ich es verlange.",
-        "You report to me and prove that you are locked whenever I ask for it.",
-      ),
-    },
-    {
-      title: tr("Ich entscheide", "I decide"),
-      text: tr(
-        "Du darfst bitten. Ob und wann du aufgeschlossen wirst, bestimme ich.",
-        "You may beg. Whether and when you are unlocked is up to me.",
-      ),
-    },
+  const yourPart = [
+    tr("Du kaufst dir einen passenden Käfig oder Keuschheitsgürtel und trägst ihn für mich.", "You buy a well-fitting cage or chastity belt and wear it for me."),
+    tr("Du gibst mir den Schlüssel, persönlich oder per Post. Oder du legst ihn in eine Box mit Code, den nur ich kenne.", "You give me the key, in person or by post. Or you put it in a box with a code only I know."),
+    tr("Du schickst mir regelmäßig ein Kontrollfoto, auf Wunsch mit einer Tageszahl von mir. So weiß ich, dass du nicht schummelst.", "You regularly send me a control photo, with a number of the day from me if I ask for it. That way I know you are not cheating."),
+  ];
+
+  const myPart = [
+    tr("Ich lege fest, wie lange du verschlossen bleibst.", "I decide how long you stay locked."),
+    tr("Ich prüfe deine Fotos und schreibe dir ein- bis zweimal pro Woche.", "I check your photos and write to you once or twice a week."),
+    tr("Ich entscheide, ob du öffnen darfst, ob ich verlängere oder ob du Strafzeit bekommst.", "I decide whether you may open it, whether I extend it or whether you get penalty time."),
   ];
 
   const rules = [
+    tr("Bevor es losgeht, besprechen wir deine Erfahrung, deine Tabus und deine Grenzen.", "Before we start, we discuss your experience, your limits and your boundaries."),
     tr("Bezahlt wird immer im Voraus. Ohne Zahlung kein Keyholding.", "Payment is always in advance. No payment, no keyholding."),
-    tr("Dein Käfig muss gut sitzen. Zum Reinigen darfst du ihn nach Absprache abnehmen.", "Your cage has to fit well. You may take it off for cleaning as agreed."),
+    tr("Dein Käfig muss gut sitzen. Zum Reinigen darfst du ihn regelmäßig öffnen.", "Your cage has to fit well. You may open it regularly for cleaning."),
     tr("Bei Schmerzen, Taubheit, Schwellung oder Verfärbung nimmst du ihn sofort ab und sagst mir Bescheid. Dafür brauchst du keine Erlaubnis.", "In case of pain, numbness, swelling or discolouration you take it off immediately and let me know. You don't need permission for that."),
-    tr("Für den Notfall kommst du immer selbst aus dem Käfig heraus, zum Beispiel mit einem versiegelten Ersatzschlüssel.", "In an emergency you can always get out of the cage yourself, for example with a sealed spare key."),
+    tr("Du hast immer einen Notschlüssel bei dir, zum Beispiel versiegelt. Im Notfall kommst du damit jederzeit selbst heraus.", "You always keep an emergency key with you, for example sealed. In an emergency you can get out by yourself at any time."),
     tr("Nur ab 18 Jahren.", "18+ only."),
   ];
 
@@ -86,8 +68,8 @@ function KeyholdingPage() {
           <div className="space-y-4 text-vanilla/75 leading-relaxed">
             <p>
               {tr(
-                "„Chastity“ bedeutet Keuschhaltung: Du trägst einen Keuschheitskäfig, der verhindert, dass du dich selbst befriedigst. „Keyholding“ bedeutet, dass nicht du den Schlüssel verwaltest, sondern ich als deine Keyholderin.",
-                "“Chastity” means that you wear a chastity cage that keeps you from pleasuring yourself. “Keyholding” means that you don't manage the key yourself: I do, as your keyholder.",
+                "„Chastity“ bedeutet Keuschhaltung: Du trägst einen Keuschheitsgürtel oder Käfig, der verhindert, dass du dich selbst befriedigst. „Keyholding“ bedeutet, dass nicht du den Schlüssel verwaltest, sondern ich als deine Keyholderin. Ich bestimme, wann du öffnen darfst.",
+                "“Chastity” means that you wear a chastity belt or cage that keeps you from pleasuring yourself. “Keyholding” means that you don't manage the key yourself: I do, as your keyholder. I decide when you may open it.",
               )}
             </p>
             <p>
@@ -109,15 +91,24 @@ function KeyholdingPage() {
       <section className="pb-16">
         <div className="container-luxe max-w-5xl">
           <div className="eyebrow mb-6 text-center">{tr("So läuft es ab", "How it works")}</div>
-          <ol className="grid gap-px border border-champagne/15 bg-champagne/15 sm:grid-cols-2">
-            {steps.map((step, i) => (
-              <li key={step.title} className="bg-background p-8">
-                <div className="font-display text-3xl gold-text mb-2">{i + 1}</div>
-                <h3 className="font-display text-2xl text-vanilla mb-2">{step.title}</h3>
-                <p className="text-sm leading-relaxed text-vanilla/70">{step.text}</p>
-              </li>
+          <div className="grid gap-6 md:grid-cols-2">
+            {[
+              { title: tr("Das machst du", "Your part"), items: yourPart },
+              { title: tr("Das mache ich", "My part"), items: myPart },
+            ].map((part) => (
+              <div key={part.title} className="border border-champagne/20 bg-card p-8">
+                <h3 className="font-display text-2xl text-vanilla mb-5">{part.title}</h3>
+                <ul className="space-y-3">
+                  {part.items.map((item) => (
+                    <li key={item} className="flex gap-3 text-sm leading-relaxed text-vanilla/75">
+                      <Check size={16} className="mt-0.5 shrink-0 text-champagne" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ol>
+          </div>
         </div>
       </section>
 

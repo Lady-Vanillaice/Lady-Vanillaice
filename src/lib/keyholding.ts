@@ -13,9 +13,9 @@ export type KeyholdingPackage = {
 
 /** Einzige Stelle für die Preise: Homepage, Preise-Seite, Statusbild und Kassenbuch lesen von hier. */
 export const KEYHOLDING_PACKAGES: ReadonlyArray<KeyholdingPackage> = [
-  { name: "1 Woche", en: "1 week", price: null, days: 7 },
-  { name: "1 Monat", en: "1 month", price: null, months: 1 },
-  { name: "3 Monate", en: "3 months", price: null, months: 3 },
+  { name: "1 Woche", en: "1 week", price: 75, days: 7 },
+  { name: "1 Monat", en: "1 month", price: 200, months: 1 },
+  { name: "3 Monate", en: "3 months", price: 500, months: 3 },
 ];
 
 export const keyholdingHasPrices = KEYHOLDING_PACKAGES.every((p) => p.price != null);
