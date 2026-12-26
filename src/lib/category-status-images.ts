@@ -285,6 +285,11 @@ export const STATUS_CARDS: StatusCard[] = [
   },
 ];
 
+/** Anklickbarer Link zur Kategorie, z. B. als Text zum WhatsApp-Status. */
+export function statusCardLink(card: StatusCard) {
+  return `https://lady-vanillaice.com/${card.path}`;
+}
+
 const GOLD = "#d8b676";
 const IVORY = "#f4ead8";
 const MUTED = "#b3a89a";
@@ -528,6 +533,8 @@ export const renderStatusPreviews = createClientOnlyFn(async (cards: StatusCard[
 /**
  * Erstellt die Statusbilder. Auf dem Handy öffnet sich das Teilen-Menü
  * (dort „Bilder sichern“ oder direkt WhatsApp wählen), sonst werden die PNGs heruntergeladen.
+ * Bei genau einem Bild geht der Link zur Kategorie als Text mit. Bei mehreren nicht,
+ * weil sich ein Text dort keinem bestimmten Bild zuordnen lässt.
  */
 export const downloadStatusImages = createClientOnlyFn(async (cards: StatusCard[]) => {
   await loadFonts();
@@ -544,7 +551,7 @@ export const downloadStatusImages = createClientOnlyFn(async (cards: StatusCard[
   const isTouch = window.matchMedia("(pointer: coarse)").matches;
   if (isTouch && nav.share && (!nav.canShare || nav.canShare({ files }))) {
     try {
-      await nav.share({ files });
+      await nav.share(cards.length === 1 ? { files, text: statusCardLink(cards[0]) } : { files });
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
