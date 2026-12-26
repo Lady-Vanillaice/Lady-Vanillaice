@@ -53,7 +53,7 @@ apply(calendar, `          marketing_consent: vars.marketingConsent,\n        },
 
 const bookingPage = "src/routes/buchung.tsx";
 apply(bookingPage, `import { useTr } from "@/i18n";`, `import { useTr, useLang } from "@/i18n";`, "booking page language import");
-apply(bookingPage, `  const tr = useTr();\n\n  async function onSubmit`, `  const tr = useTr();\n  const { lang } = useLang();\n\n  async function onSubmit`, "booking page language hook");
+apply(bookingPage, `  const tr = useTr();\n`, `  const tr = useTr();\n  const { lang } = useLang();\n`, "booking page language hook");
 apply(bookingPage, `age_confirmed: true, marketing_consent: marketingConsent } });`, `age_confirmed: true, marketing_consent: marketingConsent, preferred_language: lang } });`, "booking page language submit");
 
 const enqueue = "src/lib/email/enqueue.server.ts";
