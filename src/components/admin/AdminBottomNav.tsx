@@ -1,10 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState, type LinkProps } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import {
-  BarChart3, BookOpen, Calendar, CalendarClock, Camera, ChevronRight, Crown, Download, Heart, Home, KeyRound, Luggage, Mail,
+  BarChart3, BookOpen, Calendar, CalendarClock, CalendarPlus, Camera, ChevronRight, Crown, Download, Globe, Heart, Home, KeyRound, LogOut, Luggage, Mail,
   MessageSquare, MoreHorizontal, Quote, Send, ShieldCheck, Shirt, Sparkles, Users, Video, Wallet, X,
 } from "lucide-react";
 import { useOpenRequests } from "@/components/admin/use-open-requests";
+import { supabase } from "@/integrations/supabase/client";
+import { addDaysToKey, berlinDayKey } from "@/lib/berlin-day";
+import { listLongtermClients } from "@/lib/longterm.functions";
+import { listPreparationClients } from "@/lib/preparation.functions";
 
 type Icon = typeof Home;
 type Requests = ReturnType<typeof useOpenRequests>;
@@ -22,12 +28,28 @@ const REQUEST_ENTRIES: (MenuEntry & { hint?: string; count: keyof Requests["coun
   { to: "/admin/langzeit", title: "Langzeiterziehung", Icon: Crown, count: "langzeit" },
 ];
 
+/** Auswahl unter „Termine“ – Punkte und Reihenfolge wie gewünscht (26.12.2026). */
+const APPOINTMENT_ENTRIES: (MenuEntry & { hint?: string; info?: "vorbereitung" | "langzeit" })[] = [
+  { to: "/admin/terminplan", title: "Mein Terminplan", Icon: CalendarClock },
+  { to: "/admin/kalender", title: "Kalender", hint: "Termine eintragen", Icon: Calendar },
+  { to: "/admin/vorbereitung", title: "Vorbereitung", Icon: Heart, info: "vorbereitung" },
+  { to: "/admin/langzeit", title: "Langzeit", Icon: Crown, info: "langzeit" },
+  { to: "/admin/custom-content", title: "Custom Content", hint: "Auftrag eintragen", Icon: Sparkles },
+];
+
+/** „Sofort eintragen“ unter „Mehr“ (stand früher oben in der Übersicht). */
+const QUICK_ENTRIES: (MenuEntry & { neu?: string })[] = [
+  { to: "/admin/termin-extern", title: "Extern", Icon: CalendarPlus },
+  { to: "/admin/kassenbuch", title: "Zahlsklave", Icon: Wallet, neu: "zahlsklave" },
+  { to: "/admin/custom", title: "Custom", Icon: Sparkles },
+  { to: "/admin/kassenbuch", title: "Cam", Icon: Video, neu: "camsession" },
+  { to: "/admin/kassenbuch", title: "Langzeit", Icon: Crown, neu: "langzeiterziehung" },
+];
+
 const MORE_ENTRIES: MenuEntry[] = [
-  { to: "/admin/kalender", title: "Kalender", Icon: Calendar },
   { to: "/admin/kassenbuch", title: "Kassenbuch", Icon: Wallet },
   { to: "/admin/kunden", title: "Kunden", Icon: Users },
   { to: "/admin/packliste", title: "Packliste", Icon: Luggage },
-  { to: "/admin/langzeit", title: "Langzeit\u00aderziehung", Icon: Heart },
   { to: "/admin/warteliste", title: "Warteliste", Icon: Users },
   { to: "/admin/newsletter", title: "Neue Termine versenden", Icon: Send },
   { to: "/admin/erfahrungsberichte", title: "Erfahrungs\u00adberichte", Icon: Quote },
@@ -37,7 +59,7 @@ const MORE_ENTRIES: MenuEntry[] = [
   { to: "/admin/sicherung", title: "Datensicherung", Icon: ShieldCheck },
 ];
 
-const APPOINTMENT_PATHS = ["/admin/terminplan", "/admin/buchung", "/admin/termin-extern", "/admin/bi-session", "/admin/custom-content"];
+const APPOINTMENT_PATHS = ["/admin/terminplan", "/admin/kalender", "/admin/buchung", "/admin/termin-extern", "/admin/bi-session", "/admin/custom-content"];
 const REQUEST_PATHS = [...REQUEST_ENTRIES.map((e) => e.to), "/admin/duo", "/admin/contentdreh", "/admin/umplanen"];
 
 const isIn = (pathname: string, paths: string[]) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -45,7 +67,7 @@ const isIn = (pathname: string, paths: string[]) => paths.some((p) => pathname =
 /** Feste Leiste unten in allen Admin-Seiten: Übersicht, Anfragen, Termine, Statistik, Mehr. */
 export function AdminBottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname.replace(/\/+$/, "") });
-  const [menu, setMenu] = useState<"requests" | "more" | null>(null);
+  const [menu, setMenu] = useState<"requests" | "appointments" | "more" | null>(null);
   const requests = useOpenRequests();
 
   useEffect(() => setMenu(null), [pathname]);
@@ -68,7 +90,7 @@ export function AdminBottomNav() {
   return (
     <>
       {menu && (
-        <MenuSheet title={menu === "requests" ? "Anfragen" : "Mehr"} onClose={close}>
+        <MenuSheet title={menu === "requests" ? "Anfragen" : menu === "appointments" ? "Termine" : "Mehr"} onClose={close}>
           {menu === "requests" ? (
             <>
               {requests.failed && <p className="pb-2 text-xs text-vanilla/60">Einige Zahlen konnten gerade nicht geladen werden.</p>}
@@ -86,15 +108,10 @@ export function AdminBottomNav() {
                 ))}
               </div>
             </>
+          ) : menu === "appointments" ? (
+            <AppointmentMenu openPreparation={requests.counts.vorbereitung} onPick={close} />
           ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {MORE_ENTRIES.map(({ to, title, Icon }) => (
-                <Link key={to} to={to} onClick={close} className="flex min-h-12 items-center gap-2.5 border border-champagne/20 px-3 py-2.5 text-sm leading-tight text-vanilla hover:border-champagne/60">
-                  <Icon size={17} className="shrink-0 text-champagne" />
-                  <span className="min-w-0 break-words">{title}</span>
-                </Link>
-              ))}
-            </div>
+            <MoreMenu pathname={pathname} onPick={close} />
           )}
         </MenuSheet>
       )}
@@ -109,13 +126,98 @@ export function AdminBottomNav() {
           <button type="button" aria-expanded={menu === "requests"} onClick={() => setMenu(menu === "requests" ? null : "requests")} className={itemClass(active === "requests")}>
             <ItemContent Icon={Mail} label="Anfragen" count={requests.total} />
           </button>
-          <Link to="/admin/terminplan" onClick={close} className={itemClass(active === "appointments")}><ItemContent Icon={CalendarClock} label="Termine" /></Link>
+          <button type="button" aria-expanded={menu === "appointments"} onClick={() => setMenu(menu === "appointments" ? null : "appointments")} className={itemClass(active === "appointments")}>
+            <ItemContent Icon={CalendarClock} label="Termine" />
+          </button>
           <Link to="/admin/statistik" onClick={close} className={itemClass(active === "stats")}><ItemContent Icon={BarChart3} label="Statistik" /></Link>
           <button type="button" aria-expanded={menu === "more"} onClick={() => setMenu(menu === "more" ? null : "more")} className={itemClass(active === "more")}>
             <ItemContent Icon={MoreHorizontal} label="Mehr" />
           </button>
         </div>
       </nav>
+    </>
+  );
+}
+
+/** Auswahl unter „Termine“. Die Zahlen („1 aktiv“) werden erst beim Öffnen geladen. */
+function AppointmentMenu({ openPreparation, onPick }: { openPreparation: number; onPick: () => void }) {
+  const longtermFn = useServerFn(listLongtermClients);
+  const prepFn = useServerFn(listPreparationClients);
+  const longtermQ = useQuery({ queryKey: ["longterm-clients"], queryFn: () => longtermFn() });
+  const prepQ = useQuery({ queryKey: ["preparation-clients"], queryFn: () => prepFn() });
+  const todayKey = berlinDayKey(new Date());
+  const active = {
+    langzeit: longtermQ.data?.filter((c) => c.bis >= todayKey).length,
+    // Wie auf der Seite selbst: nach der Session noch 3 Tage mitzählen.
+    vorbereitung: prepQ.data?.filter((c) => c.sessionKey >= addDaysToKey(todayKey, -3)).length,
+  };
+
+  return (
+    <div className="divide-y divide-champagne/10">
+      {APPOINTMENT_ENTRIES.map(({ to, title, hint, info, Icon }) => {
+        const text = info ? (active[info] ? `${active[info]} aktiv` : undefined) : hint;
+        return (
+          <Link key={to} to={to} onClick={onPick} className="flex min-h-12 items-center gap-3 py-2.5 text-vanilla hover:text-champagne">
+            <Icon size={18} className="shrink-0 text-champagne" />
+            <span className="flex-1 text-sm">
+              {title}
+              {text && <span className="block text-xs text-vanilla/50">{text}</span>}
+            </span>
+            {info === "vorbereitung" && openPreparation > 0 && <CountBadge value={openPreparation} />}
+            <ChevronRight size={15} className="shrink-0 text-vanilla/40" />
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+const tileClass = "flex min-h-12 items-center gap-2.5 border border-champagne/20 px-3 py-2.5 text-left text-sm leading-tight text-vanilla hover:border-champagne/60";
+
+function MoreMenu({ pathname, onPick }: { pathname: string; onPick: () => void }) {
+  const navigate = useNavigate();
+  async function logout() {
+    onPick();
+    await supabase.auth.signOut();
+    navigate({ to: "/" });
+  }
+
+  return (
+    <>
+      <h3 className="eyebrow mb-2">Sofort eintragen</h3>
+      <div className="mb-5 grid grid-cols-2 gap-2">
+        {QUICK_ENTRIES.map(({ to, title, Icon, neu }) => (
+          <Link
+            key={title}
+            to={to}
+            {...(neu ? { search: { neu } as never } : {})}
+            // Das Kassenbuch liest „neu“ nur beim Öffnen; ist es schon offen, die Seite neu laden.
+            reloadDocument={Boolean(neu) && pathname === to}
+            onClick={onPick}
+            className={tileClass}
+          >
+            <Icon size={17} className="shrink-0 text-champagne" />
+            <span className="min-w-0 break-words">{title}</span>
+          </Link>
+        ))}
+      </div>
+      <h3 className="eyebrow mb-2">Alle Bereiche</h3>
+      <div className="grid grid-cols-2 gap-2">
+        {MORE_ENTRIES.map(({ to, title, Icon }) => (
+          <Link key={to} to={to} onClick={onPick} className={tileClass}>
+            <Icon size={17} className="shrink-0 text-champagne" />
+            <span className="min-w-0 break-words">{title}</span>
+          </Link>
+        ))}
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-champagne/15 pt-5">
+        <Link to="/" onClick={onPick} className={tileClass}>
+          <Globe size={17} className="shrink-0 text-champagne" /> Zur Website
+        </Link>
+        <button type="button" onClick={logout} className={tileClass}>
+          <LogOut size={17} className="shrink-0 text-champagne" /> Abmelden
+        </button>
+      </div>
     </>
   );
 }

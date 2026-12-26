@@ -6,7 +6,7 @@ import { de } from "date-fns/locale";
 import { VisitorsPerDayChart } from "@/components/admin/visitors-per-day-chart";
 import { getHomepageVisitStats } from "@/lib/visitor-stats.functions";
 
-/** Besucher-Karte: auf der Admin-Startseite und auf /admin/statistik. */
+/** Besucher-Karte: nur auf /admin/statistik (auf Wunsch nicht mehr in der Übersicht). */
 export function HomepageVisitorStatsCard() {
   const getStats = useServerFn(getHomepageVisitStats);
   const q = useQuery({

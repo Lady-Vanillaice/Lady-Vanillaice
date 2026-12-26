@@ -1,5 +1,5 @@
 import { TodayFocus } from "@/components/admin/TodayFocus";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -7,17 +7,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { listAdminAccessRequests, decideAdminAccessRequest } from "@/lib/admin-access.functions";
 import { createStudio, deleteStudio, listStudios } from "@/lib/studio.functions";
 import { listCashBookEntries } from "@/lib/cashbook.functions";
-import { HomepageVisitorStatsCard } from "@/components/admin/homepage-visitor-stats";
-import { BusinessStatisticsDashboard } from "@/components/admin/business-statistics-dashboard";
 import {
   getPushConfiguration,
   removePushSubscription,
   savePushSubscription,
   sendTestPush,
 } from "@/lib/push-notifications.functions";
-import { PageHeader } from "@/components/site/PageHeader";
 import {
-  Luggage, LogOut, Calendar, Mail, ShieldCheck, CheckCircle2, XCircle, MessageSquare, Quote,
+  Luggage, Calendar, Mail, ShieldCheck, CheckCircle2, XCircle, MessageSquare, Quote,
   BookOpen, Camera, Sparkles, Wallet, RotateCcw, CalendarClock, Users, Clock3, BadgeEuro,
   CircleAlert, ArrowRight, ChevronDown, Download, Share, Bell, BellOff, Send, Building2, Plus, Trash2,
 } from "lucide-react";
@@ -166,23 +163,13 @@ function PostSessionWhatsApp() {
 }
 
 function AdminHubPage() {
-  const navigate = useNavigate();
-  async function onLogout() { await supabase.auth.signOut(); navigate({ to: "/" }); }
   return <>
-    <PageHeader eyebrow="Admin-Bereich" title={<>Dein <em className="font-script gold-text not-italic">Cockpit</em></>} intro="Termine, Anfragen und Zahlungen schnell finden und bearbeiten." />
-    <section className="py-10 sm:py-14"><div className="container-luxe">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-        <Link to="/" className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">Zur Website</Link>
-        <button onClick={onLogout} className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]"><LogOut size={12} /> Abmelden</button>
-      </div>
-
+    <section className="pt-28 pb-10 sm:pb-14"><div className="container-luxe">
       <InstallAdminApp />
       <PushNotificationsCard />
 
       <PostSessionWhatsApp />
       <DashboardOverview />
-      <BusinessStatisticsDashboard />
-      <HomepageVisitorStats />
 
       <section className="mb-10">
         <div className="flex items-baseline justify-between flex-wrap gap-2 mb-4 pb-3 border-b border-champagne/15">
@@ -237,10 +224,6 @@ function AdminHubPage() {
   </>;
 }
 
-
-function HomepageVisitorStats() {
-  return <HomepageVisitorStatsCard />;
-}
 
 function StudioManagement() {
   const qc = useQueryClient(); const list = useServerFn(listStudios); const create = useServerFn(createStudio); const remove = useServerFn(deleteStudio);

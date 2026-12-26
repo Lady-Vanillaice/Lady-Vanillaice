@@ -50,14 +50,11 @@ const groups = `const HUB_GROUPS: HubGroup[] = [
 text = text.slice(0, groupsStart) + groups + text.slice(groupsEnd + 2);
 
 const hubStart = text.indexOf("function AdminHubPage() {");
-const visitorStatsMarker = "function HomepageVisitorStats() {";
 const studioMarker = "function StudioManagement() {";
-const visitorStatsStart = text.indexOf(visitorStatsMarker, hubStart);
-const hubEnd = visitorStatsStart >= 0 ? visitorStatsStart : text.indexOf(studioMarker, hubStart);
+const hubEnd = text.indexOf(studioMarker, hubStart);
 if (hubStart < 0 || hubEnd < 0) throw new Error("AdminHubPage not found");
 
 const hub = `function AdminHubPage() { /* Weitere Admin-Bereiche */
-  const navigate = useNavigate();
   // Die Suche wurde auf Wunsch entfernt; alle Bereiche sind immer sichtbar.
   // Die folgende Zeile bleibt als Markierung stehen, damit fix-admin-hub-search.mjs
   // die alte Suche nicht wieder einbaut: const [adminSearch, setAdminSearch] = useState("");
@@ -70,29 +67,16 @@ const hub = `function AdminHubPage() { /* Weitere Admin-Bereiche */
     ),
   })).filter(group => group.cards.length > 0);
 
-  async function onLogout() { await supabase.auth.signOut(); navigate({ to: "/" }); }
-
   return <>
-    <PageHeader
-      eyebrow="Admin-Bereich"
-      title={<>Alles auf <em className="font-script gold-text not-italic">einen Blick</em></>}
-      intro="Einfach von oben nach unten: Heute planen, Anfragen bearbeiten, Kunden finden, Zahlungen verwalten und Website pflegen."
-    />
-    <section className="py-8 sm:py-12"><div className="container-luxe max-w-6xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <Link to="/" className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">Zur Website</Link>
-        <button onClick={onLogout} className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]"><LogOut size={12} /> Abmelden</button>
-      </div>
-
+    {/* Beginnt direkt mit dem Tagesüberblick; Schnell-Knöpfe, „Zur Website“ und „Abmelden“ stehen in AdminBottomNav unter „Mehr“. */}
+    <section className="pt-28 pb-8 sm:pb-12"><div className="container-luxe max-w-6xl">
       <section className="mb-10">
         <div className="mb-4">
           <div className="eyebrow">Heute wichtig</div>
-          <h2 className="font-display text-2xl sm:text-3xl gold-text mt-1">Dein Tagesüberblick</h2>
+          <h1 className="font-display text-2xl sm:text-3xl gold-text mt-1">Dein Tagesüberblick</h1>
         </div>
         <TodayFocus />
         <DashboardOverview />
-        <HomepageVisitorStats />
-        <BusinessStatisticsDashboard />
       </section>
 
       <section className="mb-12">
