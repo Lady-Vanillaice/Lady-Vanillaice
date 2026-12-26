@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { ArrowLeft, Search, Mail, Phone, User, Save, X, CalendarCheck, Star, ShieldAlert, HeartPulse, KeyRound, FileDown, MessageCircle, Crown, NotebookPen, Pencil, Luggage } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
+import { getChatCustomer } from "@/lib/chat.functions";
 import { listCustomers, listCustomerVisitRecords, upsertCustomerNote, type CustomerRow } from "@/lib/customers.functions";
 import { getBookingDetail } from "@/lib/booking.functions";
 import { customersForBooking } from "@/lib/booking-customer-match";
@@ -17,7 +18,9 @@ import { customersForBooking } from "@/lib/booking-customer-match";
 export const Route = createFileRoute("/_authenticated/admin/kunden")({
   // ?buchung=<id>: direkt den Kunden dieser Buchung zeigen (Knopf in den Buchungsdetails).
   // &von=packliste: gleich „Spezielle Wünsche“ öffnen, der Zurück-Pfeil führt wieder zur Packliste.
-  validateSearch: (s: Record<string, unknown>): { buchung?: string; von?: "packliste" } =>
+  // ?chat=<id>: den Kunden zeigen, der aus diesem Homepage-Chat gespeichert wurde.
+  validateSearch: (s: Record<string, unknown>): { buchung?: string; von?: "packliste"; chat?: string } =>
+    typeof s.chat === "string" && /^[a-f0-9]{32}$/.test(s.chat) ? { chat: s.chat } :
     typeof s.buchung === "string" && /^[0-9a-f-]{36}$/i.test(s.buchung)
       ? { buchung: s.buchung, ...(s.von === "packliste" ? { von: "packliste" as const } : {}) }
       : {},
@@ -28,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/admin/kunden")({
 });
 
 function AdminKundenPage() {
-  const { buchung, von } = Route.useSearch();
+  const { buchung, von, chat } = Route.useSearch();
   const fromPackingList = von === "packliste";
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -65,7 +68,17 @@ function AdminKundenPage() {
           (bookingQ.data as { customerProfile?: { email: string } | null }).customerProfile?.email ?? null,
         )
       : null;
-  const openKey = openEmail === undefined ? bookingMatch?.customers[0]?.email.toLowerCase() ?? null : openEmail;
+  const chatCustomerFn = useServerFn(getChatCustomer);
+  const chatQ = useQuery({
+    queryKey: ["admin-chat-customer", chat],
+    queryFn: () => chatCustomerFn({ data: { id: chat! } }),
+    enabled: !!chat,
+    refetchOnMount: "always",
+  });
+  const chatCustomer = chat && chatQ.data && listQ.data && listQ.isFetchedAfterMount
+    ? listQ.data.find((c) => c.email.toLowerCase() === chatQ.data!.email) ?? null
+    : null;
+  const openKey = openEmail === undefined && chatCustomer ? chatCustomer.email.toLowerCase() : openEmail === undefined ? bookingMatch?.customers[0]?.email.toLowerCase() ?? null : openEmail;
   const backToBooking = () =>
     fromPackingList ? navigate({ to: "/admin/packliste" }) : navigate({ to: "/admin/buchung/$id", params: { id: buchung! } });
 
@@ -314,6 +327,32 @@ function AdminKundenPage() {
       </div>
     );
   };
+
+  if (chat) {
+    const loadError = listQ.error ?? chatQ.error;
+    return (
+      <section className="min-h-screen pt-28 pb-16">
+        <div className="container-luxe max-w-3xl">
+          <a href={`/admin/chat?c=${chat}`} className="btn-outline-gold !py-3 !px-4 !text-[0.65rem]">
+            <ArrowLeft size={16} /> Zurück zum Chat
+          </a>
+          <h1 className="mb-6 mt-8 font-display text-4xl leading-tight text-vanilla">Kundenprofil</h1>
+          {loadError ? (
+            <p className="text-sm text-bordeaux">{(loadError as Error).message}</p>
+          ) : chatQ.isLoading || !listQ.isFetchedAfterMount ? (
+            <p className="text-vanilla/50 text-sm">Lade…</p>
+          ) : chatCustomer ? (
+            renderCustomer(chatCustomer)
+          ) : (
+            <p className="text-vanilla/50 text-sm border border-dashed border-champagne/20 p-6 text-center">Zu diesem Chat gibt es keinen Kunden mehr.</p>
+          )}
+          <Link to="/admin/kunden" search={{}} onClick={() => setOpenEmail(undefined)} className="mt-8 inline-block text-[0.65rem] uppercase tracking-[0.14em] text-champagne/80 hover:text-champagne">
+            Alle Kunden anzeigen →
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   if (buchung) {
     const loadError = listQ.error ?? bookingQ.error;

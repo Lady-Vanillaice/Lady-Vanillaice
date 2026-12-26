@@ -23,6 +23,8 @@ function visitorView(chat: any) {
     id: chat.id as string,
     name: chat.name as string,
     hasEmail: Boolean(chat.email),
+    // Nur ob Fragen offen sind – die Antworten selbst werden nie zurückgeschickt.
+    profileRequested: chat.profile?.status === "requested",
     messages: (chat.messages ?? []).map((m: any) => ({ id: m.id, from: m.from, text: m.text, at: m.at })) as {
       id: string; from: "visitor" | "admin"; text: string; at: string;
     }[],
@@ -74,7 +76,7 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
     let chat = data.id ? await readChat(bucket, data.id) : null;
     if (data.website) {
       // Bot: so tun, als hätte es geklappt.
-      return { id: data.id ?? newChatId(), name: data.name ?? "", hasEmail: false, messages: [] };
+      return { id: data.id ?? newChatId(), name: data.name ?? "", hasEmail: false, profileRequested: false, messages: [] };
     }
     if (!chat) {
       const name = (data.name ?? "").trim();
@@ -94,6 +96,38 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
     }
 
     await appendVisitorMessage(bucket, chat, data.text, en);
+    return visitorView(chat);
+  });
+
+/** Besucher: Fragen für den Termin beantworten (nur, wenn sie im Chat gestellt wurden). */
+export const sendVisitorProfile = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({
+      id: chatId,
+      vorlieben: z.string().trim().min(3).max(1500),
+      tabus: z.string().trim().min(2).max(1500),
+      gesundheit: z.string().trim().max(1000).optional().nullable(),
+      safeword: z.string().trim().max(60).optional().nullable(),
+      phone: z.string().trim().max(50).optional().nullable(),
+      email: z.union([z.string().trim().email().max(200), z.literal("")]).optional().nullable(),
+      consent: z.literal(true),
+      lang: z.enum(["de", "en"]).default("de"),
+    }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const en = data.lang === "en";
+    const { enforceRateLimit } = await import("./rate-limit.server");
+    await enforceRateLimit("chat-profile", 10, 60, data.lang);
+    const db = await publicDb();
+    const { chatBucket, readChat, applyProfileAnswers, appendVisitorMessage } = await import("./chat.server");
+    const bucket = await chatBucket(db);
+    const chat = bucket ? await readChat(bucket, data.id) : null;
+    if (!bucket || !chat) throw new Error(en ? "Chat not found." : "Chat nicht gefunden.");
+    if (chat.profile?.status !== "requested") return visitorView(chat);
+    if (data.email?.trim() && !chat.email) chat.email = data.email.trim();
+    applyProfileAnswers(chat, data);
+    // Im Chatverlauf und in der Push-Nachricht steht nur, DASS geantwortet wurde.
+    await appendVisitorMessage(bucket, chat, en ? "✓ I've answered your questions." : "✓ Ich habe deine Fragen beantwortet.", en);
     return visitorView(chat);
   });
 
@@ -152,6 +186,98 @@ export const sendAdminChatReply = createServerFn({ method: "POST" })
     if (!chat) throw new Error("Chat nicht gefunden.");
     const { mailed } = await appendAdminMessage(bucket, chat, data.text);
     return { ok: true, mailed };
+  });
+
+/** Admin: dem Gast die Fragen zu Vorlieben, Tabus usw. in den Chat schicken. */
+export const requestChatProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: chatId }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { chatBucket, readChat, requestProfile, appendAdminMessage } = await import("./chat.server");
+    const bucket = await chatBucket(db);
+    const chat = bucket ? await readChat(bucket, data.id) : null;
+    if (!bucket || !chat) throw new Error("Chat nicht gefunden.");
+    if (chat.profile?.status === "requested") return { ok: true, mailed: false };
+    const { mailed } = await appendAdminMessage(bucket, chat, requestProfile(chat));
+    return { ok: true, mailed };
+  });
+
+/**
+ * Admin: aus dem Chat einen Kunden anlegen oder einen vorhandenen ergänzen.
+ * Vorhandene Angaben werden nie überschrieben, Neues wird angehängt.
+ */
+export const saveChatCustomer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      id: chatId,
+      /** Kennung des vorhandenen Kunden, leer = neu anlegen. */
+      existingEmail: z.string().trim().email().max(255).optional().nullable(),
+      name: z.string().trim().min(2, "Bitte gib ein Pseudonym an.").max(200),
+      phone: z.string().trim().max(50).optional().nullable(),
+      vorlieben: z.string().trim().max(4000).optional().nullable(),
+      tabus: z.string().trim().max(4000).optional().nullable(),
+      gesundheit: z.string().trim().max(4000).optional().nullable(),
+      safeword: z.string().trim().max(200).optional().nullable(),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { chatBucket, readChat, writeChat } = await import("./chat.server");
+    const bucket = await chatBucket(db);
+    const chat = bucket ? await readChat(bucket, data.id) : null;
+    if (!bucket || !chat) throw new Error("Chat nicht gefunden.");
+    // Ohne E-Mail bekommt der Kunde eine feste Kennung aus dem Chat, damit
+    // mehrmaliges Speichern keinen zweiten Eintrag anlegt.
+    const email = (data.existingEmail || chat.email || `chat+${chat.id.slice(0, 12)}@intern.local`).toLowerCase();
+    const { profileFromMessage, saveCustomerProfile } = await import("./remember-customer-profile");
+    // Angaben, die bisher nur in früheren Buchungen stehen, mitnehmen (neueste zuerst).
+    const known: Partial<ReturnType<typeof profileFromMessage>> = {};
+    const { data: bookings, error: bookingsError } = await db
+      .from("bookings")
+      .select("message")
+      .ilike("guest_email", email.replace(/[%_\\]/g, "\\$&"))
+      .eq("status", "confirmed")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (bookingsError) throw new Error("Die früheren Angaben konnten nicht geladen werden. Bitte versuch es noch einmal.");
+    for (const booking of bookings ?? []) {
+      const found = profileFromMessage(booking.message);
+      for (const key of Object.keys(found) as Array<keyof typeof found>) known[key] ||= found[key];
+    }
+    await saveCustomerProfile(db, {
+      email,
+      name: data.name,
+      alias: chat.name,
+      phone: data.phone,
+      vorlieben: data.vorlieben,
+      tabus: data.tabus,
+      gesundheit: data.gesundheit,
+      safeword: data.safeword,
+      known,
+      mode: "merge",
+      emailOnly: true,
+      sourceLabel: "Chat",
+      dateLabel: new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }),
+    });
+    // Frisch lesen, damit eine gerade eingegangene Nachricht nicht verloren geht.
+    const fresh = (await readChat(bucket, data.id)) ?? chat;
+    fresh.customer = { email, name: data.name, savedAt: new Date().toISOString() };
+    await writeChat(bucket, fresh);
+    return { ok: true, email };
+  });
+
+/** Admin: welcher Kunde wurde aus diesem Chat gespeichert? */
+export const getChatCustomer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: chatId }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { chatBucket, readChat } = await import("./chat.server");
+    const bucket = await chatBucket(db);
+    const chat = bucket ? await readChat(bucket, data.id) : null;
+    return chat?.customer ? { email: chat.customer.email.toLowerCase() } : null;
   });
 
 /** Admin: Chat löschen. */
