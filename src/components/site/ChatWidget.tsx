@@ -110,7 +110,7 @@ export function ChatWidget() {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim() || sending) return;
-    if (!chatId && name.trim().length < 2) { setError(tr("Bitte gib deinen Namen an.", "Please enter your name.")); return; }
+    if (!chatId && name.trim().length < 2) { setError(tr("Bitte gib einen Namen oder ein Pseudonym an.", "Please enter a name or pseudonym.")); return; }
     setSending(true);
     setError(null);
     try {
@@ -177,8 +177,8 @@ export function ChatWidget() {
             {messages.length === 0 && (
               <p className="text-xs text-vanilla/60 leading-relaxed">
                 {tr(
-                  "Schreib mir deine Frage oder deinen Wunsch. Deine Antwort siehst du hier im Chat – auch wenn du später wiederkommst.",
-                  "Write me your question or wish. You'll see my reply here in the chat – even if you come back later.",
+                  "Schreib mir ganz offen deine Frage oder deinen Wunsch. Ein Pseudonym reicht, deinen echten Namen brauchst du nicht zu nennen. Deine Antwort siehst du hier im Chat – auch wenn du später wiederkommst.",
+                  "Feel free to write me your question or wish. A pseudonym is enough, you don't have to give your real name. You'll see my reply here in the chat – even if you come back later.",
                 )}
               </p>
             )}
@@ -202,7 +202,7 @@ export function ChatWidget() {
           <form onSubmit={send} className="border-t border-champagne/20 px-4 py-3 space-y-2">
             {!chatId && (
               <div className="grid grid-cols-2 gap-2">
-                <input className="input-luxe w-full !text-sm" placeholder={tr("Dein Name *", "Your name *")} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="nickname" />
+                <input className="input-luxe w-full !text-sm" placeholder={tr("Pseudonym *", "Pseudonym *")} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="nickname" />
                 <input className="input-luxe w-full !text-sm" type="email" placeholder={tr("E-Mail (optional)", "E-mail (optional)")} value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} autoComplete="email" />
               </div>
             )}
