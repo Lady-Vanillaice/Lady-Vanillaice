@@ -660,10 +660,13 @@ export function ManualBookingForm({
   pending,
   customers = [],
   studios = DEFAULT_STUDIOS,
+  initialCustomer = null,
 }: {
   onCreate: (v: ManualBookingValues) => Promise<unknown>;
   pending: boolean;
   customers?: CustomerRow[];
+  /** Kunde aus dem Homepage-Chat: Formular gleich mit seinen Angaben füllen. */
+  initialCustomer?: CustomerRow | null;
   studios?: StudioOption[];
 }) {
   const [date, setDate] = useState("");
@@ -759,6 +762,12 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
     ].filter(Boolean).join("\n"));
     setCustomerOpen(false);
   };
+
+  useEffect(() => {
+    if (!initialCustomer) return;
+    selectCustomer(initialCustomer);
+    setSource("Homepage-Chat");
+  }, [initialCustomer?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -1130,6 +1139,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
             <option>Telegram</option>
             <option>Instagram</option>
             <option>Twitter</option>
+            <option>Homepage-Chat</option>
             <option>Persönlich</option>
             <option>Kollegin</option>
           </select>

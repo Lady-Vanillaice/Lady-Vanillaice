@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Copy, Mail, Send, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { deleteAdminChat, listAdminChats, markAdminChatRead, sendAdminChatReply } from "@/lib/chat.functions";
+import { ChatCustomerPanel } from "@/components/admin/chat-customer-panel";
 import { CHAT_INVITE_LINK, CHAT_INVITE_TEXT } from "@/lib/chat-invite";
 
 export const Route = createFileRoute("/_authenticated/admin/chat")({
@@ -72,7 +73,7 @@ function AdminChatPage() {
                         }`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium text-vanilla truncate">{c.name}{c.appointment && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Termin</span>}</span>
+                          <span className="font-medium text-vanilla truncate">{c.name}{c.appointment && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Termin</span>}{c.profile?.status === "answered" && !c.customer && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Angaben da</span>}{c.customer && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Kunde</span>}</span>
                           <span className="text-[0.65rem] text-vanilla/45 shrink-0">{when(c.updated_at)}</span>
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-2">
@@ -222,6 +223,7 @@ function ChatDetail({ chat, onBack }: { chat: ChatRow; onBack: () => void }) {
           </div>
         ))}
       </div>
+      {!chat.appointment && <ChatCustomerPanel chat={chat} />}
       <form
         onSubmit={(e) => { e.preventDefault(); if (text.trim()) reply.mutate(); }}
         className="border-t border-champagne/15 p-3 space-y-2"

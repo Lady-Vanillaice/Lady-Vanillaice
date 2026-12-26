@@ -11,6 +11,19 @@ const SITE = "https://www.lady-vanillaice.com";
 
 export type ChatMessage = { id: string; from: "visitor" | "admin"; text: string; at: string };
 
+/** Angaben für den Termin, die der Gast auf Anfrage im Chat ausfüllt. */
+export type ChatProfile = {
+  /** requested = Fragen stehen im Chat, answered = Gast hat geantwortet. */
+  status: "requested" | "answered";
+  requestedAt: string;
+  answeredAt: string | null;
+  vorlieben: string | null;
+  tabus: string | null;
+  gesundheit: string | null;
+  safeword: string | null;
+  phone: string | null;
+};
+
 export type ChatConversation = {
   id: string;
   name: string;
@@ -25,6 +38,9 @@ export type ChatConversation = {
   messages: ChatMessage[];
   /** Gehört der Chat zu einer Termin-Seite, steht hier die Buchung. */
   appointment?: { bookingId: string; token: string } | null;
+  profile?: ChatProfile | null;
+  /** Kunde im CRM, der aus diesem Chat angelegt oder ergänzt wurde. */
+  customer?: { email: string; name: string; savedAt: string } | null;
 };
 
 export const CHAT_ID_RE = /^[a-f0-9]{32}$/;
@@ -117,6 +133,39 @@ export function newChat(input: Pick<ChatConversation, "name" | "email" | "lang" 
 /** Link, über den der Gast seinen Chat wiederfindet. */
 export function chatLink(chat: ChatConversation) {
   return chat.appointment ? `${SITE}/termin/${chat.appointment.token}#chat` : `${SITE}/?chat=${chat.id}`;
+}
+
+/** Admin: dem Gast die Fragen für den Termin in den Chat stellen. */
+export function requestProfile(chat: ChatConversation) {
+  chat.profile = {
+    vorlieben: null, tabus: null, gesundheit: null, safeword: null, phone: null, answeredAt: null,
+    ...chat.profile,
+    status: "requested",
+    requestedAt: new Date().toISOString(),
+  };
+  return chat.lang === "en"
+    ? "So that I can prepare well for our session, I've put a few short questions for you here in the chat. A pseudonym is all you need, and only I can read your answers."
+    : "Damit ich mich gut auf unseren Termin vorbereiten kann, habe ich dir hier im Chat ein paar kurze Fragen hinterlegt. Ein Pseudonym reicht völlig, und deine Antworten lese nur ich.";
+}
+
+export type ProfileAnswers = Partial<Pick<ChatProfile, "vorlieben" | "tabus" | "gesundheit" | "safeword" | "phone">>;
+
+/** Antworten übernehmen. Frühere Angaben gehen dabei nie verloren, sie werden ergänzt. */
+export function applyProfileAnswers(chat: ChatConversation, answers: ProfileAnswers) {
+  const profile = chat.profile;
+  if (!profile) return;
+  const add = (old: string | null, value?: string | null) => {
+    const next = value?.trim() || null;
+    if (!next || !old) return next ?? old;
+    return old.includes(next) ? old : `${old}\n\nErgänzung:\n${next}`;
+  };
+  profile.vorlieben = add(profile.vorlieben, answers.vorlieben);
+  profile.tabus = add(profile.tabus, answers.tabus);
+  profile.gesundheit = add(profile.gesundheit, answers.gesundheit);
+  profile.safeword = answers.safeword?.trim() || profile.safeword;
+  profile.phone = answers.phone?.trim() || profile.phone;
+  profile.status = "answered";
+  profile.answeredAt = new Date().toISOString();
 }
 
 /** Nachricht des Gastes anhängen, speichern und (gebremst) per Push melden. */

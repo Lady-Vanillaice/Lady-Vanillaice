@@ -25,6 +25,16 @@ export type RememberProfileInput = {
   dateLabel?: string | null;
   /** Zuerst den Kunden mit diesem Namen suchen (z. B. nach Umbenennen auf den echten Namen). */
   preferName?: boolean;
+  /** Nur über die E-Mail/Kennung zuordnen, nie über den Namen (Kunde wurde bereits ausgewählt). */
+  emailOnly?: boolean;
+  /** Telefonnummer: füllt nur ein leeres Feld. */
+  phone?: string | null;
+  /** Weiterer Name, unter dem der Kunde geschrieben hat (wird als Pseudonym gemerkt). */
+  alias?: string | null;
+  /** Bisher nur aus früheren Buchungen bekannte Angaben; bleiben erhalten, wenn beim Kunden noch nichts steht. */
+  known?: Partial<Record<"vorlieben" | "tabus" | "gesundheit" | "safeword", string | null>>;
+  /** Woher Ergänzungen kommen, z. B. „Buchung“ (Standard) oder „Chat“. */
+  sourceLabel?: string;
 };
 
 const SECTION_HEADINGS = ["Vorlieben & Wünsche", "Vorlieben", "Tabus & Grenzen", "Tabus", "Gesundheitliche Hinweise", "Safeword"];
@@ -59,98 +69,119 @@ const norm = (value: string) => value.toLocaleLowerCase("de-DE").replace(/\s+/g,
 
 export async function rememberCustomerProfile(supabase: any, input: RememberProfileInput) {
   try {
-    const email = (input.email ?? "").trim().toLowerCase();
-    if (!email) return;
-    const incoming = {
-      vorlieben: clean(input.vorlieben),
-      tabus: clean(input.tabus),
-      gesundheit: clean(input.gesundheit),
-      safeword: clean(input.safeword),
-    };
-    if (!incoming.vorlieben && !incoming.tabus && !incoming.gesundheit && !incoming.safeword) return;
-    const name = input.name?.trim() || null;
-    const escapeLike = (value: string) => value.replace(/[%_\\]/g, "\\$&");
-
-    const load = async (column: "email" | "pseudonym", value: string) => {
-      const full = await supabase
-        .from("customer_notes")
-        .select("id, email, pseudonym, vorlieben, tabus, gesundheit, safeword, admin_note")
-        .ilike(column, escapeLike(value))
-        .limit(1);
-      if (!full.error) return { row: full.data?.[0] ?? null, extraColumns: true };
-      if (!isMissingColumn(full.error.message)) throw new Error(full.error.message);
-      const legacy = await supabase
-        .from("customer_notes")
-        .select("id, email, pseudonym, vorlieben, tabus, admin_note")
-        .ilike(column, escapeLike(value))
-        .limit(1);
-      if (legacy.error) throw new Error(legacy.error.message);
-      return { row: legacy.data?.[0] ?? null, extraColumns: false };
-    };
-
-    let found = await load("email", email);
-    // Kein Eintrag zur E-Mail (z. B. manueller Termin oder neue Adresse) oder
-    // ausdrücklich gewünscht: über den Namen dem bestehenden Kunden zuordnen,
-    // statt einen zweiten Eintrag anzulegen.
-    // Ohne Treffer zur E-Mail nur bei manuellen Terminen oder vollem Namen
-    // (Vor- und Nachname), damit Fantasienamen wie „Sklave“ nicht beim
-    // falschen Kunden landen.
-    const looksLikeFullName = !!name && name.trim().split(/\s+/).length >= 2;
-    const allowNameFallback = /@intern\.local$/i.test(email) || looksLikeFullName;
-    if (((!found.row && allowNameFallback) || input.preferName) && name && name.length >= 2) {
-      const byName = await load("pseudonym", name);
-      if (byName.row) found = byName;
-    }
-    const existing = found.row as Record<string, string | null> | null;
-
-    const merge = (oldValue: string | null | undefined, newValue: string | null) => {
-      const old = oldValue?.trim() || null;
-      if (!newValue) return old;
-      if (!old || input.mode === "replace") return newValue;
-      if (norm(old).includes(norm(newValue))) return old;
-      if (norm(newValue).includes(norm(old))) return newValue;
-      return `${old}\n\nNeu aus Buchung${input.dateLabel ? ` (${input.dateLabel})` : ""}:\n${newValue}`;
-    };
-
-    const payload: Record<string, string | null> = {
-      vorlieben: merge(existing?.vorlieben, incoming.vorlieben),
-      tabus: merge(existing?.tabus, incoming.tabus),
-    };
-    if (!existing?.pseudonym && name) payload.pseudonym = name;
-
-    const { adminNote, specialRules } = splitCustomerAdminNote(existing?.admin_note);
-    const extras = splitCustomerProfileExtras(adminNote);
-    // Sachen zum Anziehen/Mitbringen automatisch unter „Spezielle Wünsche“ (Packliste) ergänzen.
-    const wuensche = addDetectedWishes(extras.wuensche, incoming.vorlieben, existing?.vorlieben, payload.tabus);
-    const wishesChanged = wuensche !== extras.wuensche;
-
-    if (found.extraColumns) {
-      payload.gesundheit = merge(existing?.gesundheit, incoming.gesundheit);
-      payload.safeword = merge(existing?.safeword, incoming.safeword);
-      if (wishesChanged) {
-        payload.admin_note = combineCustomerAdminNote(
-          combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, extras.pseudonyme, extras.utensilien, wuensche),
-          specialRules,
-        );
-      }
-    } else if (incoming.gesundheit || incoming.safeword || wishesChanged) {
-      // Ältere Datenbank ohne eigene Spalten: in festen Blöcken in der Notiz.
-      payload.admin_note = combineCustomerAdminNote(
-        combineCustomerProfileExtras(extras.note, merge(extras.gesundheit, incoming.gesundheit), merge(extras.safeword, incoming.safeword), extras.pseudonyme, extras.utensilien, wuensche),
-        specialRules,
-      );
-    }
-
-    if (existing?.id) {
-      const { error } = await supabase.from("customer_notes").update(payload).eq("id", existing.id);
-      if (error) throw new Error(error.message);
-    } else {
-      const { error } = await supabase.from("customer_notes").insert({ email, pseudonym: name, ...payload });
-      if (error) throw new Error(error.message);
-    }
+    await saveCustomerProfile(supabase, input);
   } catch (error) {
     console.error("[rememberCustomerProfile]", error instanceof Error ? error.message : error);
   }
+}
+
+/** Wie rememberCustomerProfile, meldet Fehler aber weiter (z. B. beim Anlegen aus dem Chat). */
+export async function saveCustomerProfile(supabase: any, input: RememberProfileInput) {
+  const email = (input.email ?? "").trim().toLowerCase();
+  if (!email) return;
+  const incoming = {
+    vorlieben: clean(input.vorlieben),
+    tabus: clean(input.tabus),
+    gesundheit: clean(input.gesundheit),
+    safeword: clean(input.safeword),
+  };
+  const phone = input.phone?.trim() || null;
+  // Aus dem Chat darf ein Kunde auch nur mit Namen angelegt werden.
+  if (!input.emailOnly && !incoming.vorlieben && !incoming.tabus && !incoming.gesundheit && !incoming.safeword) return;
+  const name = input.name?.trim() || null;
+  const escapeLike = (value: string) => value.replace(/[%_\\]/g, "\\$&");
+
+  const load = async (column: "email" | "pseudonym", value: string) => {
+    const full = await supabase
+      .from("customer_notes")
+      .select("id, email, pseudonym, vorlieben, tabus, gesundheit, safeword, admin_note")
+      .ilike(column, escapeLike(value))
+      .limit(1);
+    if (!full.error) return { row: full.data?.[0] ?? null, extraColumns: true };
+    if (!isMissingColumn(full.error.message)) throw new Error(full.error.message);
+    const legacy = await supabase
+      .from("customer_notes")
+      .select("id, email, pseudonym, vorlieben, tabus, admin_note")
+      .ilike(column, escapeLike(value))
+      .limit(1);
+    if (legacy.error) throw new Error(legacy.error.message);
+    return { row: legacy.data?.[0] ?? null, extraColumns: false };
+  };
+
+  let found = await load("email", email);
+  // Kein Eintrag zur E-Mail (z. B. manueller Termin oder neue Adresse) oder
+  // ausdrücklich gewünscht: über den Namen dem bestehenden Kunden zuordnen,
+  // statt einen zweiten Eintrag anzulegen.
+  // Ohne Treffer zur E-Mail nur bei manuellen Terminen oder vollem Namen
+  // (Vor- und Nachname), damit Fantasienamen wie „Sklave“ nicht beim
+  // falschen Kunden landen.
+  const looksLikeFullName = !!name && name.trim().split(/\s+/).length >= 2;
+  const allowNameFallback = /@intern\.local$/i.test(email) || looksLikeFullName;
+  if (!input.emailOnly && ((!found.row && allowNameFallback) || input.preferName) && name && name.length >= 2) {
+    const byName = await load("pseudonym", name);
+    if (byName.row) found = byName;
+  }
+  const existing = found.row as Record<string, string | null> | null;
+
+  const merge = (oldValue: string | null | undefined, newValue: string | null) => {
+    const old = oldValue?.trim() || null;
+    if (!newValue) return old;
+    if (!old || input.mode === "replace") return newValue;
+    if (norm(old).includes(norm(newValue))) return old;
+    if (norm(newValue).includes(norm(old))) return newValue;
+    return `${old}\n\nNeu aus ${input.sourceLabel ?? "Buchung"}${input.dateLabel ? ` (${input.dateLabel})` : ""}:\n${newValue}`;
+  };
+
+  // Safeword bleibt einzeilig (Termin-Formular liest nur eine Zeile), das neueste steht vorn.
+  const mergeSafeword = (oldValue: string | null | undefined, newValue: string | null) => {
+    const old = oldValue?.trim() || null;
+    if (!input.sourceLabel || !old || !newValue || input.mode === "replace") return merge(old, newValue);
+    return norm(old).includes(norm(newValue)) ? old : `${newValue} (neu aus ${input.sourceLabel}, vorher: ${old.replace(/\s*\n+\s*/g, " ")})`;
+  };
+
+  const payload: Record<string, string | null> = {
+    vorlieben: merge(existing?.vorlieben || input.known?.vorlieben, incoming.vorlieben),
+    tabus: merge(existing?.tabus || input.known?.tabus, incoming.tabus),
+  };
+  if (!existing?.pseudonym && name) payload.pseudonym = name;
+
+  const { adminNote, specialRules } = splitCustomerAdminNote(existing?.admin_note);
+  const extras = splitCustomerProfileExtras(adminNote);
+  // Sachen zum Anziehen/Mitbringen automatisch unter „Spezielle Wünsche“ (Packliste) ergänzen.
+  const wuensche = addDetectedWishes(extras.wuensche, incoming.vorlieben, existing?.vorlieben, payload.tabus);
+  const wishesChanged = wuensche !== extras.wuensche;
+
+  if (found.extraColumns) {
+    payload.gesundheit = merge(existing?.gesundheit || extras.gesundheit || input.known?.gesundheit, incoming.gesundheit);
+    payload.safeword = mergeSafeword(existing?.safeword || extras.safeword || input.known?.safeword, incoming.safeword);
+    if (wishesChanged) {
+      payload.admin_note = combineCustomerAdminNote(
+        combineCustomerProfileExtras(extras.note, extras.gesundheit, extras.safeword, extras.pseudonyme, extras.utensilien, wuensche),
+        specialRules,
+      );
+    }
+  } else if (incoming.gesundheit || incoming.safeword || wishesChanged) {
+    // Ältere Datenbank ohne eigene Spalten: in festen Blöcken in der Notiz.
+    payload.admin_note = combineCustomerAdminNote(
+      combineCustomerProfileExtras(extras.note, merge(extras.gesundheit || input.known?.gesundheit, incoming.gesundheit), mergeSafeword(extras.safeword || input.known?.safeword, incoming.safeword), extras.pseudonyme, extras.utensilien, wuensche),
+      specialRules,
+    );
+  }
+
+  let noteId = existing?.id ?? null;
+  if (noteId) {
+    const { error } = await supabase.from("customer_notes").update(payload).eq("id", noteId);
+    if (error) throw new Error(error.message);
+  } else {
+    const { data: inserted, error } = await supabase.from("customer_notes").insert({ email, pseudonym: name, ...payload }).select("id").single();
+    if (error) throw new Error(error.message);
+    noteId = inserted?.id ?? null;
+  }
+  if (noteId && phone) {
+    const { error } = await supabase.from("customer_notes").update({ phone }).eq("id", noteId).or("phone.is.null,phone.eq.");
+    if (error) throw new Error(error.message);
+  }
+  if (noteId && input.alias?.trim()) await addAliasToNote(supabase, noteId, input.alias, existing?.pseudonym || name || "");
 }
 
 /**

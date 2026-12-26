@@ -3,11 +3,12 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageCircle, Send, X, Copy, Check } from "lucide-react";
 import { useLang } from "@/i18n";
+import { ChatProfileForm } from "@/components/site/ChatProfileForm";
 import { getVisitorChat, sendVisitorMessage } from "@/lib/chat.functions";
 import { CHAT_INVITE_CODE } from "@/lib/chat-invite";
 
 type Msg = { id: string; from: "visitor" | "admin"; text: string; at: string };
-type Chat = { id: string; name: string; hasEmail: boolean; messages: Msg[] };
+type Chat = { id: string; name: string; hasEmail: boolean; profileRequested: boolean; messages: Msg[] };
 
 const ID_KEY = "lvi-chat-id";
 const SEEN_KEY = "lvi-chat-seen";
@@ -190,6 +191,7 @@ export function ChatWidget() {
                 </div>
               </div>
             ))}
+            {chat?.profileRequested && <ChatProfileForm key={chat.id} chatId={chat.id} hasEmail={chat.hasEmail} en={en} onDone={setChat} />}
             {messages.length > 0 && !messages.some((m) => m.from === "admin") && (
               <p className="text-[0.7rem] text-vanilla/50 pt-1">
                 {chat?.hasEmail
