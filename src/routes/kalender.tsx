@@ -12,7 +12,7 @@ import {
   getSlotAvailability,
 } from "@/lib/public-booking.functions";
 import { PageHeader } from "../components/site/PageHeader";
-import { ChevronLeft, ChevronRight, MapPin, Clock, Crown, CheckCircle2, Sparkles, Video } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, MapPin, Clock, Crown, CheckCircle2, Sparkles, Video } from "lucide-react";
 import { listCalendarCamTimes, type CalendarCamTime } from "@/lib/calendar-cam.functions";
 import {
   addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay,
@@ -889,9 +889,17 @@ function BookingPanel({
   const [proposed, setProposed] = useState<{ start: string; end: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [sessionType, setSessionType] = useState<"duo" | "single">("duo");
   const [prepPaket, setPrepPaket] = useState<PrepPaket | "">("");
   const duoIsOptional = Boolean(slot.duo_partner?.startsWith(OPTIONAL_DUO_PREFIX));
+  // Flex-Tage: Der Kunde muss selbst Single oder Duo ankreuzen (nichts ist vorausgewählt).
+  const [sessionChoice, setSessionChoice] = useState<"duo" | "single" | null>(null);
+  const [sessionChoiceMissing, setSessionChoiceMissing] = useState(false);
+  const sessionChoiceRef = useRef<HTMLDivElement>(null);
+  const sessionType = duoIsOptional ? sessionChoice : "duo";
+  useEffect(() => {
+    setSessionChoice(null);
+    setSessionChoiceMissing(false);
+  }, [slot.id]);
   const duoPartner = duoIsOptional ? slot.duo_partner?.slice(OPTIONAL_DUO_PREFIX.length) || null : slot.duo_partner;
   const applyingProposalRef = useRef(false);
 
@@ -1063,6 +1071,12 @@ function BookingPanel({
       safeword ? `Safeword:\n${safeword}` : null,
       note ? `Weitere Nachricht:\n${note}` : null,
     ].filter(Boolean).join("\n\n");
+    if (slot.is_duo && !sessionType) {
+      setSessionChoiceMissing(true);
+      setError(tr("Bitte kreuze oben noch an, ob du eine Single- oder Duo-Session möchtest.", "Please tick above whether you would like a single or duo session."));
+      sessionChoiceRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     const altParts: string[] = [];
     if (altDate) altParts.push(`Datum: ${altDate}${altTime ? ` um ${altTime}` : ""}`);
     if (altNote) altParts.push(altNote);
@@ -1138,7 +1152,7 @@ function BookingPanel({
         {slot.is_duo && <span className="mr-2 align-middle text-[0.6rem] uppercase tracking-[0.22em] text-champagne border border-champagne/40 px-2 py-1">{duoIsOptional ? "Flex" : "Duo"}</span>}
         {slot.is_content_shoot && <span className="mr-2 align-middle text-[0.6rem] uppercase tracking-[0.22em] text-champagne border border-champagne/40 px-2 py-1">Content</span>}
         {formatMunichDate(slot.starts_at, lang)}
-        {slot.is_duo && duoPartner && (
+        {slot.is_duo && duoPartner && sessionType !== "single" && (
           <span className="block font-script gold-text text-3xl mt-2">
             {tr("mit", "with")} {duoPartner}
           </span>
@@ -1161,38 +1175,45 @@ function BookingPanel({
       </div>
 
       {slot.is_duo && duoIsOptional && (
-        <div className="mb-5 border border-champagne/30 bg-champagne/[0.04] p-4">
-          <div className="eyebrow mb-2 text-champagne">{tr("Session-Art wählen", "Choose session type")}</div>
-          <p className="text-[0.7rem] text-vanilla/60 leading-relaxed mb-3">
-            {tr(`An diesem Termin ist eine Duo-Session möglich${duoPartner ? ` (mit ${duoPartner})` : ""}. Du kannst aber auch eine Single-Session nur mit mir buchen.`, `A duo session is possible on this date${duoPartner ? ` (with ${duoPartner})` : ""}. You can also book a single session with me only.`)}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <label className={`cursor-pointer border p-3 text-center text-xs transition ${
-              sessionType === "duo"
-                ? "border-champagne bg-champagne/15 text-vanilla"
-                : "border-champagne/25 text-vanilla/70 hover:border-champagne/50"
-            }`}>
-              <input
-                type="radio" name="session-type" className="sr-only"
-                checked={sessionType === "duo"}
-                onChange={() => setSessionType("duo")}
-              />
-              <div className="eyebrow text-champagne mb-1">Duo</div>
-              <div>{tr(duoPartner ? `mit ${duoPartner} & mir` : "mit Kollegin & mir", duoPartner ? `with ${duoPartner} & me` : "with a colleague & me")}</div>
-            </label>
-            <label className={`cursor-pointer border p-3 text-center text-xs transition ${
-              sessionType === "single"
-                ? "border-champagne bg-champagne/15 text-vanilla"
-                : "border-champagne/25 text-vanilla/70 hover:border-champagne/50"
-            }`}>
-              <input
-                type="radio" name="session-type" className="sr-only"
-                checked={sessionType === "single"}
-                onChange={() => setSessionType("single")}
-              />
-              <div className="eyebrow text-champagne mb-1">Single</div>
-              <div>{tr("nur mit mir", "just with me")}</div>
-            </label>
+        <div
+          ref={sessionChoiceRef}
+          role="radiogroup"
+          aria-label={tr("Single oder Duo", "Single or duo")}
+          className={`mb-5 border p-4 ${sessionChoiceMissing ? "border-destructive bg-destructive/10" : "border-champagne/30 bg-champagne/[0.04]"}`}
+        >
+          <div className="eyebrow mb-3 text-champagne">{tr("Single oder Duo? Bitte ankreuzen", "Single or duo? Please tick")}</div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {([
+              { value: "single", title: "Single", text: tr("nur mit mir", "just with me") },
+              { value: "duo", title: "Duo", text: duoPartner ? tr(`mit ${duoPartner} & mir`, `with ${duoPartner} & me`) : tr("mit Kollegin & mir", "with a colleague & me") },
+            ] as const).map((option) => {
+              const active = sessionType === option.value;
+              return (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer items-center gap-3 border p-3 text-sm transition focus-within:ring-1 focus-within:ring-champagne ${
+                    active ? "border-champagne bg-champagne/15 text-vanilla" : "border-champagne/25 text-vanilla/70 hover:border-champagne/50"
+                  }`}
+                >
+                  <input
+                    type="radio" name="session-type" className="sr-only"
+                    checked={active}
+                    onChange={() => {
+                      setSessionChoice(option.value);
+                      setSessionChoiceMissing(false);
+                      setError(null);
+                    }}
+                  />
+                  <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center border ${active ? "border-champagne bg-champagne text-anthracite" : "border-champagne/50"}`}>
+                    {active && <Check size={14} strokeWidth={3} />}
+                  </span>
+                  <span>
+                    <span className="block text-champagne">{option.title}</span>
+                    <span className="block text-xs">{option.text}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </div>
       )}

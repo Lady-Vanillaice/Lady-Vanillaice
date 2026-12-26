@@ -1,3 +1,4 @@
+import { parseSessionType } from "@/lib/session-type";
 import { createFileRoute } from "@tanstack/react-router";
 import { realLocation } from "@/lib/slot-location";
 
@@ -24,9 +25,11 @@ function durationLabel(minutes: number | null, fallback: string | null) {
     : `${minutes} Minuten`;
 }
 
-function sessionLabel(slot: any) {
-  if (slot?.is_duo) {
-    const partner = slot?.duo_partner?.trim();
+function sessionLabel(slot: any, adminNote?: string | null) {
+  // Zuerst die Art dieser Buchung, sonst die Art des Tages-Zeitfensters.
+  const type = parseSessionType(adminNote) ?? { isDuo: Boolean(slot?.is_duo), partner: slot?.duo_partner ?? null };
+  if (type.isDuo) {
+    const partner = type.partner?.replace("OPTIONAL_DUO::", "").trim();
     return `Duo Session${partner ? ` mit ${partner}` : ""}${slot?.is_content_shoot ? " + Content" : ""}`;
   }
   return slot?.is_content_shoot ? "Single Session + Content" : "Single Session";
@@ -58,7 +61,7 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
 
         const { data: bookings, error } = await supabaseAdmin
           .from("bookings")
-          .select("id, guest_name, guest_email, duration, duration_minutes, requested_start, status, studio_override, studio_address_override, availability_slots(location, location_address, is_duo, is_content_shoot, duo_partner)")
+          .select("id, guest_name, guest_email, duration, duration_minutes, requested_start, status, admin_note, studio_override, studio_address_override, availability_slots(location, location_address, is_duo, is_content_shoot, duo_partner)")
           .eq("status", "confirmed")
           .not("guest_email", "is", null)
           .not("requested_start", "is", null)
@@ -105,7 +108,7 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
             duration: durationLabel(durationMinutes || null, booking.duration ?? null),
             studio,
             studioAddress,
-            session: sessionLabel(slot),
+            session: sessionLabel(slot, booking.admin_note),
           };
 
           const untilStart = start - now;

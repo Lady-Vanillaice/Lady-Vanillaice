@@ -23,3 +23,10 @@ export function setSessionTypeInNote(note: string | null | undefined, type: Sess
   const line = type.isDuo ? `Session-Art: Duo${type.partner ? ` mit ${type.partner}` : ""}` : "Session-Art: Single";
   return [clean || null, line].filter(Boolean).join("\n\n");
 }
+
+/** Auswahl des Kunden (Single/Duo) aus dem Block „— Session-Art —“ am Anfang seiner Anfrage. */
+export function sessionTypeFromMessage(message: string | null | undefined): SessionType | null {
+  const m = (message ?? "").match(/^— Session-Art —\s*(Single|Duo) Session(?: \(mit ([^)\n]+)\))?/i);
+  if (!m?.[1]) return null;
+  return m[1].toLowerCase() === "duo" ? { isDuo: true, partner: m[2]?.trim() || null } : { isDuo: false, partner: null };
+}

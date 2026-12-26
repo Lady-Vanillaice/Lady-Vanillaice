@@ -224,11 +224,6 @@
   color: var(--color-anthracite);
 }
 
-/* Duo-Zeitfenster sind im öffentlichen Kalender ausschließlich als Duo buchbar. */
-div.mb-5.border:has(input[name="session-type"]) {
-  display: none;
-}
-
 /* Der vorhandene Duo-Schalter im Admin-Kalender beschreibt jetzt eindeutig „nur Duo“. */
 form.bg-card.border.border-champagne\/15.p-5.space-y-3 > label:first-of-type > span {
   font-size: 0;

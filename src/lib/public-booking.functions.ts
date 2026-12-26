@@ -658,6 +658,7 @@ export const submitBooking = createServerFn({ method: "POST" })
       duration_minutes?: number | null;
       requested_start?: string | null;
       message: string;
+      admin_note?: string | null;
     } = {
       guest_name: data.guest_name,
       guest_email: data.guest_email,
@@ -742,6 +743,12 @@ export const submitBooking = createServerFn({ method: "POST" })
         duration_minutes: data.duration_minutes,
         requested_start: new Date(reqStart).toISOString(),
       };
+
+      // Die Auswahl Single/Duo des Kunden gleich an der Buchung merken, damit
+      // Terminplan, Kassenbuch und Mails nicht die Art des ganzen Tages nehmen.
+      const { sessionTypeFromMessage, setSessionTypeInNote } = await import("./session-type");
+      const chosenType = sessionTypeFromMessage(data.message);
+      if (chosenType) insertData.admin_note = setSessionTypeInNote(null, chosenType);
     }
 
     const { data: row, error } = await supabaseAdmin

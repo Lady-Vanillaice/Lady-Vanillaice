@@ -1,3 +1,4 @@
+import { parseSessionType } from "./session-type";
 /**
  * Termin-Seite für Kunden (/termin/<Code>): Countdown, Ort, Aufgaben, Zusage, Chat.
  * Alles liegt im privaten Speicher "private-appointments" (keine neuen Datenbank-Spalten):
@@ -117,7 +118,7 @@ export async function deleteAppointmentPage(db: SupabaseClient, bookingId: strin
 export const appointmentUrl = (token: string) => `${SITE}/termin/${token}`;
 
 const BOOKING_COLUMNS =
-  "id, guest_name, guest_email, guest_phone, message, status, requested_start, duration, duration_minutes, anzahlung, anzahlung_paid, anzahlung_method, deposit_exemption_reason, bar, cash_received_at, fully_paid, restzahlung_method, studio_override, studio_address_override, availability_slots(starts_at, ends_at, location, location_address, is_duo)";
+  "id, guest_name, guest_email, guest_phone, message, admin_note, status, requested_start, duration, duration_minutes, anzahlung, anzahlung_paid, anzahlung_method, deposit_exemption_reason, bar, cash_received_at, fully_paid, restzahlung_method, studio_override, studio_address_override, availability_slots(starts_at, ends_at, location, location_address, is_duo)";
 
 export async function loadAppointmentBooking(db: SupabaseClient, bookingId: string): Promise<any | null> {
   const { data, error } = await db.from("bookings").select(BOOKING_COLUMNS).eq("id", bookingId).maybeSingle();
@@ -217,7 +218,7 @@ export async function buildAppointmentView(db: SupabaseClient, page: Appointment
     end: phase === "cancelled" || phase === "open" ? null : end,
     minutes,
     durationText: (booking.duration as string | null) ?? null,
-    isDuo: Boolean(booking.slot?.is_duo),
+    isDuo: parseSessionType(booking.admin_note)?.isDuo ?? Boolean(booking.slot?.is_duo),
     place,
     tasks,
     shower: page.shower,
