@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import {
-  BarChart3, BookOpen, Calendar, CalendarClock, Camera, ChevronRight, Download, Heart, Home, Luggage, Mail,
+  BarChart3, BookOpen, Calendar, CalendarClock, Camera, ChevronRight, Crown, Download, Heart, Home, KeyRound, Luggage, Mail,
   MessageSquare, MoreHorizontal, Quote, Send, ShieldCheck, Shirt, Sparkles, Users, Wallet, X,
 } from "lucide-react";
 import { useOpenRequests } from "@/components/admin/use-open-requests";
@@ -17,6 +17,8 @@ const REQUEST_ENTRIES: (MenuEntry & { hint?: string; count: keyof Requests["coun
   { to: "/admin/vorbereitung", title: "Vorbereitung", Icon: Heart, count: "vorbereitung" },
   { to: "/admin/fotoshooting", title: "Fotoshooting", Icon: Camera, count: "fotoshooting" },
   { to: "/admin/waesche", title: "Getragene Wäsche", Icon: Shirt, count: "waesche" },
+  { to: "/admin/keyholding", title: "Keyholding", Icon: KeyRound, count: "keyholding" },
+  { to: "/admin/langzeit", title: "Langzeiterziehung", Icon: Crown, count: "langzeit" },
 ];
 
 const MORE_ENTRIES: MenuEntry[] = [

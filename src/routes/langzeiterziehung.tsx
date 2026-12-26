@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { PageHeader } from "../components/site/PageHeader";
+import { ProgramRequestForm } from "@/components/site/ProgramRequestForm";
 import { useTr } from "@/i18n";
 
 const WHATSAPP_LINK = "https://wa.me/4915170568230";
@@ -119,7 +120,7 @@ function LangzeiterziehungPage() {
         <div className="container-luxe max-w-2xl">
           <div className="border border-champagne/25 bg-card p-6 md:p-10">
             <div className="eyebrow mb-2">{tr("Meine Regeln", "My rules")}</div>
-            <ul className="space-y-3 mb-8">
+            <ul className="space-y-3">
               {rules.map((rule) => (
                 <li key={rule} className="flex gap-3 text-sm leading-relaxed text-vanilla/80">
                   <Check size={16} className="mt-0.5 shrink-0 text-champagne" />
@@ -127,19 +128,17 @@ function LangzeiterziehungPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-sm leading-relaxed text-vanilla/65 mb-6">
-              {tr(
-                "Überleg dir gut, wie ernst du es meinst. Dann schreib mir, für welche Stufe du dich entscheidest.",
-                "Think carefully about how serious you are. Then write to me and tell me which level you choose.",
-              )}
-            </p>
-            <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="btn-gold w-full justify-center">
-              {tr("Per WhatsApp bewerben", "Apply via WhatsApp")}
-            </a>
-            <p className="mt-4 text-center text-xs text-vanilla/50">
-              {tr("Alles wird im Voraus bezahlt.", "Everything is paid in advance.")}
-            </p>
           </div>
+          <p className="my-8 text-center text-sm leading-relaxed text-vanilla/70">
+            {tr(
+              "Überleg dir gut, wie ernst du es meinst. Dann schreib mir, für welche Stufe du dich entscheidest.",
+              "Think carefully about how serious you are. Then write to me and tell me which level you choose.",
+            )}
+          </p>
+          <ProgramRequestForm kind="langzeit" />
+          <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="btn-outline-gold mt-4 w-full justify-center">
+            {tr("Oder per WhatsApp bewerben", "Or apply via WhatsApp")}
+          </a>
         </div>
       </section>
     </>

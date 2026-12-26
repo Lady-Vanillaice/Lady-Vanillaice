@@ -5,6 +5,7 @@ import { statusBucket, type StatusBooking } from "@/lib/appointment-inbox";
 import { listAdminChats } from "@/lib/chat.functions";
 import { listPhotoshootRequests } from "@/lib/photoshooting.functions";
 import { listPreparationRequests } from "@/lib/preparation.functions";
+import { listProgramRequests } from "@/lib/program-requests.functions";
 import { listWornItemsRequests } from "@/lib/worn-items.functions";
 
 type OpenBooking = StatusBooking & { id: string; duration: string | null };
@@ -20,6 +21,7 @@ export function useOpenRequests() {
   const photosFn = useServerFn(listPhotoshootRequests);
   const prepFn = useServerFn(listPreparationRequests);
   const wornFn = useServerFn(listWornItemsRequests);
+  const programFn = useServerFn(listProgramRequests);
 
   const bookingsQ = useQuery({
     queryKey: ["admin-bookings", "open-requests"],
@@ -38,9 +40,11 @@ export function useOpenRequests() {
   const photosQ = useQuery({ queryKey: ["admin-photoshoot-requests"], queryFn: () => photosFn(), ...REFRESH });
   const prepQ = useQuery({ queryKey: ["preparation-requests"], queryFn: () => prepFn(), ...REFRESH });
   const wornQ = useQuery({ queryKey: ["worn-items-requests"], queryFn: () => wornFn(), ...REFRESH });
+  const programQ = useQuery({ queryKey: ["program-requests"], queryFn: () => programFn(), ...REFRESH });
 
   const openBookings = (bookingsQ.data ?? []).filter((b) => statusBucket(b) === "offen");
   const custom = openBookings.filter((b) => b.duration === "Custom Content").length;
+  const openPrograms = (programQ.data ?? []).filter((r) => r.status === "open");
   const counts = {
     chat: (chatsQ.data ?? []).filter((c) => c.unread > 0).length,
     termine: openBookings.length - custom,
@@ -48,10 +52,12 @@ export function useOpenRequests() {
     vorbereitung: (prepQ.data ?? []).filter((r) => r.status === "open").length,
     fotoshooting: (photosQ.data ?? []).filter((r) => r.status === "pending").length,
     waesche: (wornQ.data ?? []).filter((r) => r.status === "open").length,
+    keyholding: openPrograms.filter((r) => r.kind === "keyholding").length,
+    langzeit: openPrograms.filter((r) => r.kind === "langzeit").length,
   };
   return {
     counts,
     total: Object.values(counts).reduce((sum, n) => sum + n, 0),
-    failed: [bookingsQ, chatsQ, photosQ, prepQ, wornQ].some((q) => q.isError),
+    failed: [bookingsQ, chatsQ, photosQ, prepQ, wornQ, programQ].some((q) => q.isError),
   };
 }

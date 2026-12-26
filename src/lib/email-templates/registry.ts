@@ -14,6 +14,7 @@ import { template as longtermTaskReminderTemplate } from './longterm-task-remind
 import { template as duoPriceConfirmationTemplate } from './duo-price-confirmation'
 import { template as wornItemsRequestTemplate } from './worn-items-request'
 import { template as wornItemsOfferTemplate } from './worn-items-offer'
+import { template as programRequestTemplate } from './program-request'
 import { template as chatReplyTemplate } from './chat-reply'
 import { template as appointmentCountdownTemplate } from './appointment-countdown'
 import { template as adminLoginCodeTemplate } from './admin-login-code'
@@ -42,6 +43,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'longterm-task-reminder': longtermTaskReminderTemplate,
   'worn-items-request': wornItemsRequestTemplate,
   'worn-items-offer': wornItemsOfferTemplate,
+  'program-request': programRequestTemplate,
   'chat-reply': chatReplyTemplate,
   'appointment-countdown': appointmentCountdownTemplate,
   'admin-login-code': adminLoginCodeTemplate,

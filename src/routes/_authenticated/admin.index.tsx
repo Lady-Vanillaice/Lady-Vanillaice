@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 type HubCard = {
-  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder" | "/admin/waesche" | "/admin/chat" | "/admin/sicherung" | "/admin/packliste";
+  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder" | "/admin/waesche" | "/admin/chat" | "/admin/sicherung" | "/admin/packliste" | "/admin/keyholding" | "/admin/langzeit";
   title: string;
   description: string;
   Icon: typeof Calendar;
@@ -74,6 +74,8 @@ const HUB_GROUPS: HubGroup[] = [
     { to: "/admin/custom", title: "Custom", description: "Anfragen für Custom Content (Bilder, Videos).", Icon: Sparkles },
     { to: "/admin/fotoshooting", title: "Fotoshooting", description: "Anfragen von Fotografen (TFP / Pay).", Icon: Camera },
     { to: "/admin/waesche", title: "Getragene Wäsche", description: "Anfragen beantworten, Preisvorschlag schicken, Zahlung ins Kassenbuch.", Icon: Sparkles },
+    { to: "/admin/keyholding", title: "Keyholding", description: "Anfragen beantworten, Zahlung ins Kassenbuch.", Icon: Sparkles },
+    { to: "/admin/langzeit", title: "Langzeiterziehung", description: "Anfragen beantworten, laufende Erziehungen und Aufgaben.", Icon: Sparkles },
   ]},
   { label: "Kunden & Finanzen", hint: "Gästedaten und Buchhaltung", cards: [
     { to: "/admin/kunden", title: "Kunden / CRM", description: "Session-Historie, persönliche Notizen, Vorlieben & Tabus.", Icon: Users },
@@ -399,7 +401,7 @@ function PushNotificationsCard() {
             <h2 className="font-display text-xl">Benachrichtigung aufs Handy</h2>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-vanilla/55">
-            Bei jeder neuen Buchung und Anfrage (Session, Duo, Custom, Content-Dreh, Fotoshooting, Wäsche, Vorbereitung), bei Chat-Nachrichten und bei auslaufender Langzeiterziehung.
+            Bei jeder neuen Buchung und Anfrage (Session, Duo, Custom, Content-Dreh, Fotoshooting, Wäsche, Vorbereitung, Keyholding, Langzeiterziehung), bei Chat-Nachrichten und bei auslaufender Langzeiterziehung.
           </p>
         </div>
         {state === "off" && (

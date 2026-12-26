@@ -97,6 +97,7 @@ import { Route as AuthenticatedAdminFotoshootingRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminJournalRouteImport } from './routes/_authenticated/admin.journal'
 import { Route as AuthenticatedAdminKalenderRouteImport } from './routes/_authenticated/admin.kalender'
 import { Route as AuthenticatedAdminKassenbuchRouteImport } from './routes/_authenticated/admin.kassenbuch'
+import { Route as AuthenticatedAdminKeyholdingRouteImport } from './routes/_authenticated/admin.keyholding'
 import { Route as AuthenticatedAdminKundenRouteImport } from './routes/_authenticated/admin.kunden'
 import { Route as AuthenticatedAdminLangzeitRouteImport } from './routes/_authenticated/admin.langzeit'
 import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_authenticated/admin.newsletter'
@@ -576,6 +577,12 @@ const AuthenticatedAdminKassenbuchRoute =
     path: '/kassenbuch',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminKeyholdingRoute =
+  AuthenticatedAdminKeyholdingRouteImport.update({
+    id: '/keyholding',
+    path: '/keyholding',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminKundenRoute =
   AuthenticatedAdminKundenRouteImport.update({
     id: '/kunden',
@@ -814,6 +821,7 @@ export interface FileRoutesByFullPath {
   '/admin/journal': typeof AuthenticatedAdminJournalRoute
   '/admin/kalender': typeof AuthenticatedAdminKalenderRoute
   '/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
+  '/admin/keyholding': typeof AuthenticatedAdminKeyholdingRoute
   '/admin/kunden': typeof AuthenticatedAdminKundenRoute
   '/admin/langzeit': typeof AuthenticatedAdminLangzeitRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
@@ -928,6 +936,7 @@ export interface FileRoutesByTo {
   '/admin/journal': typeof AuthenticatedAdminJournalRoute
   '/admin/kalender': typeof AuthenticatedAdminKalenderRoute
   '/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
+  '/admin/keyholding': typeof AuthenticatedAdminKeyholdingRoute
   '/admin/kunden': typeof AuthenticatedAdminKundenRoute
   '/admin/langzeit': typeof AuthenticatedAdminLangzeitRoute
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
@@ -1045,6 +1054,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/journal': typeof AuthenticatedAdminJournalRoute
   '/_authenticated/admin/kalender': typeof AuthenticatedAdminKalenderRoute
   '/_authenticated/admin/kassenbuch': typeof AuthenticatedAdminKassenbuchRoute
+  '/_authenticated/admin/keyholding': typeof AuthenticatedAdminKeyholdingRoute
   '/_authenticated/admin/kunden': typeof AuthenticatedAdminKundenRoute
   '/_authenticated/admin/langzeit': typeof AuthenticatedAdminLangzeitRoute
   '/_authenticated/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
@@ -1162,6 +1172,7 @@ export interface FileRouteTypes {
     | '/admin/journal'
     | '/admin/kalender'
     | '/admin/kassenbuch'
+    | '/admin/keyholding'
     | '/admin/kunden'
     | '/admin/langzeit'
     | '/admin/newsletter'
@@ -1276,6 +1287,7 @@ export interface FileRouteTypes {
     | '/admin/journal'
     | '/admin/kalender'
     | '/admin/kassenbuch'
+    | '/admin/keyholding'
     | '/admin/kunden'
     | '/admin/langzeit'
     | '/admin/newsletter'
@@ -1392,6 +1404,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/journal'
     | '/_authenticated/admin/kalender'
     | '/_authenticated/admin/kassenbuch'
+    | '/_authenticated/admin/keyholding'
     | '/_authenticated/admin/kunden'
     | '/_authenticated/admin/langzeit'
     | '/_authenticated/admin/newsletter'
@@ -2126,6 +2139,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminKassenbuchRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/keyholding': {
+      id: '/_authenticated/admin/keyholding'
+      path: '/keyholding'
+      fullPath: '/admin/keyholding'
+      preLoaderRoute: typeof AuthenticatedAdminKeyholdingRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/kunden': {
       id: '/_authenticated/admin/kunden'
       path: '/kunden'
@@ -2324,6 +2344,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminJournalRoute: typeof AuthenticatedAdminJournalRoute
   AuthenticatedAdminKalenderRoute: typeof AuthenticatedAdminKalenderRoute
   AuthenticatedAdminKassenbuchRoute: typeof AuthenticatedAdminKassenbuchRoute
+  AuthenticatedAdminKeyholdingRoute: typeof AuthenticatedAdminKeyholdingRoute
   AuthenticatedAdminKundenRoute: typeof AuthenticatedAdminKundenRoute
   AuthenticatedAdminLangzeitRoute: typeof AuthenticatedAdminLangzeitRoute
   AuthenticatedAdminNewsletterRoute: typeof AuthenticatedAdminNewsletterRoute
@@ -2357,6 +2378,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminJournalRoute: AuthenticatedAdminJournalRoute,
   AuthenticatedAdminKalenderRoute: AuthenticatedAdminKalenderRoute,
   AuthenticatedAdminKassenbuchRoute: AuthenticatedAdminKassenbuchRoute,
+  AuthenticatedAdminKeyholdingRoute: AuthenticatedAdminKeyholdingRoute,
   AuthenticatedAdminKundenRoute: AuthenticatedAdminKundenRoute,
   AuthenticatedAdminLangzeitRoute: AuthenticatedAdminLangzeitRoute,
   AuthenticatedAdminNewsletterRoute: AuthenticatedAdminNewsletterRoute,

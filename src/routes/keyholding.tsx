@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { PageHeader } from "../components/site/PageHeader";
+import { ProgramRequestForm } from "@/components/site/ProgramRequestForm";
 import { useTr } from "@/i18n";
 import { KEYHOLDING_PACKAGES } from "@/lib/keyholding";
 
@@ -139,7 +140,7 @@ function KeyholdingPage() {
         <div className="container-luxe max-w-2xl">
           <div className="border border-champagne/25 bg-card p-6 md:p-10">
             <div className="eyebrow mb-4">{tr("Meine Regeln", "My rules")}</div>
-            <ul className="space-y-3 mb-8">
+            <ul className="space-y-3">
               {rules.map((rule) => (
                 <li key={rule} className="flex gap-3 text-sm leading-relaxed text-vanilla/80">
                   <Check size={16} className="mt-0.5 shrink-0 text-champagne" />
@@ -147,16 +148,17 @@ function KeyholdingPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-sm leading-relaxed text-vanilla/65 mb-6">
-              {tr(
-                "Bereit, den Schlüssel abzugeben? Dann schreib mir, wie lange du verschlossen sein willst.",
-                "Ready to hand over the key? Then write to me and tell me how long you want to be locked.",
-              )}
-            </p>
-            <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="btn-gold w-full justify-center">
-              {tr("Per WhatsApp anfragen", "Request via WhatsApp")}
-            </a>
           </div>
+          <p className="my-8 text-center text-sm leading-relaxed text-vanilla/70">
+            {tr(
+              "Bereit, den Schlüssel abzugeben? Dann schreib mir, wie lange du verschlossen sein willst.",
+              "Ready to hand over the key? Then write to me and tell me how long you want to be locked.",
+            )}
+          </p>
+          <ProgramRequestForm kind="keyholding" />
+          <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="btn-outline-gold mt-4 w-full justify-center">
+            {tr("Oder per WhatsApp anfragen", "Or request via WhatsApp")}
+          </a>
         </div>
       </section>
     </>
