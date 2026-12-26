@@ -86,7 +86,7 @@ export function duoTermineFrom(days: PublicDay[] | undefined): DuoTermin[] {
     for (const [partner, partnerWindows] of byPartner) {
       const sorted = [...partnerWindows].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
       result.push({
-        dayKey: berlinParts(sorted[0].starts_at).dayKey,
+        dayKey: berlinParts(day.starts_at).dayKey,
         startHm: startHm(sorted[0].starts_at),
         times: sorted.map((w) => `${startHm(w.starts_at)}–${berlinParts(w.ends_at).hm}`).join(" · "),
         partner,

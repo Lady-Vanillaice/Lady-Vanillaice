@@ -42,6 +42,7 @@ const returnReplacement = `  const displaySlots: SlotRow[] = [];
             displaySlots.push({
               ...slot,
               id: slot.id + "-export-free-" + displaySlots.length,
+              day_key: dayKey,
               starts_at: new Date(cursor).toISOString(),
               ends_at: new Date(freeEnd).toISOString(),
             });
@@ -56,13 +57,14 @@ const returnReplacement = `  const displaySlots: SlotRow[] = [];
         displaySlots.push({
           ...slot,
           id: slot.id + "-export-free-" + displaySlots.length,
+          day_key: dayKey,
           starts_at: new Date(cursor).toISOString(),
           ends_at: slot.ends_at,
         });
       }
     }
 
-    const dayFreeSlots = displaySlots.filter((slot) => dateParts(slot.starts_at).dayKey === dayKey);
+    const dayFreeSlots = displaySlots.filter((slot) => slotDay(slot) === dayKey);
     const status = dayFreeSlots.length === 0
       ? "BELEGT"
       : busy.length === 0
@@ -95,7 +97,7 @@ source = source.replace(
 source = source.replace("  const appointmentRowHeight = 150;", "  const appointmentRowHeight = 190;");
 source = source.replace(
   "    (total, [, monthSlots]) => total + monthHeaderHeight + monthSlots.length * appointmentRowHeight,",
-  `    (total, [, monthSlots]) => total + monthHeaderHeight + [...new Set(monthSlots.map((slot) => dateParts(slot.starts_at).dayKey))].reduce(
+  `    (total, [, monthSlots]) => total + monthHeaderHeight + [...new Set(monthSlots.map((slot) => slotDay(slot)))].reduce(
       (dayTotal, dayKey) => dayTotal + appointmentRowHeight + (specialsByDay.has(dayKey) ? 290 : 0),
       0,
     ),`,
@@ -104,11 +106,11 @@ source = source.replace(
 source = source.replace(
   "    for (const slot of monthSlots) {",
   `    for (const slot of monthSlots.filter((candidate, index, all) =>
-      all.findIndex((entry) => dateParts(entry.starts_at).dayKey === dateParts(candidate.starts_at).dayKey) === index
+      all.findIndex((entry) => slotDay(entry) === slotDay(candidate)) === index
     )) {
-      const dayKey = dateParts(slot.starts_at).dayKey;
+      const dayKey = slotDay(slot);
       const daySlots = monthSlots
-        .filter((entry) => dateParts(entry.starts_at).dayKey === dayKey)
+        .filter((entry) => slotDay(entry) === dayKey)
         .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());`,
 );
 
@@ -147,7 +149,7 @@ source = source.replace(
           ? (openSlot.duo_partner?.startsWith("OPTIONAL_DUO::") ? "Single verfügbar – Duo verfügbar" : "Duo verfügbar")
           : "";
         // Name der Kollegin nur, wenn er beim Download ausgewählt wurde.
-        const duoName = availability ? imageDuoNameFor(dateParts(openSlot.starts_at).dayKey) : "";
+        const duoName = availability ? imageDuoNameFor(dayKey) : "";
         const suffix = availability ? " — " + availability + (duoName ? " mit " + duoName : "") : "";
         const line = timeLabel(openSlot.starts_at) + " – " + timeLabel(openSlot.ends_at) + " Uhr" + suffix;
         ctx.fillText(line, cardX + 30, y + 104 + index * 30);

@@ -15,6 +15,8 @@ type SlotRow = {
   is_duo: boolean;
   is_content_shoot: boolean;
   duo_partner: string | null;
+  /** Tag, zu dem ein freies Teil-Fenster gehört (auch wenn es erst nach Mitternacht beginnt). */
+  day_key?: string;
 };
 
 type AvailabilityRange = {
@@ -68,6 +70,11 @@ function dateParts(value: string | Date) {
     day: "2-digit",
   }).format(new Date(value));
   return { dayKey: parts, monthKey: parts.slice(0, 7), year: parts.slice(0, 4) };
+}
+
+/** Ein Zeitfenster gehört immer zu dem Tag, an dem es beginnt – 00:30 Uhr in der Nacht zählt noch dazu. */
+function slotDay(slot: SlotRow) {
+  return slot.day_key ?? dateParts(slot.starts_at).dayKey;
 }
 
 function dateLabel(value: string | Date) {
@@ -408,7 +415,7 @@ export async function exportCalendarImage(mode: CalendarExportMode) {
 
   const monthGroups = new Map<string, SlotRow[]>();
   for (const slot of slots) {
-    const key = dateParts(slot.starts_at).monthKey;
+    const key = slotDay(slot).slice(0, 7);
     monthGroups.set(key, [...(monthGroups.get(key) ?? []), slot]);
   }
   const months = [...monthGroups.entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -474,7 +481,7 @@ export async function exportCalendarImage(mode: CalendarExportMode) {
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.gold;
     ctx.font = 'bold 38px Georgia, "Times New Roman", serif';
-    ctx.fillText(monthLabel(monthSlots[0].starts_at).toLocaleUpperCase("de-DE"), width / 2, y + 53);
+    ctx.fillText(monthLabel(`${slotDay(monthSlots[0])}T12:00:00`).toLocaleUpperCase("de-DE"), width / 2, y + 53);
     y += monthHeaderHeight;
 
     for (const slot of monthSlots) {
@@ -488,7 +495,7 @@ export async function exportCalendarImage(mode: CalendarExportMode) {
       ctx.textAlign = "left";
       ctx.fillStyle = COLORS.gold;
       ctx.font = 'bold 25px Arial, sans-serif';
-      ctx.fillText(dateLabel(slot.starts_at), cardX + 30, y + 42);
+      ctx.fillText(dateLabel(`${slotDay(slot)}T12:00:00`), cardX + 30, y + 42);
       ctx.fillStyle = COLORS.vanilla;
       ctx.font = '34px Georgia, "Times New Roman", serif';
       ctx.fillText(`${timeLabel(slot.starts_at)} – ${timeLabel(slot.ends_at)} Uhr`, cardX + 30, y + 88);
