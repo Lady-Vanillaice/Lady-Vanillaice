@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Download } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
-import { STATUS_CARDS, downloadStatusImages, renderStatusPreviews } from "@/lib/category-status-images";
+import { STATUS_CARDS, downloadStatusImages, renderStatusPreviews, statusCardLink, type StatusCard } from "@/lib/category-status-images";
 
 export const Route = createFileRoute("/_authenticated/admin/statusbilder")({
   head: () => ({
@@ -19,6 +19,7 @@ function StatusbilderPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
     renderStatusPreviews(STATUS_CARDS)
@@ -30,11 +31,25 @@ function StatusbilderPage() {
     setSelected((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
   const allSelected = selected.length === STATUS_CARDS.length;
 
+  async function copyLink(card: StatusCard) {
+    try {
+      await navigator.clipboard.writeText(statusCardLink(card));
+      setCopiedKey(card.key);
+      return true;
+    } catch {
+      setCopiedKey(null);
+      return false;
+    }
+  }
+
   async function download() {
+    const cards = STATUS_CARDS.filter((c) => selected.includes(c.key));
     setBusy(true);
     setError(null);
+    // Direkt beim Antippen kopieren, später erlaubt das iPhone es nicht mehr.
+    if (cards.length === 1) void copyLink(cards[0]);
     try {
-      await downloadStatusImages(STATUS_CARDS.filter((c) => selected.includes(c.key)));
+      await downloadStatusImages(cards);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Die Statusbilder konnten nicht erstellt werden.");
     } finally {
@@ -47,7 +62,7 @@ function StatusbilderPage() {
       <PageHeader
         eyebrow="Admin · WhatsApp"
         title={<>Status<em className="font-script gold-text not-italic">bilder</em></>}
-        intro="Tippe die Kategorien an, die du posten willst, und lade sie als Bild herunter. Danach kannst du sie in WhatsApp als Status hochladen."
+        intro="Tippe die Kategorien an, die du posten willst, und lade sie als Bild herunter. Der passende Link zum Anklicken ist dabei."
       />
       <section className="py-10 md:py-14">
         <div className="container-luxe max-w-5xl">
@@ -79,29 +94,40 @@ function StatusbilderPage() {
             {STATUS_CARDS.map((card) => {
               const active = selected.includes(card.key);
               return (
-                <button
+                <div
                   key={card.key}
-                  type="button"
-                  onClick={() => toggle(card.key)}
-                  aria-pressed={active}
-                  className={`relative border text-left transition ${active ? "border-champagne ring-2 ring-champagne/60" : "border-champagne/20 hover:border-champagne/50"}`}
+                  className={`relative border transition ${active ? "border-champagne ring-2 ring-champagne/60" : "border-champagne/20 hover:border-champagne/50"}`}
                 >
-                  <div className="aspect-[9/16] bg-card">
-                    {previews[card.key] ? (
-                      <img src={previews[card.key]} alt={`Statusbild ${card.title}`} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-vanilla/40">Lädt …</div>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2 p-2.5">
-                    <span className="font-display text-base leading-tight text-vanilla">{card.title}</span>
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center border ${active ? "border-champagne bg-champagne text-background" : "border-champagne/40"}`}
+                  <button type="button" onClick={() => toggle(card.key)} aria-pressed={active} className="block w-full text-left">
+                    <div className="aspect-[9/16] bg-card">
+                      {previews[card.key] ? (
+                        <img src={previews[card.key]} alt={`Statusbild ${card.title}`} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-vanilla/40">Lädt …</div>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 p-2.5">
+                      <span className="font-display text-base leading-tight text-vanilla">{card.title}</span>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center border ${active ? "border-champagne bg-champagne text-background" : "border-champagne/40"}`}
+                      >
+                        {active && <Check size={13} />}
+                      </span>
+                    </div>
+                  </button>
+                  {active && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!(await copyLink(card))) alert(`Kopieren ging nicht. Der Link ist: ${statusCardLink(card)}`);
+                      }}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-champagne/30 px-2 text-xs text-champagne"
                     >
-                      {active && <Check size={13} />}
-                    </span>
-                  </div>
-                </button>
+                      {copiedKey === card.key ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedKey === card.key ? "Link kopiert" : "Link kopieren"}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -123,7 +149,7 @@ function StatusbilderPage() {
           </div>
 
           <p className="mt-4 text-xs leading-relaxed text-vanilla/50">
-            Auf dem Handy öffnet sich das Teilen-Menü: Wähle „Bilder sichern“ oder direkt WhatsApp. Die Bilder sind im Statusformat 1080 × 1920.
+            Auf dem Handy öffnet sich das Teilen-Menü: Wähle „Bilder sichern“ oder direkt WhatsApp. Bei einem Bild geht der Link als Text mit und wird zusätzlich kopiert. Falls er nicht schon drinsteht: in WhatsApp ins Textfeld tippen und einfügen. Bei mehreren Bildern kopierst du den Link unter dem jeweiligen Bild.
           </p>
         </div>
       </section>
