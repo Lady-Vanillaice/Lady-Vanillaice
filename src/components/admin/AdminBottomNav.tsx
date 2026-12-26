@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import {
   BarChart3, BookOpen, Calendar, CalendarClock, Camera, ChevronRight, Crown, Download, Heart, Home, KeyRound, Luggage, Mail,
-  MessageSquare, MoreHorizontal, Quote, Send, ShieldCheck, Shirt, Sparkles, Users, Wallet, X,
+  MessageSquare, MoreHorizontal, Quote, Send, ShieldCheck, Shirt, Sparkles, Users, Video, Wallet, X,
 } from "lucide-react";
 import { useOpenRequests } from "@/components/admin/use-open-requests";
 
@@ -14,6 +14,7 @@ const REQUEST_ENTRIES: (MenuEntry & { hint?: string; count: keyof Requests["coun
   { to: "/admin/termine", title: "Termin-Anfragen", hint: "auch Duo und Content-Dreh", Icon: Mail, count: "termine" },
   { to: "/admin/chat", title: "Chat-Nachrichten", Icon: MessageSquare, count: "chat" },
   { to: "/admin/custom", title: "Custom Content", Icon: Sparkles, count: "custom" },
+  { to: "/admin/cam", title: "Cam-Sessions", Icon: Video, count: "cam" },
   { to: "/admin/vorbereitung", title: "Vorbereitung", Icon: Heart, count: "vorbereitung" },
   { to: "/admin/fotoshooting", title: "Fotoshooting", Icon: Camera, count: "fotoshooting" },
   { to: "/admin/waesche", title: "Getragene Wäsche", Icon: Shirt, count: "waesche" },

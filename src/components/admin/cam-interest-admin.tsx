@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Copy, Mail, Phone, RotateCcw, Send, Trash2, Video } from "lucide-react";
+import { CheckCircle2, Copy, Mail, MessageCircle, Phone, RotateCcw, Send, Trash2, Video } from "lucide-react";
 import { useState } from "react";
+import { CamPaidForm } from "@/components/admin/cam-paid-form";
+import { programWhatsappLink } from "@/lib/program-requests";
 import { deleteCamInterest, listCamInterest, setCamInterestStatus } from "@/lib/cam-interest.functions";
 
 const dateLabel = (value: string) =>
@@ -14,6 +16,7 @@ export function CamInterestAdmin() {
   const statusFn = useServerFn(setCamInterestStatus);
   const deleteFn = useServerFn(deleteCamInterest);
   const [copied, setCopied] = useState(false);
+  const [payingId, setPayingId] = useState<string | null>(null);
 
   const q = useQuery({ queryKey: ["cam-interest"], queryFn: () => listFn() });
   const statusMut = useMutation({
@@ -88,18 +91,36 @@ export function CamInterestAdmin() {
           </button>
         </div>
       </div>
+      {payingId === entry.id ? (
+        <CamPaidForm id={entry.id} guest={entry.name} onDone={() => setPayingId(null)} />
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {entry.phone && (
+            <a
+              href={programWhatsappLink(entry.phone, `Hallo ${entry.name},\n\ndanke für deine Anfrage zur Cam-Session.\n\n`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => { if (entry.status === "waiting") statusMut.mutate({ id: entry.id, status: "contacted" }); }}
+              className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]"
+            >
+              <MessageCircle size={13} /> Per WhatsApp antworten
+            </a>
+          )}
+          <button type="button" onClick={() => setPayingId(entry.id)} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">Bezahlt – ins Kassenbuch</button>
+        </div>
+      )}
     </div>
   );
 
   return (
     <section className="mt-8 border border-champagne/20 bg-card p-5 space-y-5">
       <div className="flex items-start gap-3">
-        <Video className="mt-0.5 text-champagne" size={20} />
+        <Video className="mt-0.5 shrink-0 text-champagne" size={20} />
         <div>
           <div className="eyebrow text-champagne">Cam-Interessenten</div>
           <h2 className="font-display text-xl text-vanilla">Wollen benachrichtigt werden</h2>
           <p className="mt-1 text-xs leading-relaxed text-vanilla/55">
-            Anmeldungen über die Seite „Cam-Sessions“. Wenn du wieder Cam-Sessions anbietest, ruf diese Personen an (Nummer antippen) und markiere sie dann als benachrichtigt.
+            Anmeldungen über die Seite „Cam-Sessions“. Wenn du wieder Cam-Sessions anbietest, melde dich per WhatsApp oder Anruf. Mit dem Häkchen markierst du jemanden als benachrichtigt.
           </p>
         </div>
       </div>

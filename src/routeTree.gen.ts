@@ -87,6 +87,7 @@ import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAgbRouteImport } from './routes/_authenticated/admin.agb'
 import { Route as AuthenticatedAdminBiSessionRouteImport } from './routes/_authenticated/admin.bi-session'
+import { Route as AuthenticatedAdminCamRouteImport } from './routes/_authenticated/admin.cam'
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminContentdrehRouteImport } from './routes/_authenticated/admin.contentdreh'
 import { Route as AuthenticatedAdminCustomRouteImport } from './routes/_authenticated/admin.custom'
@@ -519,6 +520,11 @@ const AuthenticatedAdminBiSessionRoute =
     path: '/bi-session',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminCamRoute = AuthenticatedAdminCamRouteImport.update({
+  id: '/cam',
+  path: '/cam',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminChatRoute = AuthenticatedAdminChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -811,6 +817,7 @@ export interface FileRoutesByFullPath {
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/agb': typeof AuthenticatedAdminAgbRoute
   '/admin/bi-session': typeof AuthenticatedAdminBiSessionRoute
+  '/admin/cam': typeof AuthenticatedAdminCamRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/admin/custom': typeof AuthenticatedAdminCustomRoute
@@ -926,6 +933,7 @@ export interface FileRoutesByTo {
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/agb': typeof AuthenticatedAdminAgbRoute
   '/admin/bi-session': typeof AuthenticatedAdminBiSessionRoute
+  '/admin/cam': typeof AuthenticatedAdminCamRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/admin/custom': typeof AuthenticatedAdminCustomRoute
@@ -1044,6 +1052,7 @@ export interface FileRoutesById {
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/agb': typeof AuthenticatedAdminAgbRoute
   '/_authenticated/admin/bi-session': typeof AuthenticatedAdminBiSessionRoute
+  '/_authenticated/admin/cam': typeof AuthenticatedAdminCamRoute
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/contentdreh': typeof AuthenticatedAdminContentdrehRoute
   '/_authenticated/admin/custom': typeof AuthenticatedAdminCustomRoute
@@ -1162,6 +1171,7 @@ export interface FileRouteTypes {
     | '/.mcp/invoke-tool/$tool'
     | '/admin/agb'
     | '/admin/bi-session'
+    | '/admin/cam'
     | '/admin/chat'
     | '/admin/contentdreh'
     | '/admin/custom'
@@ -1277,6 +1287,7 @@ export interface FileRouteTypes {
     | '/.mcp/invoke-tool/$tool'
     | '/admin/agb'
     | '/admin/bi-session'
+    | '/admin/cam'
     | '/admin/chat'
     | '/admin/contentdreh'
     | '/admin/custom'
@@ -1394,6 +1405,7 @@ export interface FileRouteTypes {
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/agb'
     | '/_authenticated/admin/bi-session'
+    | '/_authenticated/admin/cam'
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/contentdreh'
     | '/_authenticated/admin/custom'
@@ -2069,6 +2081,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBiSessionRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/cam': {
+      id: '/_authenticated/admin/cam'
+      path: '/cam'
+      fullPath: '/admin/cam'
+      preLoaderRoute: typeof AuthenticatedAdminCamRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/chat': {
       id: '/_authenticated/admin/chat'
       path: '/chat'
@@ -2334,6 +2353,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAgbRoute: typeof AuthenticatedAdminAgbRoute
   AuthenticatedAdminBiSessionRoute: typeof AuthenticatedAdminBiSessionRoute
+  AuthenticatedAdminCamRoute: typeof AuthenticatedAdminCamRoute
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminContentdrehRoute: typeof AuthenticatedAdminContentdrehRoute
   AuthenticatedAdminCustomRoute: typeof AuthenticatedAdminCustomRoute
@@ -2367,6 +2387,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAgbRoute: AuthenticatedAdminAgbRoute,
   AuthenticatedAdminBiSessionRoute: AuthenticatedAdminBiSessionRoute,
+  AuthenticatedAdminCamRoute: AuthenticatedAdminCamRoute,
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminContentdrehRoute: AuthenticatedAdminContentdrehRoute,
   AuthenticatedAdminCustomRoute: AuthenticatedAdminCustomRoute,

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { statusBucket, type StatusBooking } from "@/lib/appointment-inbox";
+import { listCamInterest } from "@/lib/cam-interest.functions";
 import { listAdminChats } from "@/lib/chat.functions";
 import { listPhotoshootRequests } from "@/lib/photoshooting.functions";
 import { listPreparationRequests } from "@/lib/preparation.functions";
@@ -21,6 +22,7 @@ export function useOpenRequests() {
   const photosFn = useServerFn(listPhotoshootRequests);
   const prepFn = useServerFn(listPreparationRequests);
   const wornFn = useServerFn(listWornItemsRequests);
+  const camFn = useServerFn(listCamInterest);
   const programFn = useServerFn(listProgramRequests);
 
   const bookingsQ = useQuery({
@@ -40,6 +42,7 @@ export function useOpenRequests() {
   const photosQ = useQuery({ queryKey: ["admin-photoshoot-requests"], queryFn: () => photosFn(), ...REFRESH });
   const prepQ = useQuery({ queryKey: ["preparation-requests"], queryFn: () => prepFn(), ...REFRESH });
   const wornQ = useQuery({ queryKey: ["worn-items-requests"], queryFn: () => wornFn(), ...REFRESH });
+  const camQ = useQuery({ queryKey: ["cam-interest"], queryFn: () => camFn(), ...REFRESH });
   const programQ = useQuery({ queryKey: ["program-requests"], queryFn: () => programFn(), ...REFRESH });
 
   const openBookings = (bookingsQ.data ?? []).filter((b) => statusBucket(b) === "offen");
@@ -49,6 +52,7 @@ export function useOpenRequests() {
     chat: (chatsQ.data ?? []).filter((c) => c.unread > 0).length,
     termine: openBookings.length - custom,
     custom,
+    cam: (camQ.data ?? []).filter((e) => e.status === "waiting").length,
     vorbereitung: (prepQ.data ?? []).filter((r) => r.status === "open").length,
     fotoshooting: (photosQ.data ?? []).filter((r) => r.status === "pending").length,
     waesche: (wornQ.data ?? []).filter((r) => r.status === "open").length,
@@ -58,6 +62,6 @@ export function useOpenRequests() {
   return {
     counts,
     total: Object.values(counts).reduce((sum, n) => sum + n, 0),
-    failed: [bookingsQ, chatsQ, photosQ, prepQ, wornQ, programQ].some((q) => q.isError),
+    failed: [bookingsQ, chatsQ, photosQ, prepQ, wornQ, programQ, camQ].some((q) => q.isError),
   };
 }

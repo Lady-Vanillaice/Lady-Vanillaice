@@ -68,6 +68,29 @@ async function saveEntries(entries: CamInterestEntry[]) {
   if (error) throw new Error("Die Anmeldung konnte nicht gespeichert werden.");
 }
 
+/** Mail und Handy-Mitteilung an den Admin. Fehler dürfen die Anmeldung nicht verhindern. */
+async function notifyAdmin(entry: CamInterestEntry) {
+  const key = `cam-interest:${entry.id}:${Date.now()}`;
+  try {
+    const { enqueueTransactionalEmail } = await import("./email/enqueue.server");
+    await enqueueTransactionalEmail({
+      templateName: "program-request",
+      recipientEmail: "info@herzblutmadl.com",
+      templateData: { program: "Cam-Session", path: "/admin/cam", name: entry.name, email: entry.email, whatsapp: entry.phone, paket: "Cam-Session", message: entry.message ?? "–" },
+      idempotencyKey: key,
+      metadata: { automation: "cam-interest" },
+    });
+  } catch (mailError) {
+    console.error("Cam-Anfrage: E-Mail fehlgeschlagen", mailError);
+  }
+  try {
+    const { sendAdminPush } = await import("./push-notifications.server");
+    await sendAdminPush({ title: "Neue Anfrage: Cam-Session", body: entry.name, url: "/admin/cam", tag: key });
+  } catch (pushError) {
+    console.error("Cam-Anfrage: Push fehlgeschlagen", pushError);
+  }
+}
+
 export const joinCamInterest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => joinSchema.parse(input))
   .handler(async ({ data }) => {
@@ -86,10 +109,11 @@ export const joinCamInterest = createServerFn({ method: "POST" })
       existing.message = data.message?.trim() || existing.message;
       existing.status = "waiting";
       await saveEntries(entries);
+      await notifyAdmin(existing);
       return { ok: true, alreadyRegistered: true };
     }
     if (entries.length >= MAX_ENTRIES) throw new Error("Die Liste ist gerade voll. Bitte melde dich über Kontakt.");
-    entries.push({
+    const entry: CamInterestEntry = {
       id: crypto.randomUUID(),
       name: data.name.trim(),
       phone,
@@ -98,8 +122,9 @@ export const joinCamInterest = createServerFn({ method: "POST" })
       message: data.message?.trim() || null,
       status: "waiting",
       created_at: new Date().toISOString(),
-    });
-    await saveEntries(entries);
+    };
+    await saveEntries([...entries, entry]);
+    await notifyAdmin(entry);
     return { ok: true, alreadyRegistered: false };
   });
 

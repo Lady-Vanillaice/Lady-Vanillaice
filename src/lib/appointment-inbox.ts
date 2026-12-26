@@ -39,6 +39,7 @@ export function matchesAppointmentSearch(booking: InboxBooking, query: string) {
 export type StatusTab = "offen" | "wartend" | "geschlossen";
 
 export type StatusBooking = {
+  duration?: string | null;
   status: string;
   message: string | null;
   requested_start?: string | null;
@@ -63,6 +64,8 @@ export function statusBucket(b: StatusBooking): StatusTab | null {
   if (s === "waiting_deposit") return "wartend";
   if (s === "confirmed") return b.anzahlung_paid || b.deposit_exemption_reason ? null : "wartend";
   if (s === "open") return "offen";
+  // Custom Content reserviert keine Zeit im Kalender: bleibt offen, bis die Anfrage bearbeitet ist.
+  if (b.duration === "Custom Content") return "offen";
   // pending / rescheduling: älter als 24h → geschlossen, sonst offen
   const ageMs = Date.now() - new Date(b.created_at).getTime();
   if (ageMs > 24 * 60 * 60 * 1000) return "geschlossen";
