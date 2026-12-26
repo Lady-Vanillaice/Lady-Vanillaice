@@ -29,7 +29,7 @@ export const Route = createFileRoute('/api/public/hooks/payment-reminders')({
 
         const { data: bookings, error } = await supabaseAdmin
           .from('bookings')
-          .select('id, guest_name, guest_email, duration, requested_start, anzahlung, anzahlung_paid, status, created_at, availability_slots(starts_at)')
+          .select('id, guest_name, guest_email, duration, requested_start, message, anzahlung, anzahlung_paid, status, created_at, availability_slots(starts_at)')
           .eq('status', 'confirmed')
           .eq('anzahlung_paid', false)
           .gt('anzahlung', 0)
@@ -49,7 +49,8 @@ export const Route = createFileRoute('/api/public/hooks/payment-reminders')({
         const errors: Array<{ id: string; reason: string }> = []
 
         for (const b of bookings ?? []) {
-          if (!b.guest_email) {
+          // Selbst eingetragen mit „Anzahlung fehlt noch“: keine automatische Mail.
+          if (!b.guest_email || /Manuell durch Admin eingetragen\. Anzahlung fehlt noch/.test(b.message ?? '')) {
             skipped++
             continue
           }

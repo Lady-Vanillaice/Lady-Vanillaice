@@ -1414,7 +1414,7 @@ const manualBookingInput = z.object({
   deposit_exemption_reason: z.enum(["regular_customer", "trust", "exception", "colleague_guarantees", "spontaneous"]).nullable(),
   onsite_method: z.string().trim().min(1).max(100).nullable(),
   onsite_paid_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  // „Anzahlung fehlt noch“: Termin speichern, aber erst nach Zahlungseingang im Kalender blockieren.
+  // „Anzahlung fehlt noch“: Termin sofort im Kalender belegen, Anzahlung bleibt als offen vermerkt.
   deposit_pending: z.boolean().optional().default(false),
 }).superRefine((data, ctx) => {
   if (data.liegezeit_only && !data.liegezeit_duration_minutes) {
@@ -1425,11 +1425,12 @@ const manualBookingInput = z.object({
   }
 });
 
-// „Anzahlung fehlt noch“: Buchung mit Status „wartet auf Anzahlung“ anlegen,
-// ohne Zeitfenster zu blockieren. Erst markDepositPaid blockiert den Kalender.
+// „Anzahlung fehlt noch“: Buchung mit offener Anzahlung anlegen und die Zeit
+// trotzdem sofort im Kalender belegen. Der Kunde bekommt dabei keine Mail.
 async function createDeferredManualBooking(
   data: z.infer<typeof manualBookingInput>,
   durationMinutes: number,
+  adminUserId: string,
 ) {
   if (!(data.deposit_amount > 0)) {
     throw new Error("Bitte den Betrag der offenen Anzahlung eintragen.");
@@ -1453,7 +1454,7 @@ async function createDeferredManualBooking(
   const message = [
     ...originLines,
     ...profileSections,
-    "—\nManuell durch Admin eingetragen. Anzahlung fehlt noch – Termin wird erst nach Zahlungseingang im Kalender blockiert.",
+    "—\nManuell durch Admin eingetragen. Anzahlung fehlt noch.",
   ].join("\n\n").slice(0, 2000);
   const combinedInternalNote = [
     data.outfit ? `Outfit / Kleidung:\n${data.outfit}` : null,
@@ -1505,8 +1506,8 @@ async function createDeferredManualBooking(
     .single();
   if (error || !inserted) throw new Error(error?.message ?? "Termin konnte nicht gespeichert werden.");
 
+  const { saveDeferredSlot, activateDeferredBooking, deleteDeferredSlot } = await import("./deferred-booking.server");
   try {
-    const { saveDeferredSlot } = await import("./deferred-booking.server");
     await saveDeferredSlot(supabaseAdmin, inserted.id, {
       starts_at: data.starts_at,
       ends_at: data.ends_at,
@@ -1515,8 +1516,11 @@ async function createDeferredManualBooking(
       duo_partner: duoPartner,
       internal_note: combinedInternalNote,
     });
+    await activateDeferredBooking(supabaseAdmin, inserted.id, adminUserId);
   } catch (saveError) {
+    // Überschneidung o. Ä.: nichts halb gespeichert lassen.
     await supabaseAdmin.from("bookings").delete().eq("id", inserted.id);
+    await deleteDeferredSlot(supabaseAdmin, inserted.id).catch(() => undefined);
     throw saveError;
   }
   return { ok: true, slot_id: null, deposit_pending: true, booking_ids: [] as string[] };
@@ -1561,7 +1565,7 @@ export const createManualBooking = createServerFn({ method: "POST" })
             mode: "replace",
           });
     if (data.deposit_pending && !data.liegezeit_only) {
-      const deferredResult = await createDeferredManualBooking({ ...data, guest_email: profileEmail }, durationMinutes);
+      const deferredResult = await createDeferredManualBooking({ ...data, guest_email: profileEmail }, durationMinutes, context.userId);
       await rememberProfile();
       return deferredResult;
     }

@@ -1259,7 +1259,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
             className="mt-0.5 accent-[var(--color-champagne)]"
           />
           <span>
-            <strong className="text-champagne">Anzahlung fehlt noch</strong> — der Termin wird als „Anzahlung offen“ gespeichert und erst im Kalender blockiert, wenn du in der Buchung „Anzahlung eingegangen“ antippst.
+            <strong className="text-champagne">Anzahlung fehlt noch</strong> — der Termin ist trotzdem sofort im Kalender belegt. Die Anzahlung bleibt als „offen“ markiert, bis du in der Buchung „Anzahlung eingegangen“ antippst.
           </span>
         </label>
         <div className="grid sm:grid-cols-2 gap-3">
@@ -1362,7 +1362,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
           {liegezeitOnly
             ? "Liegezeit wurde eingetragen – Session-Zeit bleibt frei."
             : savedAsPending
-              ? "Termin wurde gespeichert – Anzahlung offen. Er wird erst im Kalender blockiert, wenn die Anzahlung eingegangen ist."
+              ? "Termin wurde eingetragen und im Kalender belegt. Die Anzahlung ist noch offen."
               : "Termin wurde eingetragen und im Kalender gesperrt."}
         </div>
       )}

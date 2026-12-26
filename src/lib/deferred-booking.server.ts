@@ -1,7 +1,7 @@
-// „Anzahlung fehlt noch“: Ein extern eingetragener Termin wird gespeichert,
-// blockiert den Kalender aber erst, wenn die Anzahlung eingegangen ist.
-// Bis dahin liegen die Kalenderdaten (Zeit, Ort, Duo …) privat im geschützten
-// Speicher – nur die admin-geprüften Server-Funktionen lesen sie.
+// „Anzahlung fehlt noch“: Ein extern eingetragener Termin belegt den Kalender
+// sofort (Status bestätigt, Anzahlung offen). Die Kalenderdaten (Zeit, Ort,
+// Duo …) liegen nur bis zum Belegen privat im geschützten Speicher. Ältere
+// Termine, die noch auf die Anzahlung warteten, werden automatisch nachgeholt.
 import { privateLocationBucket } from "./private-booking-location.server";
 
 type Db = any;
@@ -43,14 +43,14 @@ export async function readDeferredSlot(db: Db, bookingId: string): Promise<Defer
   }
 }
 
-async function deleteDeferredSlot(db: Db, bookingId: string) {
+export async function deleteDeferredSlot(db: Db, bookingId: string) {
   const bucket = await privateLocationBucket(db);
   if (!bucket) return;
   await bucket.remove([key(bookingId)]);
 }
 
 /**
- * Anzahlung eingegangen: Termin jetzt im Kalender blockieren – genauso wie ein
+ * Termin im Kalender blockieren (auch bei offener Anzahlung) – genauso wie ein
  * sofort eingetragener externer Termin (offene Zeitfenster werden zugeschnitten,
  * ein versteckter, gebuchter Slot wird angelegt und mit der Buchung verknüpft).
  */
@@ -88,7 +88,7 @@ export async function activateDeferredBooking(db: Db, bookingId: string, adminUs
     .gt("ends_at", startsAt.toISOString());
   if (blockingErr) throw new Error(blockingErr.message);
   if ((blocking ?? []).some((slot: { is_content_shoot: boolean | null }) => Boolean(slot.is_content_shoot) === isContent)) {
-    throw new Error("In diesem Zeitraum ist inzwischen ein anderer Termin eingetragen. Bitte zuerst die Uhrzeit des Termins ändern.");
+    throw new Error("In diesem Zeitraum ist schon ein anderer Termin eingetragen. Bitte eine andere Uhrzeit wählen.");
   }
 
   const { data: openOverlaps, error: openErr } = await db
@@ -169,10 +169,9 @@ export async function activateDeferredBooking(db: Db, bookingId: string, adminUs
 }
 
 /**
- * Holt Termine nach, deren Anzahlung schon eingetragen ist (oder die schon
- * bestätigt sind), die aber noch nie im Kalender blockiert wurden – z. B. weil
- * die Anzahlung über die Buchhaltung statt über „Anzahlung eingegangen“
- * gespeichert wurde.
+ * Holt Termine nach, die noch nie im Kalender blockiert wurden: Anzahlung
+ * schon eingetragen, schon bestätigt oder selbst eingetragen mit „Anzahlung
+ * fehlt noch“ (erkennbar an den vorgemerkten Kalenderdaten).
  */
 export async function activatePaidDeferredBookings(db: Db) {
   const { data: rows, error } = await db
@@ -184,14 +183,15 @@ export async function activatePaidDeferredBookings(db: Db) {
     .gt("requested_start", new Date(Date.now() - 24 * 60 * 60_000).toISOString())
     .limit(100);
   if (error) throw new Error(error.message);
-  const list = ((rows ?? []) as Array<{ id: string; status: string; anzahlung_paid: boolean | null }>)
-    .filter((row) => !(row.status === "waiting_deposit" && !row.anzahlung_paid));
+  const list = (rows ?? []) as Array<{ id: string; status: string; anzahlung_paid: boolean | null }>;
+  const isUnpaidWaiting = (row: { status: string; anzahlung_paid: boolean | null }) =>
+    row.status === "waiting_deposit" && !row.anzahlung_paid;
   if (list.length === 0) return 0;
   // Bestätigte Termine ohne vorgemerkte Kalenderdaten werden ohnehin übersprungen.
   // Statt für jeden einzeln im Speicher nachzusehen (langsam), einmal die Liste
   // der vorgemerkten Dateien holen.
   let storedIds: Set<string> | null = null;
-  if (list.some((row) => row.status === "confirmed")) {
+  if (list.some((row) => row.status === "confirmed" || isUnpaidWaiting(row))) {
     try {
       const bucket = await privateLocationBucket(db);
       storedIds = new Set<string>();
@@ -210,10 +210,12 @@ export async function activatePaidDeferredBookings(db: Db) {
   let activated = 0;
   for (const row of list) {
     if (row.status === "confirmed" && storedIds && !storedIds.has(row.id)) continue;
+    // Normale Reservierungen ohne vorgemerkte Kalenderdaten bleiben unberührt.
+    if (isUnpaidWaiting(row) && !storedIds?.has(row.id)) continue;
     try {
       if (await activateDeferredBooking(db, row.id, null)) {
         activated += 1;
-        if (row.status === "waiting_deposit") {
+        if (row.status === "waiting_deposit" && row.anzahlung_paid) {
           const { sendCountdownMail } = await import("./countdown-mail.server");
           await sendCountdownMail(db, row.id);
         }

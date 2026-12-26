@@ -60,7 +60,7 @@ export async function loadPackingList(db: SupabaseClient): Promise<PackingList> 
   const [bookings, notes, slots] = await Promise.all([
     db
       .from("bookings")
-      .select("id, guest_name, guest_email, status, message, admin_note, requested_start, availability_slots(starts_at)")
+      .select("id, guest_name, guest_email, status, message, admin_note, requested_start, anzahlung, anzahlung_paid, deposit_exemption_reason, availability_slots(starts_at)")
       .in("status", ["confirmed", "waiting_deposit"])
       .or(`requested_start.gte.${addDaysToKey(today, -1)},requested_start.is.null`),
     db.from("customer_notes").select("email, pseudonym, tabus, admin_note"),
@@ -99,7 +99,8 @@ export async function loadPackingList(db: SupabaseClient): Promise<PackingList> 
       id: booking.id,
       name: note?.pseudonym?.trim() || booking.guest_name || "Gast",
       start,
-      depositOpen: booking.status === "waiting_deposit",
+      depositOpen: booking.status === "waiting_deposit" ||
+        (Number(booking.anzahlung ?? 0) > 0 && !booking.anzahlung_paid && !booking.deposit_exemption_reason),
       wishes: [...saved, ...fromBooking],
       state: states.get(booking.id) ?? emptyPackingState(),
     };
