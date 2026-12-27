@@ -29,7 +29,6 @@ const entries: SitemapEntry[] = [
   { path: "/journal", changefreq: "weekly", priority: "0.8" },
   { path: "/journal/warum-die-anzahlung-so-wichtig-ist", changefreq: "monthly", priority: "0.7" },
   { path: "/journal/domina-wuensche-ansprechen", changefreq: "monthly", priority: "0.7" },
-  { path: "/journal/vorbereitung-auf-deine-session", changefreq: "monthly", priority: "0.7" },
   { path: "/journal/strapon-prostata-anfaenger", changefreq: "monthly", priority: "0.7" },
   { path: "/journal/erstes-mal-domina-ablauf", changefreq: "monthly", priority: "0.7" },
   { path: "/journal/unterschied-domina-vs-escort", changefreq: "monthly", priority: "0.7" },
