@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { CONTACT_WAYS } from "./customer-contact";
 import type { ContactKeys } from "./customer-contact.server";
 
 const customer = z.object({
@@ -26,13 +27,13 @@ export const getContactWay = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => customer.parse(input))
   .handler(async ({ data, context }) => {
     const { db, keys } = await resolve(context, data);
-    const { contactWay } = await import("./customer-contact.server");
-    return { way: await contactWay(db, keys) };
+    const { customerContact } = await import("./customer-contact.server");
+    return customerContact(db, keys);
   });
 
 export const setContactWay = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => customer.extend({ way: z.enum(["whatsapp", "sms"]) }).parse(input))
+  .inputValidator((input: unknown) => customer.extend({ way: z.enum(CONTACT_WAYS) }).parse(input))
   .handler(async ({ data, context }) => {
     const { db, keys } = await resolve(context, data);
     const { saveContactWay } = await import("./customer-contact.server");

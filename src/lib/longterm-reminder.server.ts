@@ -272,14 +272,16 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
   const ideas = await ensureAutoTaskIdeas(supabaseAdmin).catch(() => readTaskIdeas(supabaseAdmin).catch(() => ({} as Record<string, string>)));
   const phones = await loadLongtermPhones(supabaseAdmin).catch(() => ({} as Record<string, string>));
   const { whatsappNumber } = await import("./preparation");
-  const { contactWay } = await import("./customer-contact.server");
-  /** Öffnet WhatsApp direkt mit dem fertigen Text. SMS-Links sperren viele Mail-Apps, da führt der Knopf in den Admin. */
+  const { customerContact } = await import("./customer-contact.server");
+  const { messageLink } = await import("./customer-contact");
+  /** Öffnet WhatsApp oder E-Mail direkt mit dem fertigen Text. SMS-Links sperren viele Mail-Apps, da führt der Knopf in den Admin. */
   const waLink = async (phone: string | null | undefined, text: string, adminPath: string) => {
     if (!text.trim()) return {};
-    if ((await contactWay(supabaseAdmin, { phone })) === "sms") return { waLink: `https://www.lady-vanillaice.com${adminPath}`, sms: true };
-    return { waLink: `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(text.trim())}` };
+    const { way, email } = await customerContact(supabaseAdmin, { phone });
+    if (way === "sms") return { waLink: `https://www.lady-vanillaice.com${adminPath}`, way };
+    return { waLink: messageLink(way, { number: whatsappNumber(phone), email }, text.trim()).href, way };
   };
-  const longtermDue: Array<{ kunde: string; paket: string; idee: string; waLink?: string; sms?: boolean }> = await Promise.all([...latest.values()]
+  const longtermDue: Array<{ kunde: string; paket: string; idee: string; waLink?: string; way?: import("./customer-contact").ContactWay }> = await Promise.all([...latest.values()]
     .filter((c) => planLongtermTasks(c, today).dates.includes(today))
     .map(async (c) => {
       const idee = ideas[ideaKey(c.kunde, today)] ?? "";

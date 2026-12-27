@@ -119,7 +119,7 @@ export function AppointmentPanel({ bookingId, guestName }: { bookingId: string; 
           <button type="button" onClick={() => navigator.clipboard?.writeText(data.url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); })} className="flex items-center justify-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10">
             {copied ? <Check size={14} className="shrink-0" /> : <Copy size={14} className="shrink-0" />} {copied ? "Kopiert" : "Kopieren"}
           </button>
-          <a {...messageLink(data.way, data.phone, data.shareText)} className="flex items-center justify-center gap-1 border border-green-500/50 px-1 py-2.5 text-green-300 hover:bg-green-500/10">
+          <a {...messageLink(data.way, { number: data.phone, email: data.email }, data.shareText)} className="flex items-center justify-center gap-1 border border-green-500/50 px-1 py-2.5 text-green-300 hover:bg-green-500/10">
             <MessageSquare size={14} className="shrink-0" /> {messageApp(data.way)}
           </a>
           <a href={data.url} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10">

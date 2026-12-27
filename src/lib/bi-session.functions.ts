@@ -16,7 +16,7 @@ const guestInput = z.object({
   guest_contact: z.string().trim().max(200).nullable(),
   guest_email: z.string().trim().email().max(200).nullable(),
   language: z.enum(["de", "en"]).nullable().optional(),
-  contact_way: z.enum(["whatsapp", "sms"]).nullable().optional(),
+  contact_way: z.enum(["whatsapp", "sms", "email"]).nullable().optional(),
   total_amount: z.number().positive().max(100_000),
   deposit_amount: z.number().min(0).max(100_000),
   deposit_method: z.string().trim().max(100).nullable(),

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { whatsappNumber } from "@/lib/countdown-share";
-import type { ContactWay } from "@/lib/customer-contact";
+import { realEmail, whatsappNumber } from "@/lib/countdown-share";
+import { CONTACT_WAYS, guessContactWay, messageApp, type ContactWay } from "@/lib/customer-contact";
 import { getContactWay, setContactWay } from "@/lib/customer-contact.functions";
 
 type Customer = { bookingId?: string; email?: string | null; phone?: string | null };
@@ -20,8 +20,11 @@ function useContactQuery(customer: Customer) {
   });
 }
 
-/** Schreibt der Kunde über WhatsApp oder die Nachrichten-App? Ohne Einstellung WhatsApp. */
-export const useContactWay = (customer: Customer): ContactWay => useContactQuery(customer).data?.way ?? "whatsapp";
+/** Womit der Kunde schreibt und seine E-Mail, falls bekannt. */
+export function useContact(customer: Customer): { way: ContactWay; email: string | null } {
+  const data = useContactQuery(customer).data;
+  return { way: data?.way ?? guessContactWay(customer), email: data?.email ?? realEmail(customer.email) };
+}
 
 /** Speichert sofort und lädt alle Knöpfe neu, die davon abhängen. */
 export function useSetContactWay() {
@@ -37,25 +40,25 @@ export function useSetContactWay() {
 
 function ContactButtons({ value, onChange, disabled }: { value: ContactWay; onChange: (way: ContactWay) => void; disabled?: boolean }) {
   return (
-    <div role="group" aria-label="Schreibt über" className="grid grid-cols-2 gap-2">
-      {(["whatsapp", "sms"] as const).map((way) => (
+    <div role="group" aria-label="Schreibt über" className="grid grid-cols-3 gap-2">
+      {CONTACT_WAYS.map((way) => (
         <button key={way} type="button" aria-pressed={value === way} disabled={disabled} onClick={() => onChange(way)}
-          className={`border px-2 py-2.5 text-sm disabled:opacity-60 ${value === way ? "border-champagne bg-champagne text-background" : "border-champagne/30 text-vanilla/75 hover:bg-champagne/10"}`}>
-          {way === "sms" ? "Nachrichten (SMS)" : "WhatsApp"}
+          className={`border px-1 py-2.5 text-sm disabled:opacity-60 ${value === way ? "border-champagne bg-champagne text-background" : "border-champagne/30 text-vanilla/75 hover:bg-champagne/10"}`}>
+          {messageApp(way)}
         </button>
       ))}
     </div>
   );
 }
 
-/** In Eintragen-Formularen: value null = noch nicht angetippt, dann gilt das Gespeicherte oder WhatsApp. */
+/** In Eintragen-Formularen: value null = noch nicht angetippt, dann gilt das Gespeicherte oder was eingetippt wurde. */
 export function ContactChoice({ email, phone, value, onChange }: { email?: string | null; phone?: string | null; value: ContactWay | null; onChange: (way: ContactWay) => void }) {
-  const saved = useContactWay({ email, phone });
+  const { way } = useContact({ email, phone });
   return (
     <div>
       <div className="eyebrow mb-1">Schreibt über</div>
-      <ContactButtons value={value ?? saved} onChange={onChange} />
-      <p className="mt-1 text-[0.65rem] text-vanilla/55">Fertige Texte öffnen sich dann in dieser App.</p>
+      <ContactButtons value={value ?? way} onChange={onChange} />
+      <p className="mt-1 text-[0.65rem] text-vanilla/55">Stellt sich nach Quelle, Nummer oder E-Mail von selbst ein. Du kannst es ändern.</p>
     </div>
   );
 }
@@ -65,13 +68,15 @@ export function ContactWayField(customer: Customer) {
   const saved = useContactQuery(customer);
   const mut = useSetContactWay();
   const way = mut.isPending ? mut.variables.way : saved.data?.way ?? "whatsapp";
+  const auto = !mut.isPending && saved.data?.auto;
   const error = mut.error ?? saved.error;
   return (
     <div>
       <div className="eyebrow mb-1.5">Schreibt über</div>
       <ContactButtons value={way} disabled={saved.isLoading || mut.isPending} onChange={(next) => mut.mutate({ ...customer, way: next })} />
       <p className="mt-1 text-xs text-vanilla/60">
-        {way === "sms" ? "Fertige Texte öffnen sich in der Nachrichten-App statt in WhatsApp." : "Fertige Texte öffnen sich in WhatsApp."}
+        {auto ? "Automatisch erkannt. " : ""}Fertige Texte öffnen sich {way === "sms" ? "in der Nachrichten-App" : way === "email" ? "als E-Mail" : "in WhatsApp"}.
+        {way === "email" && saved.data && !saved.data.email ? " Es ist noch keine E-Mail-Adresse hinterlegt." : ""}
       </p>
       {error && <p role="alert" className="mt-1 text-xs text-red-300">{(error as Error).message}</p>}
     </div>

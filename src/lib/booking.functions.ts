@@ -337,7 +337,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
 
     const updatePayload: {
       status: typeof data.status;
-      admin_note: string | null;
+      admin_note?: string | null;
       confirmation_note?: string | null;
       anzahlung?: number;
       bar?: number;
@@ -347,8 +347,9 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
       deposit_exemption_reason?: "regular_customer" | "trust" | "exception" | "colleague_guarantees" | "spontaneous" | null;
     } = {
       status: data.status,
-      admin_note: data.admin_note ?? null,
-      confirmation_note: data.confirmation_note ?? null,
+      // Nur ändern, wenn mitgeschickt. Sonst löscht jeder Statuswechsel die Notizen (samt Ablauf und Aufpreisen).
+      ...(data.admin_note !== undefined ? { admin_note: data.admin_note } : {}),
+      ...(data.confirmation_note !== undefined ? { confirmation_note: data.confirmation_note } : {}),
     };
     if (["confirmed", "waiting_deposit", "cancelled"].includes(data.status)) {
       if (typeof data.anzahlung === "number") updatePayload.anzahlung = data.anzahlung;
@@ -1409,7 +1410,7 @@ const manualBookingInput = z.object({
   guest_contact: z.string().trim().max(200).optional().nullable(),
   guest_email: z.string().trim().email().max(200).optional().nullable(),
   language: z.enum(["de", "en"]).optional().nullable(),
-  contact_way: z.enum(["whatsapp", "sms"]).optional().nullable(),
+  contact_way: z.enum(["whatsapp", "sms", "email"]).optional().nullable(),
   calendar_day_type: z.enum(["single", "duo"]).optional(),
   calendar_duo_partner: z.string().trim().max(120).optional().nullable(),
   source: z.string().trim().max(60).optional().nullable(),

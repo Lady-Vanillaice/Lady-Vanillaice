@@ -7,7 +7,7 @@ import { appointmentUrl, bookingStart, ensureAppointmentPage, linkSent } from ".
 import { berlinDayKey } from "./berlin-day";
 import type { CustomerLanguage } from "./customer-language";
 import type { ContactWay } from "./customer-contact";
-import { contactWay } from "./customer-contact.server";
+import { customerContact } from "./customer-contact.server";
 import { customerLanguage } from "./customer-language.server";
 import { countdownWhatsappText, isFixedUpcoming, isFromJolie, realEmail, whatsappNumber } from "./countdown-share";
 
@@ -28,9 +28,9 @@ export async function listCountdownTodos(db: SupabaseClient): Promise<CountdownT
     const start = bookingStart(b)!;
     if (linkSent(page, start)) return null;
     const guestName = String(b.guest_name ?? "");
-    const [savedLang, way] = await Promise.all([
+    const [savedLang, { way }] = await Promise.all([
       customerLanguage(db, b.guest_email),
-      contactWay(db, { phone: b.guest_phone, message: b.message, email: b.guest_email }),
+      customerContact(db, { phone: b.guest_phone, message: b.message, email: b.guest_email }),
     ]);
     const lang = savedLang ?? "de";
     return {

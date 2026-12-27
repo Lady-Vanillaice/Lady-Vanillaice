@@ -19,9 +19,9 @@ export function isFixedUpcoming(booking: any, now = Date.now()): boolean {
 export const isFromJolie = (booking: any): boolean =>
   /Automatisch (?:aus|von) Jolies Kalender|^Jolie-Termin-ID:/m.test(`${booking?.message ?? ""}\n${booking?.admin_note ?? ""}`);
 
-/** Nummer für WhatsApp und SMS (nur Ziffern mit Ländervorwahl): aus dem Telefonfeld, sonst aus „Kontakt: …“ in der Buchung. */
+/** Nummer für WhatsApp und SMS (nur Ziffern mit Ländervorwahl): aus dem Telefonfeld, sonst aus „Kontakt: …“ oder „WhatsApp: …“ in der Buchung. */
 export function whatsappNumber(phone: string | null | undefined, message?: string | null): string {
-  for (const raw of [phone, message?.match(/^Kontakt:\s*(.+)$/m)?.[1]]) {
+  for (const raw of [phone, message?.match(/^(?:Kontakt|WhatsApp(?:\/Telefon)?):\s*(.+)$/m)?.[1]]) {
     const candidate = (raw ?? "").replace(/\(0\)/g, "").match(/\+?\d[\d\s()/.-]{6,}\d/)?.[0];
     if (!candidate) continue;
     const digits = candidate.replace(/\D/g, "").replace(/^00/, "").replace(/^0(?=491[567]\d{8})/, "").replace(/^0/, "49");

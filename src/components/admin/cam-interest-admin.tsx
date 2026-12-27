@@ -3,8 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Copy, Mail, MessageCircle, Phone, RotateCcw, Send, Trash2, Video } from "lucide-react";
 import { useState } from "react";
 import { CamPaidForm } from "@/components/admin/cam-paid-form";
-import { useContactWay } from "@/components/admin/customer-contact-field";
-import { messageApp, messageLink } from "@/lib/customer-contact";
+import { useContact } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
 import { whatsappNumber } from "@/lib/preparation";
 import { deleteCamInterest, listCamInterest, setCamInterestStatus } from "@/lib/cam-interest.functions";
 
@@ -13,9 +13,9 @@ const dateLabel = (value: string) =>
 
 /** Antwort in WhatsApp oder der Nachrichten-App, je nachdem, worüber er schreibt. */
 function ReplyButton({ phone, name, onClick }: { phone: string; name: string; onClick: () => void }) {
-  const way = useContactWay({ phone });
+  const way = phoneWay(useContact({ phone }).way);
   return (
-    <a {...messageLink(way, whatsappNumber(phone), `Hallo ${name},\n\ndanke für deine Anfrage zur Cam-Session.\n\n`)} onClick={onClick} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
+    <a {...messageLink(way, { number: whatsappNumber(phone) }, `Hallo ${name},\n\ndanke für deine Anfrage zur Cam-Session.\n\n`)} onClick={onClick} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
       <MessageCircle size={13} /> Per {messageApp(way)} antworten
     </a>
   );

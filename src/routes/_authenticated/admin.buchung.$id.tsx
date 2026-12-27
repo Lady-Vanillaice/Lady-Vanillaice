@@ -31,12 +31,12 @@ import {
   previewPersonalMessage,
   retryEmail,
 } from "@/lib/booking.functions";
-import { ContactWayField, useContactWay } from "@/components/admin/customer-contact-field";
-import { messageApp, messageLink } from "@/lib/customer-contact";
+import { ContactWayField, useContact } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { firstName, whatsappNumber } from "@/lib/countdown-share";
 import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn } from "@/lib/customer-texts";
-import { AppointmentBadges, AppointmentPanel, SentEmailItem, SentEmailList } from "@/components/admin/appointment-messages";
+import { AppointmentBadges, AppointmentPanel, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
 import { FoldCard, SAVE_BUTTON } from "@/components/admin/fold-card";
 import { PrivateBookingLocation } from "@/components/admin/PrivateBookingLocation";
@@ -52,7 +52,6 @@ import {
   XCircle,
   Clock,
   Euro,
-  History,
   AlertCircle,
   Trash2,
   Circle,
@@ -60,7 +59,6 @@ import {
   UserRound,
   Clapperboard,
   Heart,
-  HelpCircle,
   Languages,
   LayoutList,
   ListOrdered,
@@ -137,7 +135,7 @@ function BookingDetailPage() {
   const studiosQ = useQuery({ queryKey: ["admin-studios"], queryFn: () => listStudiosFn() });
   const studioOptions = studiosQ.data ?? DEFAULT_STUDIOS;
   const customerLang = useCustomerLanguage({ bookingId: id }).data?.lang ?? "de";
-  const contactWay = useContactWay({ bookingId: id });
+  const { way: contactWay, email: contactEmail } = useContact({ bookingId: id });
 
   const [note, setNote] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
@@ -908,8 +906,8 @@ const depositDateMut = useMutation({
                 )}
                 <div className="flex gap-2 pt-1 text-xs">
                   {phoneDigits && (
-                    <a {...messageLink(contactWay, whatsappNumber(booking.guest_phone) || phoneDigits)} className="flex min-w-0 flex-1 flex-col items-center gap-1 border border-green-500/50 px-1 py-2.5 text-green-300 hover:bg-green-500/10">
-                      <MessageSquare size={18} /> {messageApp(contactWay)}
+                    <a {...messageLink(phoneWay(contactWay), { number: whatsappNumber(booking.guest_phone) || phoneDigits })} className="flex min-w-0 flex-1 flex-col items-center gap-1 border border-green-500/50 px-1 py-2.5 text-green-300 hover:bg-green-500/10">
+                      <MessageSquare size={18} /> {messageApp(phoneWay(contactWay))}
                     </a>
                   )}
                   {phoneDigits && (
@@ -966,7 +964,10 @@ const depositDateMut = useMutation({
           {activeTab === "overview" && (<>
           {/* STATUS */}
           <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
-            <h2 className="mb-3 font-display text-xl text-vanilla">Status ändern</h2>
+            <h2 className="font-display text-xl text-vanilla">Status ändern</h2>
+            <p className="mb-3 text-sm text-vanilla/60">
+              Anfrage vom {format(new Date(booking.created_at), "dd.MM.yy, HH:mm", { locale: de })} · geändert {format(new Date(booking.updated_at), "dd.MM.yy, HH:mm", { locale: de })}
+            </p>
             {booking.status === "waiting_deposit" && !booking.slot_id && (
               <div className="mb-4 border border-champagne/40 bg-champagne/[0.06] p-3 text-xs leading-relaxed text-vanilla/80">
                 <Hourglass size={12} className="inline mr-1 text-champagne" />
@@ -1017,7 +1018,7 @@ const depositDateMut = useMutation({
             {/* Interne Status */}
             <div className="mb-3">
               <div className="text-sm text-vanilla/65 mb-2">
-                Nur für dich (ohne Mail)
+                Status („Wartend“ schickt die Reservierungs-Mail, die anderen nichts)
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -1119,78 +1120,6 @@ const depositDateMut = useMutation({
               <button type="button" onClick={() => personalDetailsMut.mutate()} disabled={personalDetailsMut.isPending} className={SAVE_BUTTON}>{personalDetailsMut.isPending ? "Speichere…" : personalDetailsSaved ? "✓ Angaben gespeichert" : "Persönliche Angaben speichern"}</button>
               {personalDetailsMut.error instanceof Error && <p className="text-xs text-red-300">{personalDetailsMut.error.message}</p>}
             </div>
-          </FoldCard>
-          <FoldCard icon={History} title="Verlauf" info={`Anfrage vom ${format(new Date(booking.created_at), "dd.MM.yyyy", { locale: de })}`}>
-            <ol className="space-y-3 text-sm">
-              {(() => {
-                type Entry =
-                  | { kind: "created"; at: string }
-                  | { kind: "status"; at: string }
-                  | {
-                      kind: "email";
-                      at: string;
-                      id: string;
-                      template_name: string;
-                      recipient_email: string;
-                      status: string;
-                      error_message: string | null;
-                    };
-                const entries: Entry[] = [
-                  { kind: "created", at: booking.created_at },
-                  ...emails.map((e) => ({
-                    kind: "email" as const,
-                    at: e.created_at,
-                    id: e.id,
-                    template_name: e.template_name,
-                    recipient_email: e.recipient_email,
-                    status: e.status,
-                    error_message: e.error_message,
-                  })),
-                ];
-                if (booking.updated_at !== booking.created_at) {
-                  entries.push({ kind: "status", at: booking.updated_at });
-                }
-                entries.sort(
-                  (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
-                );
-                return entries.map((entry, idx) => {
-                  if (entry.kind === "created") {
-                    return (
-                      <li key={`created-${idx}`} className="flex gap-3">
-                        <span className="text-champagne mt-1">●</span>
-                        <div>
-                          <div className="text-vanilla">Anfrage eingegangen</div>
-                          <div className="text-xs text-vanilla/65">
-                            {format(new Date(entry.at), "dd.MM.yyyy 'um' HH:mm", { locale: de })}
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  }
-                  if (entry.kind === "status") {
-                    return (
-                      <li key={`status-${idx}`} className="flex gap-3">
-                        <span className="text-champagne mt-1">●</span>
-                        <div>
-                          <div className="text-vanilla">
-                            Status zuletzt geändert auf{" "}
-                            <span className="text-champagne">{STATUS_LABEL[booking.status as BookingStatus]?.label ?? booking.status}</span>
-                          </div>
-                          <div className="text-xs text-vanilla/65">
-                            {format(new Date(entry.at), "dd.MM.yyyy 'um' HH:mm", { locale: de })}
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  }
-                  return (
-                    <li key={entry.id}>
-                      <SentEmailItem email={{ ...entry, created_at: entry.at }} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
-                    </li>
-                  );
-                });
-              })()}
-            </ol>
           </FoldCard>
           {/* NOTIZEN: ganz unten, immer offen */}
           <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
@@ -1440,7 +1369,7 @@ const depositDateMut = useMutation({
                     <Phone size={12} /> {booking.guest_phone}
                   </a>
                   <a
-                    {...messageLink(contactWay, whatsappNumber(booking.guest_phone), contactText(booking.guest_name, customerLang))}
+                    {...messageLink(contactWay, { number: whatsappNumber(booking.guest_phone), email: contactEmail }, contactText(booking.guest_name, customerLang))}
                     className="text-sm text-green-300 hover:underline inline-flex items-center gap-2"
                   >
                     <MessageSquare size={12} /> {messageApp(contactWay)} öffnen
@@ -2032,14 +1961,6 @@ const depositDateMut = useMutation({
                 )
               ) : null}
             </div>
-            <div className="mt-4"><FoldCard inner icon={HelpCircle} title="Wann geht dieser Text raus?">
-              <ul className="space-y-2 text-sm leading-relaxed text-vanilla/75">
-                <li><span className="text-champagne">„Nachricht senden“</span> hier unten: sofort als eigene E-Mail.</li>
-                <li><span className="text-champagne">„Reservieren“ oder „Bestätigen“</span> in der Übersicht: steht mit in dieser E-Mail.</li>
-                <li><span className="text-champagne">„Anzahlung eingegangen“</span> bei der Zahlung: steht mit in der endgültigen Bestätigung, zum Beispiel für Anfahrt oder Klingelschild.</li>
-              </ul>
-              <p className="mt-2 text-sm text-vanilla/60">Für zwei verschiedene Texte tauschst du den Text zwischen den beiden Klicks aus.</p>
-            </FoldCard></div>
           </FoldCard>
           {isContentShoot && (
             <FoldCard icon={Clapperboard} title="Antwort zum Content-Dreh" info="Terminvorschlag, Preis und Anzahlung">
@@ -2128,10 +2049,10 @@ const depositDateMut = useMutation({
               </div>
             </FoldCard>
           )}
-          <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
           <FoldCard icon={Languages} title="Sprache und App" info={`${customerLang === "en" ? "Englisch" : "Deutsch"} · ${messageApp(contactWay)}`}>
             <div className="grid gap-4 md:grid-cols-2"><CustomerLanguageField bookingId={id} /><ContactWayField bookingId={id} /></div>
           </FoldCard>
+          <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
           </>)}
         </div>
 

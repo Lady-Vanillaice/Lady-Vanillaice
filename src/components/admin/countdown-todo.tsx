@@ -45,7 +45,7 @@ export function CountdownTodoReminder() {
               {t.guestName} <span className="text-xs text-vanilla/60">· {when(t.start)} Uhr{t.lang === "en" ? " · Text auf Englisch" : ""}</span>
             </Link>
             <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-              <a {...messageLink(t.way, t.phone, t.shareText)} className="flex items-center justify-center gap-1.5 bg-green-700 px-2 py-2.5 text-white hover:bg-green-600">
+              <a {...messageLink(t.way, { number: t.phone }, t.shareText)} className="flex items-center justify-center gap-1.5 bg-green-700 px-2 py-2.5 text-white hover:bg-green-600">
                 <MessageSquare size={15} className="shrink-0" /> {messageApp(t.way)}
               </a>
               <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ id: t.id, sent: true })} className="flex items-center justify-center gap-1.5 border border-champagne/40 px-2 py-2.5 text-champagne hover:bg-champagne/10 disabled:opacity-40">
@@ -53,7 +53,7 @@ export function CountdownTodoReminder() {
               </button>
             </div>
             <button type="button" disabled={setWay.isPending} onClick={() => setWay.mutate({ bookingId: t.id, way: t.way === "sms" ? "whatsapp" : "sms" })} className="mt-1 py-1.5 text-xs text-vanilla/70 underline underline-offset-4 disabled:opacity-40">
-              {t.way === "sms" ? "Schreibt doch über WhatsApp" : "Schreibt über Nachrichten (SMS)"}
+              {t.way === "sms" ? "Schreibt doch über WhatsApp" : "Schreibt über SMS"}
             </button>
           </li>
         ))}
