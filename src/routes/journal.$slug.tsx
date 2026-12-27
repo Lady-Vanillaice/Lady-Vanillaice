@@ -92,6 +92,17 @@ function renderBlock(block: JournalPost["content"][number], i: number) {
           ))}
         </ul>
       );
+    case "ol":
+      return (
+        <ol key={i} className="mt-4 space-y-2 text-vanilla/75">
+          {block.items.map((item, j) => (
+            <li key={j} className="flex gap-3">
+              <span className="text-champagne">{j + 1}.</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ol>
+      );
     case "quote":
       return (
         <blockquote
