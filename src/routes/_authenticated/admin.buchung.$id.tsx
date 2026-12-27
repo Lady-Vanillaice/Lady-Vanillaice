@@ -31,6 +31,7 @@ import {
 } from "@/lib/booking.functions";
 import { ContactWayField, useContact } from "@/components/admin/customer-contact-field";
 import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
+import { MessageAppButton, MessageAppPreview } from "@/components/admin/personal-message-app";
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { firstName, whatsappNumber } from "@/lib/countdown-share";
 import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, reviewText } from "@/lib/customer-texts";
@@ -458,6 +459,7 @@ const depositDateMut = useMutation({
   const personalMsgMut = useMutation({
     mutationFn: (v: {
       message: string;
+      via: "email" | "app";
       includeDepositInfo: boolean;
       depositOverride?: number | null;
       barOverride?: number | null;
@@ -466,16 +468,34 @@ const depositDateMut = useMutation({
       depositPartnerAmount?: number | null;
       depositPartnerPayment?: string | null;
     }) => sendPersonalMessageFn({ data: { id, ...v } }),
-    onSuccess: () => {
+    onSuccess: (_res, v) => {
       qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
       qc.invalidateQueries({ queryKey: ["admin-bookings"] });
       qc.invalidateQueries({ queryKey: ["cashbook"] });
-      alert("Persönliche Nachricht wurde an den Gast versendet.");
+      if (v.via === "email") alert("Persönliche Nachricht wurde an den Gast versendet.");
     },
     onError: (err) => {
       alert(`Fehler: ${(err as Error).message}`);
     },
   });
+  /** via "app": nur Text und Beträge speichern, geschickt wird in WhatsApp oder SMS. */
+  const submitPersonalMessage = (msg: string, via: "email" | "app") => {
+    const parsedDeposit = Number((anzahlungInput || "").replace(",", "."));
+    const parsedBar = Number((barInput || "").replace(",", "."));
+    personalMsgMut.mutate({
+      message: msg,
+      via,
+      includeDepositInfo,
+      depositOverride: Number.isFinite(parsedDeposit) && parsedDeposit >= 0 ? parsedDeposit : null,
+      barOverride: Number.isFinite(parsedBar) && parsedBar >= 0 ? parsedBar : null,
+      depositPartnerName: depositPartnerEnabled ? depositPartnerName.trim() || null : null,
+      depositPartnerEmail: null,
+      depositPartnerAmount: depositPartnerEnabled && depositPartnerAmount.trim()
+        ? Number(depositPartnerAmount.replace(",", "."))
+        : null,
+      depositPartnerPayment: depositPartnerEnabled ? depositPartnerPayment.trim() || null : null,
+    });
+  };
   const retryEmailFn = useServerFn(retryEmail);
   const retryEmailMut = useMutation({
     mutationFn: (logId: string) => retryEmailFn({ data: { logId } }),
@@ -487,11 +507,15 @@ const depositDateMut = useMutation({
   });
 
   const [previewHtml, setPreviewHtml] = useState<string>("");
+  const [appTexts, setAppTexts] = useState({ whatsapp: "", sms: "", error: "" });
   const [previewOpen, setPreviewOpen] = useState<boolean>(true);
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!previewOpen) return;
+    // Der WhatsApp-/SMS-Knopf braucht immer den aktuellen Text, auch bei ausgeblendeter Vorschau.
+    setAppTexts({ whatsapp: "", sms: "", error: "" });
+    if (!previewOpen && contactWay === "email") return;
+    let outdated = false;
     const msg = confirmationNote.trim();
     if (!msg) {
       setPreviewHtml("");
@@ -520,8 +544,12 @@ const depositDateMut = useMutation({
             depositPartnerPayment: depositPartnerEnabled ? depositPartnerPayment.trim() || null : null,
           },
         });
+        if (outdated) return;
         setPreviewHtml(res.html);
+        setAppTexts({ whatsapp: res.whatsappText, sms: res.smsText, error: "" });
       } catch (err) {
+        if (outdated) return;
+        setAppTexts({ whatsapp: "", sms: "", error: (err as Error).message });
         setPreviewHtml(
           `<pre style="font-family:sans-serif;color:#b00;padding:16px">Vorschau-Fehler: ${(err as Error).message}</pre>`,
         );
@@ -529,8 +557,10 @@ const depositDateMut = useMutation({
         setPreviewLoading(false);
       }
     }, 400);
-    return () => clearTimeout(t);
-  }, [confirmationNote, previewOpen, id, previewPersonalMessageFn, anzahlungInput, barInput, depositPartnerEnabled, depositPartnerName, depositPartnerAmount, depositPartnerPayment, includeDepositInfo]);
+    return () => { outdated = true; clearTimeout(t); };
+  }, [confirmationNote, contactWay, previewOpen, id, previewPersonalMessageFn, anzahlungInput, barInput, depositPartnerEnabled, depositPartnerName, depositPartnerAmount, depositPartnerPayment, includeDepositInfo]);
+
+  const appText = contactWay === "email" ? "" : appTexts[contactWay];
 
   const contentdrehReplyMut = useMutation({
     mutationFn: (v: { proposedDate: string; price: string; depositAmount?: string; message?: string }) =>
@@ -1378,43 +1408,41 @@ const depositDateMut = useMutation({
               <span className="text-[0.6rem] text-vanilla/40">
                 {confirmationNote.length}/2000 Zeichen
               </span>
-              <button
-                type="button"
-                disabled={!confirmationNote.trim() || personalMsgMut.isPending || (includeDepositInfo && (!paymentTotalInput || Number(anzahlungInput.replace(",", ".")) > Number(paymentTotalInput)))}
-                onClick={() => {
-                  const msg = confirmationNote.trim();
-                  if (!msg) return;
-                  if (
-                    confirm(
-                      `Persönliche Nachricht jetzt als eigene E-Mail an den Gast senden?\n\nDie E-Mail enthält deinen Text sowie Kontaktmöglichkeiten (E-Mail & WhatsApp)${includeDepositInfo ? " und den Hinweis auf die vereinbarte Anzahlung" : ""}.\n\nHinweis: Für „Termin reserviert" oder „Termin final bestätigt" musst du stattdessen die entsprechenden Buttons drücken — dieser Text wird dort automatisch mitgeschickt.`,
-                    )
-                  ) {
-                    const parsedDeposit = Number((anzahlungInput || "").replace(",", "."));
-                    const parsedBar = Number((barInput || "").replace(",", "."));
-                    personalMsgMut.mutate({
-                      message: msg,
-                      includeDepositInfo,
-                      depositOverride: Number.isFinite(parsedDeposit) && parsedDeposit >= 0 ? parsedDeposit : null,
-                      barOverride: Number.isFinite(parsedBar) && parsedBar >= 0 ? parsedBar : null,
-                      depositPartnerName: depositPartnerEnabled ? depositPartnerName.trim() || null : null,
-                      depositPartnerEmail: null,
-                      depositPartnerAmount: depositPartnerEnabled && depositPartnerAmount.trim()
-                        ? Number(depositPartnerAmount.replace(",", "."))
-                        : null,
-                      depositPartnerPayment: depositPartnerEnabled ? depositPartnerPayment.trim() || null : null,
-                    });
-                  }
-                }}
-                className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30 inline-flex items-center gap-1"
-              >
-                <Mail size={12} /> {personalMsgMut.isPending ? "Wird gesendet…" : "Nachricht senden"}
-              </button>
+              {contactWay !== "email" && (
+                <MessageAppButton
+                  way={contactWay}
+                  number={whatsappNumber(booking.guest_phone, booking.message)}
+                  text={appText}
+                  disabled={!confirmationNote.trim() || (includeDepositInfo && (!paymentTotalInput || Number(anzahlungInput.replace(",", ".")) > Number(paymentTotalInput)))}
+                  onOpen={() => submitPersonalMessage(confirmationNote.trim(), "app")}
+                />
+              )}
+              {(contactWay === "email" || contactEmail) && (
+                <button
+                  type="button"
+                  disabled={!confirmationNote.trim() || personalMsgMut.isPending || (includeDepositInfo && (!paymentTotalInput || Number(anzahlungInput.replace(",", ".")) > Number(paymentTotalInput)))}
+                  onClick={() => {
+                    const msg = confirmationNote.trim();
+                    if (!msg) return;
+                    if (
+                      confirm(
+                        `Persönliche Nachricht jetzt als eigene E-Mail an den Gast senden?\n\nDie E-Mail enthält deinen Text sowie Kontaktmöglichkeiten (E-Mail & WhatsApp)${includeDepositInfo ? " und den Hinweis auf die vereinbarte Anzahlung" : ""}.\n\nHinweis: Für „Termin reserviert" oder „Termin final bestätigt" musst du stattdessen die entsprechenden Buttons drücken — dieser Text wird dort automatisch mitgeschickt.`,
+                      )
+                    ) {
+                      submitPersonalMessage(msg, "email");
+                    }
+                  }}
+                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30 inline-flex items-center gap-1"
+                >
+                  <Mail size={12} /> {personalMsgMut.isPending ? "Wird gesendet…" : contactWay === "email" ? "Nachricht senden" : "Per E-Mail senden"}
+                </button>
+              )}
             </div>
 
 
             <div className="mt-5 border-t border-champagne/15 pt-4">
               <div className="flex items-center justify-between mb-3">
-                <span className="eyebrow">Live-Vorschau der E-Mail</span>
+                <span className="eyebrow">Live-Vorschau: {messageApp(contactWay)}</span>
                 <div className="flex items-center gap-3">
                   {previewLoading ? (
                     <span className="text-[0.6rem] text-vanilla/45">Wird aktualisiert…</span>
@@ -1429,7 +1457,9 @@ const depositDateMut = useMutation({
                 </div>
               </div>
               {previewOpen ? (
-                confirmationNote.trim() ? (
+                contactWay !== "email" ? (
+                  <MessageAppPreview way={contactWay} number={whatsappNumber(booking.guest_phone, booking.message)} text={appText} error={appTexts.error} />
+                ) : confirmationNote.trim() ? (
                   <iframe
                     title="E-Mail-Vorschau"
                     srcDoc={previewHtml}

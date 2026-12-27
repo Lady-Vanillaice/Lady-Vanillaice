@@ -744,7 +744,7 @@ const personalMessageInput = z.object({
 export const sendPersonalMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    personalMessageInput.extend({ message: z.string().trim().min(1).max(2000) }).parse(d),
+    personalMessageInput.extend({ message: z.string().trim().min(1).max(2000), via: z.enum(["email", "app"]).optional().default("email") }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.supabase, context.userId);
@@ -756,7 +756,7 @@ export const sendPersonalMessage = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!booking) throw new Error("Buchung nicht gefunden.");
-    if (!booking.guest_email) throw new Error("Keine Email-Adresse hinterlegt.");
+    if (data.via === "email" && !booking.guest_email) throw new Error("Keine Email-Adresse hinterlegt.");
 
     // Persist the note + any admin-entered deposit/bar so the UI stays in sync.
     const updatePayload: { confirmation_note: string; anzahlung?: number; bar?: number } = {
@@ -766,6 +766,8 @@ export const sendPersonalMessage = createServerFn({ method: "POST" })
     if (typeof data.barOverride === "number") updatePayload.bar = data.barOverride;
     const { error: paymentSaveError } = await context.supabase.from("bookings").update(updatePayload).eq("id", data.id);
     if (paymentSaveError) throw new Error("Die Beträge konnten nicht gespeichert werden: " + paymentSaveError.message);
+    // WhatsApp und SMS schickt sie selbst ab, hier wird nur gespeichert.
+    if (data.via === "app") return { ok: true };
 
     const amounts = computePersonalMessageAmounts(booking, {
       deposit: data.depositOverride,
@@ -827,26 +829,26 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
     const { customerLanguage } = await import("./customer-language.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const lang = (await customerLanguage(supabaseAdmin as any, booking.guest_email)) ?? "de";
-    const html = await render(
-      React.createElement(entry.component, localizeGuestData({
-        guestName: booking.guest_name ?? undefined,
-        message: data.message,
-        duration: booking.duration ?? undefined,
-        includeDepositInfo: data.includeDepositInfo,
-        ...amounts,
-        priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
-        appointmentUrl: await loadAppointmentUrl(data.id),
-        depositPartnerName: data.depositPartnerName ?? undefined,
-        depositPartnerEmail: data.depositPartnerEmail ?? undefined,
-        depositPartnerAmount: typeof data.depositPartnerAmount === "number"
-          ? fmtEuro(data.depositPartnerAmount)
-          : undefined,
-        depositPartnerPayment: data.depositPartnerPayment ?? undefined,
-      }, lang)),
-    );
+    const guestData = localizeGuestData({
+      guestName: booking.guest_name ?? undefined,
+      message: data.message,
+      duration: booking.duration ?? undefined,
+      includeDepositInfo: data.includeDepositInfo,
+      ...amounts,
+      priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
+      appointmentUrl: await loadAppointmentUrl(data.id),
+      depositPartnerName: data.depositPartnerName ?? undefined,
+      depositPartnerEmail: data.depositPartnerEmail ?? undefined,
+      depositPartnerAmount: typeof data.depositPartnerAmount === "number"
+        ? fmtEuro(data.depositPartnerAmount)
+        : undefined,
+      depositPartnerPayment: data.depositPartnerPayment ?? undefined,
+    }, lang);
+    const html = await render(React.createElement(entry.component, guestData));
+    const { personalMessageText } = await import("./personal-message-text");
     const subject =
       typeof entry.subject === "function" ? entry.subject({ lang }) : entry.subject;
-    return { html, subject };
+    return { html, subject, whatsappText: personalMessageText(guestData, true), smsText: personalMessageText(guestData, false) };
   });
 
 
