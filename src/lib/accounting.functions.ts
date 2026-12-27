@@ -49,7 +49,7 @@ export const updateBookingAccounting = createServerFn({ method: "POST" })
     const completedDate = data.fully_paid ? (data.completed_at || today) : data.completed_at;
     const cashDate = data.fully_paid && data.bar > 0 ? (data.cash_received_at || completedDate || today) : data.cash_received_at;
     const depositDate = !hasExemption && data.anzahlung > 0 ? data.anzahlung_paid_at : null;
-    const bookingStatus = data.status === "cancelled" ? "cancelled" : data.status === "rescheduling" ? "rescheduling" : "confirmed";
+    const bookingStatus = data.status === "cancelled" ? "cancelled" : data.status === "rescheduling" ? "open" : "confirmed";
     const guarantor = data.deposit_exemption_reason === "colleague_guarantees" ? data.deposit_guarantor?.trim() || null : null;
     const dbExemptionReason = data.deposit_exemption_reason === "spontaneous" ? "exception" : data.deposit_exemption_reason ?? null;
     const cleanNote = (data.note ?? "")

@@ -35,7 +35,7 @@ const KIND_META: Record<BookingKind, { accent: string; rest: string; intro: stri
   standard: {
     accent: "Termin",
     rest: "Anfragen",
-    intro: "Neue Anfragen, Umplanungen und Stornierungen an einem Ort. Bestätigte Termine findest du im Terminplan. Suche einen Namen oder wähle einen Status.",
+    intro: "Neue Anfragen, Kunden mit neuem Termin und Stornierungen an einem Ort. Bestätigte Termine findest du im Terminplan. Suche einen Namen oder wähle einen Status.",
     empty: "Keine Termin-Anfragen.",
   },
   custom: {
@@ -246,7 +246,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
                   </button>
                 ))}
               </div>
-              <p className="mb-6 text-xs text-vanilla/55">„Offen“ zeigt nur Anfragen, Umplanungen und offene Anzahlungen, die noch bearbeitet werden müssen. Wer einen Ersatztermin braucht, steht unter „Neuer Termin“. Stornierte, abgelehnte und ältere Fälle bleiben über ihre Statusfilter erreichbar. Ist der Tag vorbei und keine Anzahlung da, wird die Anfrage automatisch abgelehnt (ohne Mail). Tippe auf eine Karte, um alles zu sehen.</p>
+              <p className="mb-6 text-xs text-vanilla/55">„Offen“ zeigt nur Anfragen und offene Anzahlungen, die noch bearbeitet werden müssen. Wer einen Ersatztermin braucht, steht unter „Neuer Termin“, auch mit schon bezahlter Anzahlung. Stornierte, abgelehnte und ältere Fälle bleiben über ihre Statusfilter erreichbar. Ist der Tag vorbei und keine Anzahlung da, wird die Anfrage automatisch abgelehnt (ohne Mail). Tippe auf eine Karte, um alles zu sehen.</p>
             </>
           )}
           {!isInbox && <div className="mb-6 flex flex-wrap gap-2">

@@ -299,7 +299,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z.object({
       id: z.string().uuid(),
-      status: z.enum(["pending", "confirmed", "cancelled", "declined", "rescheduling", "waiting_deposit", "open"]),
+      status: z.enum(["pending", "confirmed", "cancelled", "declined", "waiting_deposit", "open"]),
       admin_note: z.string().max(1000).optional().nullable(),
       confirmation_note: z.string().max(2000).optional().nullable(),
       decline_reason: z
@@ -343,7 +343,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
       admin_note: data.admin_note ?? null,
       confirmation_note: data.confirmation_note ?? null,
     };
-    if (["confirmed", "waiting_deposit", "cancelled", "rescheduling"].includes(data.status)) {
+    if (["confirmed", "waiting_deposit", "cancelled"].includes(data.status)) {
       if (typeof data.anzahlung === "number") updatePayload.anzahlung = data.anzahlung;
       if (typeof data.bar === "number") updatePayload.bar = data.bar;
       if (data.anzahlung_paid_at) {
@@ -390,7 +390,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
     // A reserved/confirmed booking blocks only its requested hours via the
     // bookings row. The availability window itself stays open so other hours
     // on the same day remain bookable.
-    if (booking.slot_id && ["declined", "cancelled", "rescheduling", "open"].includes(data.status)) {
+    if (booking.slot_id && ["declined", "cancelled", "open"].includes(data.status)) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: blockers } = await supabaseAdmin

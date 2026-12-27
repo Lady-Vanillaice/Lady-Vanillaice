@@ -74,7 +74,7 @@ export const Route = createFileRoute("/api/public/duo-response")({
         );
         const { error: updateError } = await supabaseAdmin
           .from("bookings")
-          .update({ status: accepted ? "open" : "declined", message: nextMessage })
+          .update({ status: accepted ? "pending" : "declined", message: nextMessage })
           .eq("id", id)
           .eq("status", booking.status);
 

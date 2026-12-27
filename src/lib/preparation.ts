@@ -153,8 +153,8 @@ export async function loadPrepClients(db: any): Promise<PrepClient[]> {
   const query = (column: "message" | "admin_note") =>
     db
       .from("bookings")
-      .select("id, guest_name, guest_phone, requested_start, message, admin_note, status, availability_slots(starts_at)")
-      .in("status", ["confirmed", "rescheduling"])
+      .select("id, guest_name, guest_phone, requested_start, message, admin_note, status, anzahlung_paid, availability_slots(starts_at)")
+      .in("status", ["confirmed", "open", "rescheduling"])
       .like(column, "%— Vorbereitung —%")
       .limit(300);
   const [fromMessage, fromNote] = await Promise.all([query("message"), query("admin_note")]);
@@ -164,6 +164,8 @@ export async function loadPrepClients(db: any): Promise<PrepClient[]> {
   const data = [...(fromNote.data ?? []), ...(fromMessage.data ?? [])].filter((b: any) => !seen.has(b.id) && seen.add(b.id));
   const out: PrepClient[] = [];
   for (const b of data as any[]) {
+    // „Neuer Termin“: nur weiterführen, wenn schon angezahlt wurde.
+    if (b.status === "open" && !b.anzahlung_paid) continue;
     const prep = parsePrepBlock(b.admin_note) ?? parsePrepBlock(b.message);
     if (!prep) continue;
     const slot = Array.isArray(b.availability_slots) ? b.availability_slots[0] : b.availability_slots;

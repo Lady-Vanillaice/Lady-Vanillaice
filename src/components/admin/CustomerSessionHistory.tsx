@@ -7,7 +7,7 @@ import type { CustomerSession } from "@/lib/customer-session.schema";
 
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const dateLabel = (date: string) => date ? date.split("-").reverse().join(".") : "Datum nicht hinterlegt";
-const statusLabel: Record<string, string> = { confirmed: "Bestätigt", cancelled: "Abgesagt", rescheduling: "Wird verschoben", pending: "Anfrage", waiting_deposit: "Reserviert", declined: "Abgelehnt" };
+const statusLabel: Record<string, string> = { confirmed: "Bestätigt", cancelled: "Abgesagt", open: "Neuer Termin", rescheduling: "Neuer Termin", pending: "Anfrage", waiting_deposit: "Reserviert", declined: "Abgelehnt" };
 const fields = [
   ["room", "Raum", 200],
   ["activities", "Ablauf – was haben wir gemacht?", 6000],

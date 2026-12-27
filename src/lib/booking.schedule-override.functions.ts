@@ -54,15 +54,20 @@ export const updateBookingSchedule = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: booking, error: bookingErr } = await context.supabase
       .from("bookings")
-      .select("id, slot_id, status, admin_note")
+      .select("id, slot_id, status, admin_note, anzahlung_paid, deposit_exemption_reason")
       .eq("id", data.id)
       .maybeSingle();
     if (bookingErr) throw new Error(bookingErr.message);
     if (!booking) throw new Error("Buchung nicht gefunden.");
 
-    // Umgeplanter Termin ist wieder fix: Countdown-Link mit dem neuen Datum schicken.
+    // „Neuer Termin“ mit bezahlter (oder erlassener) Anzahlung: Mit dem Ersatztermin ist die Buchung wieder fix.
+    // Ohne Anzahlung bleibt sie unter „Neuer Termin“, bis sie bestätigt wird.
+    const { needsNewAppointment } = await import("./appointment-inbox");
+    const becomesFixed = needsNewAppointment(booking) && Boolean(booking.anzahlung_paid || booking.deposit_exemption_reason);
+
+    // Ersatztermin ist fix: Countdown-Link mit dem neuen Datum schicken.
     const afterReschedule = async () => {
-      if (booking.status !== "rescheduling") return false;
+      if (!becomesFixed) return false;
       const { countdownIfNewlyFixed } = await import("./countdown-mail.server");
       return countdownIfNewlyFixed(supabaseAdmin, data.id, false);
     };
@@ -176,7 +181,7 @@ export const updateBookingSchedule = createServerFn({ method: "POST" })
           .update({
             requested_start: requestedStart.toISOString(),
             duration_minutes: data.duration_minutes,
-            ...(booking.status === "rescheduling" ? { status: "confirmed" } : {}),
+            ...(becomesFixed ? { status: "confirmed" as const } : {}),
           })
           .eq("id", data.id);
         if (updateOwnErr) throw new Error(updateOwnErr.message);
@@ -251,7 +256,7 @@ export const updateBookingSchedule = createServerFn({ method: "POST" })
         requested_start: requestedStart.toISOString(),
         duration_minutes: data.duration_minutes,
         slot_id: nextSlotId,
-        ...(booking.status === "rescheduling" ? { status: "confirmed" } : {}),
+        ...(becomesFixed ? { status: "confirmed" as const } : {}),
       })
       .eq("id", data.id);
     if (updateErr) throw new Error(updateErr.message);

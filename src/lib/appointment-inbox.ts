@@ -2,7 +2,6 @@ export const APPOINTMENT_FILTERS = {
   alle: { label: "Alle", empty: "Keine Termine vorhanden." },
   neu: { label: "Neu", empty: "Keine neuen Anfragen." },
   neuer_termin: { label: "Neuer Termin", empty: "Niemand wartet auf einen neuen Termin." },
-  umplanen: { label: "Umplanen", empty: "Keine Termine zum Umplanen." },
   storniert: { label: "Storniert", empty: "Keine stornierten Termine." },
   wartend: { label: "Anzahlung offen", empty: "Keine offenen Anzahlungen." },
   abgelehnt: { label: "Abgelehnt", empty: "Keine abgelehnten Anfragen." },
@@ -21,7 +20,8 @@ type InboxBooking = {
 
 /** Bisheriger Termin ist frei, ein Ersatztermin fehlt noch: eigener Bereich, zählt nicht als „Offen“. */
 export function needsNewAppointment(booking: { status: string }) {
-  return booking.status === "open";
+  // „rescheduling“ ist der frühere Status „Umplanen“ (seit 27.12.2026 abgeschafft).
+  return booking.status === "open" || booking.status === "rescheduling";
 }
 
 export function matchesAppointmentFilter(booking: InboxBooking, filter: AppointmentFilter) {
@@ -29,7 +29,6 @@ export function matchesAppointmentFilter(booking: InboxBooking, filter: Appointm
   switch (filter) {
     case "neu": return booking.status === "pending";
     case "neuer_termin": return needsNewAppointment(booking);
-    case "umplanen": return booking.status === "rescheduling";
     case "storniert": return booking.status === "cancelled";
     case "wartend": return booking.status === "waiting_deposit";
     case "abgelehnt": return booking.status === "declined";
@@ -70,10 +69,12 @@ export function statusBucket(b: StatusBooking): StatusTab | null {
   if ((s === "confirmed" || s === "waiting_deposit") && appointmentIsPast) return "geschlossen";
   if (s === "waiting_deposit") return "wartend";
   if (s === "confirmed") return b.anzahlung_paid || b.deposit_exemption_reason ? null : "wartend";
-  if (s === "open") return "offen";
+  if (needsNewAppointment(b)) return "offen";
   // Custom Content reserviert keine Zeit im Kalender: bleibt offen, bis die Anfrage bearbeitet ist.
   if (b.duration === "Custom Content") return "offen";
-  // pending / rescheduling: älter als 24h → geschlossen, sonst offen
+  // Duo-Anfrage mit angenommenem Preis: neue Anfrage, wartet auf ihre Antwort.
+  if (s === "pending" && (b.message ?? "").includes("[DUO PREIS AKZEPTIERT]")) return "offen";
+  // pending: älter als 24h → geschlossen, sonst offen
   const ageMs = Date.now() - new Date(b.created_at).getTime();
   if (ageMs > 24 * 60 * 60 * 1000) return "geschlossen";
   return "offen";

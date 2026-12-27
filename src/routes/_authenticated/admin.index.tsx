@@ -70,7 +70,7 @@ const HUB_GROUPS: HubGroup[] = [
   ]},
   { label: "Anfragen", hint: "Eingehende Buchungen prüfen und beantworten", cards: [
     { to: "/admin/chat", title: "Chat-Nachrichten", description: "Nachrichten aus dem Homepage-Chat lesen und direkt beantworten.", Icon: MessageSquare },
-    { to: "/admin/termine", title: "Termin-Anfragen", description: "Neu, Umplanen und Storniert – mit Namenssuche. Bestätigte Termine stehen im Terminplan.", Icon: Mail },
+    { to: "/admin/termine", title: "Termin-Anfragen", description: "Neu, Neuer Termin und Storniert – mit Namenssuche. Bestätigte Termine stehen im Terminplan.", Icon: Mail },
     { to: "/admin/duo", title: "Duo-Anfragen", description: "Anfragen für Duo Sessions.", Icon: Mail },
     { to: "/admin/contentdreh", title: "Content-Dreh", description: "Anfragen für Content-Dreh-Termine.", Icon: Mail },
     { to: "/admin/custom", title: "Custom", description: "Anfragen für Custom Content (Bilder, Videos).", Icon: Sparkles },
@@ -100,7 +100,7 @@ function bookingStart(booking: DashboardBooking) {
 }
 
 const eur = (value: number) => value.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
-const statusLabel = (status: string) => ({ confirmed: "Bestätigt", pending: "Anfrage", cancelled: "Storniert", rescheduling: "Umplanen" }[status] ?? status);
+const statusLabel = (status: string) => ({ confirmed: "Bestätigt", pending: "Anfrage", cancelled: "Storniert", open: "Neuer Termin", rescheduling: "Neuer Termin" }[status] ?? status);
 
 
 type WhatsAppFollowupBooking = {
@@ -199,7 +199,7 @@ function AdminHubPage() {
           <Link to="/admin/termine" className="group bg-card border border-champagne/25 p-4 hover:border-champagne/60 transition">
             <Mail size={19} className="text-champagne mb-2" />
             <div className="font-display text-lg text-vanilla group-hover:text-champagne transition">Termin-Anfragen</div>
-            <div className="text-xs text-vanilla/45 mt-1">Neu, Umplanen & Storniert</div>
+            <div className="text-xs text-vanilla/45 mt-1">Neu, Neuer Termin & Storniert</div>
           </Link>
           <Link to="/admin/kassenbuch" className="group bg-card border border-champagne/25 p-4 hover:border-champagne/60 transition">
             <Wallet size={19} className="text-champagne mb-2" />
@@ -534,7 +534,7 @@ function DashboardOverview() {
     .filter((row): row is PaymentRow => Boolean(row.start))
     .filter(({ booking }) => {
       if (booking.completed_at || booking.fully_paid || booking.cash_received_at) return false;
-      if (!["pending", "rescheduling", "open"].includes(booking.status)) return false;
+      if (booking.status !== "pending") return false;
       return Date.now() - new Date(booking.created_at).getTime() <= 24 * 60 * 60 * 1000;
     })
     .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());

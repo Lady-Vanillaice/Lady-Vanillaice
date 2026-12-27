@@ -32,7 +32,7 @@ export const listBookingRestPaymentMethods = createServerFn({ method: "GET" })
     const { data, error } = await db
       .from("bookings")
       .select("id, anzahlung, anzahlung_method, deposit_exemption_reason")
-      .in("status", ["confirmed", "cancelled", "rescheduling"]);
+      .in("status", ["confirmed", "cancelled", "open", "rescheduling"]);
     if (error) throw new Error(error.message);
     return Object.fromEntries((data ?? []).map((row: any) => [
       row.id,

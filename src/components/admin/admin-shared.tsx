@@ -127,7 +127,7 @@ export function BookingStatusBadge({ status }: { status: Booking["status"] }) {
     confirmed: { label: "Bestätigt", cls: "bg-green-700/30 text-green-200" },
     declined: { label: "Abgelehnt", cls: "bg-bordeaux/40 text-vanilla" },
     cancelled: { label: "Storniert", cls: "bg-vanilla/10 text-vanilla/60" },
-    rescheduling: { label: "Umplanen", cls: "bg-champagne/25 text-champagne" },
+    rescheduling: { label: "Neuer Termin", cls: "bg-sky-700/30 text-sky-200" },
     waiting_deposit: { label: "Wartend · Anzahlung offen", cls: "bg-amber-700/30 text-amber-200" },
     open: { label: "Neuer Termin", cls: "bg-sky-700/30 text-sky-200" },
   } as const;
