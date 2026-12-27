@@ -1,8 +1,10 @@
 import React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 
 interface Props {
+  lang?: EmailLang
   name?: string
   price?: number
   text?: string
@@ -12,22 +14,22 @@ const EMAIL_ADDRESS = 'Lady-vanillaice@gmx.net'
 const WHATSAPP_NUMBER = '+4915170568230'
 const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 
-const Email = ({ name, price, text }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, name, price, text }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Mein Angebot für deine Anfrage</Preview>
+    <Preview>{t(lang, 'Mein Angebot für deine Anfrage', 'My offer for your request')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={lead}>{name ? `Hallo ${name},` : 'Hallo,'}</Text>
-        <Text style={p}>danke für deine Anfrage zu meiner getragenen Wäsche.</Text>
+        <Text style={lead}>{hello(lang, name)}</Text>
+        <Text style={p}>{t(lang, 'danke für deine Anfrage zu meiner getragenen Wäsche.', 'thank you for your request about my worn items.')}</Text>
         {(text ?? '').split(/\n{2,}/).map((para, i) => (
           <Text key={i} style={{ ...p, whiteSpace: 'pre-wrap' }}>{para}</Text>
         ))}
         <Section style={card}>
-          <Text style={priceRow}>Mein Preis für dich: <strong>{price} €</strong></Text>
+          <Text style={priceRow}>{t(lang, 'Mein Preis für dich:', 'My price for you:')} <strong>{price} €</strong></Text>
         </Section>
-        <Text style={p}>Wenn du einverstanden bist, antworte mir kurz per E-Mail oder WhatsApp – dann bekommst du die Zahlungsinfos.</Text>
+        <Text style={p}>{t(lang, 'Wenn du einverstanden bist, antworte mir kurz per E-Mail oder WhatsApp – dann bekommst du die Zahlungsinfos.', 'If you agree, send me a short reply by e-mail or WhatsApp – then you will get the payment details.')}</Text>
         <Section style={{ textAlign: 'center' as const, margin: '18px 0 8px' }}>
           <Button href={`mailto:${EMAIL_ADDRESS}`} style={btn}>✉ {EMAIL_ADDRESS}</Button>
         </Section>
@@ -42,7 +44,7 @@ const Email = ({ name, price, text }: Props) => (
 
 export const template = {
   component: Email,
-  subject: 'Dein Angebot: Getragene Wäsche – Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Dein Angebot: Getragene Wäsche – Lady Vanilla Ice', 'Your offer: worn items – Lady Vanilla Ice'),
   displayName: 'Getragene Wäsche – Preisvorschlag (Gast)',
   previewData: { name: 'M.', price: 60, text: 'Den schwarzen String trage ich gerne 2 Tage für dich. Socken habe ich gerade nicht.' },
 } satisfies TemplateEntry

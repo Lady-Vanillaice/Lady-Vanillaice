@@ -11,15 +11,19 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
 
 const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 
 interface Props {
+  lang?: EmailLang
   appointmentUrl?: string
   guestName?: string
   wishDate?: string
   duration?: string
+  studio?: string
+  studioAddress?: string
   totalAmount?: string
   depositAmount?: string
   restAmount?: string
@@ -33,24 +37,24 @@ interface Props {
   depositPartnerPayment?: string
 }
 
-const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>
       {depositPending && !depositPaid
-        ? 'Dein Termin ist reserviert – bitte Anzahlung überweisen.'
-        : 'Dein Termin ist bestätigt.'}
+        ? t(lang, 'Dein Termin ist reserviert – bitte Anzahlung überweisen.', 'Your appointment is reserved – please send your deposit.')
+        : t(lang, 'Dein Termin ist bestätigt.', 'Your appointment is confirmed.')}
     </Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
         <Text style={lead}>
-          {guestName ? `Hallo ${guestName},` : 'Hallo,'}
+          {hello(lang, guestName)}
         </Text>
 
         {confirmationNote ? (
           <>
-            <Heading as="h2" style={h2}>Persönliche Nachricht</Heading>
+            <Heading as="h2" style={h2}>{t(lang, 'Persönliche Nachricht', 'Personal message')}</Heading>
             <Section style={card}>
               <Text style={{ ...p, whiteSpace: 'pre-wrap', margin: 0 }}>{confirmationNote}</Text>
             </Section>
@@ -59,44 +63,48 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
 
         {depositPending && !depositPaid ? (
           <Section style={depositCard}>
-            <Text style={depositTitle}>💳 Anzahlung nötig</Text>
+            <Text style={depositTitle}>{t(lang, '💳 Anzahlung nötig', '💳 Deposit required')}</Text>
             <Text style={depositText}>
-              Dein Termin ist erst fest gebucht, wenn deine Anzahlung
-              {depositAmount ? <> von <strong>{depositAmount}</strong></> : null} bei mir eingegangen ist.
+              {t(lang, 'Dein Termin ist erst fest gebucht, wenn deine Anzahlung', 'Your appointment is only booked once your deposit')}
+              {depositAmount ? <> {t(lang, 'von', 'of')} <strong>{depositAmount}</strong></> : null} {t(lang, 'bei mir eingegangen ist.', 'has reached me.')}
             </Text>
             <Text style={depositText}>
-              Bitte überweise meinen Anteil zeitnah via PayPal an <strong>{PAYPAL_ADDRESS}</strong>.
+              {t(lang, 'Bitte überweise meinen Anteil zeitnah via PayPal an', 'Please send my share soon via PayPal to')} <strong>{PAYPAL_ADDRESS}</strong>.
             </Text>
-            <Text style={depositWarn}>
-              ⏳ Ohne Anzahlung wird der Zeitslot nach 24 Stunden automatisch wieder freigegeben.
-            </Text>
+            <Text style={depositWarn}>{t(lang, '⏳ Ohne Anzahlung wird der Zeitslot nach 24 Stunden automatisch wieder freigegeben.', '⏳ Without a deposit, the time slot is automatically released again after 24 hours.')}</Text>
           </Section>
         ) : null}
 
         {depositPending && !depositPaid && (depositPartnerName || depositPartnerAmount || depositPartnerPayment || depositPartnerEmail) ? (
           <Section style={duoCard}>
-            <Text style={duoTitle}>💎 Duo-Termin — Anzahlung geteilt</Text>
+            <Text style={duoTitle}>{t(lang, '💎 Duo-Termin — Anzahlung geteilt', '💎 Duo appointment — split deposit')}</Text>
             <Text style={p}>
-              Ein Teil der Anzahlung geht an {depositPartnerName || 'meine Kollegin'}.
+              {t(lang, 'Ein Teil der Anzahlung geht an', 'Part of the deposit goes to')} {depositPartnerName || t(lang, 'meine Kollegin', 'my colleague')}.
             </Text>
             {depositPartnerAmount ? (
-              <Text style={p}><strong>Anteil:</strong> {depositPartnerAmount}</Text>
+              <Text style={p}><strong>{t(lang, 'Anteil', 'Share')}:</strong> {depositPartnerAmount}</Text>
             ) : null}
             {depositPartnerPayment || depositPartnerEmail ? (
               <Text style={p}>
-                <strong>Zahlung:</strong> {depositPartnerPayment || depositPartnerEmail}
+                <strong>{t(lang, 'Zahlung', 'Payment')}:</strong> {depositPartnerPayment || depositPartnerEmail}
               </Text>
             ) : null}
           </Section>
         ) : null}
 
-        <Heading as="h2" style={h2}>Deine Termindetails</Heading>
+        <Heading as="h2" style={h2}>{t(lang, 'Deine Termindetails', 'Your appointment details')}</Heading>
         <Section style={card}>
           {wishDate ? (
-            <Text style={row}><strong style={label}>Datum & Uhrzeit:</strong> {wishDate}</Text>
+            <Text style={row}><strong style={label}>{t(lang, 'Datum & Uhrzeit', 'Date & time')}:</strong> {wishDate}</Text>
           ) : null}
           {duration ? (
-            <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>
+            <Text style={row}><strong style={label}>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text>
+          ) : null}
+          {studio ? (
+            <Text style={row}><strong style={label}>Studio:</strong> {studio}</Text>
+          ) : null}
+          {studioAddress ? (
+            <Text style={row}><strong style={label}>{t(lang, 'Adresse', 'Address')}:</strong> {studioAddress}</Text>
           ) : null}
           {totalAmount ? (
             priceItems && priceItems.length > 0 ? (
@@ -104,62 +112,54 @@ const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, rest
                 {priceItems.map((item, i) => (
                   <PriceRow key={i} name={item.label} amount={item.amount} />
                 ))}
-                <PriceRow name="Gesamtbetrag" amount={totalAmount} strong divider />
+                <PriceRow name={t(lang, 'Gesamtbetrag', 'Total')} amount={totalAmount} strong divider />
               </>
             ) : (
-              <PriceRow name="Gesamtpreis" amount={totalAmount} strong />
+              <PriceRow name={t(lang, 'Gesamtpreis', 'Total price')} amount={totalAmount} strong />
             )
           ) : null}
           {depositAmount ? (
-            <PriceRow name="Anzahlung" amount={depositAmount} />
+            <PriceRow name={t(lang, 'Anzahlung', 'Deposit')} amount={depositAmount} />
           ) : null}
           {restAmount ? (
-            <PriceRow name="Restbetrag (bar vor Ort)" amount={restAmount} />
+            <PriceRow name={t(lang, 'Restbetrag (bar vor Ort)', 'Remaining amount (cash on site)')} amount={restAmount} />
           ) : null}
           {restAmount || depositPaid ? (
-            <Text style={cashNote}>💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.</Text>
+            <Text style={cashNote}>{t(lang, '💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.', '💶 Please bring the remaining amount in cash – card payment is not possible on site.')}</Text>
           ) : null}
         </Section>
 
-        <AppointmentLink url={appointmentUrl} />
+        <AppointmentLink url={appointmentUrl} lang={lang} />
 
         <Hr style={hr} />
 
         <Section style={card}>
           {depositPending && !depositPaid ? (
-            <Text style={{ ...highlight, margin: 0 }}>✔ Dein Termin ist für dich reserviert.</Text>
+            <Text style={{ ...highlight, margin: 0 }}>{t(lang, '✔ Dein Termin ist für dich reserviert.', '✔ Your appointment is reserved for you.')}</Text>
           ) : (
             <>
-              <Text style={highlight}>✔ Dein Termin ist bestätigt.</Text>
+              <Text style={highlight}>{t(lang, '✔ Dein Termin ist bestätigt.', '✔ Your appointment is confirmed.')}</Text>
               <Text style={{ ...p, margin: 0 }}>
                 {depositPaid
-                  ? 'Deine Anzahlung ist bei mir eingegangen – dein Platz gehört dir. Vielen Dank!'
-                  : 'Dein Platz bei mir gehört dir.'}
+                  ? t(lang, 'Deine Anzahlung ist bei mir eingegangen – dein Platz gehört dir. Vielen Dank!', 'I have received your deposit – your place is yours. Thank you!')
+                  : t(lang, 'Dein Platz bei mir gehört dir.', 'Your place with me is yours.')}
               </Text>
             </>
           )}
           {depositPaid ? (
-            <Text style={{ ...highlight, margin: '12px 0 0' }}>⚠️ Bitte bestätige mir deinen Termin am Vortag einmal kurz.</Text>
+            <Text style={{ ...highlight, margin: '12px 0 0' }}>{t(lang, '⚠️ Bitte bestätige mir deinen Termin am Vortag einmal kurz.', '⚠️ Please briefly confirm your appointment with me the day before.')}</Text>
           ) : null}
         </Section>
 
         <Hr style={hr} />
 
-        <Text style={p}>
-          Wenn du möchtest, kannst du mir vor unserer Session noch deine Vorlieben und Tabus dalassen.
-        </Text>
-        <Text style={p}>
-          Sei pünktlich – aber nicht zu früh.
-        </Text>
-        <Text style={p}>
-          Ich freue mich auf dich – und auf das, was zwischen uns entsteht.
-        </Text>
+        <Text style={p}>{t(lang, 'Wenn du möchtest, kannst du mir vor unserer Session noch deine Vorlieben und Tabus dalassen.', 'If you like, you can tell me your preferences and taboos before our session.')}</Text>
+        <Text style={p}>{t(lang, 'Sei pünktlich – aber nicht zu früh.', 'Be on time – but not too early.')}</Text>
+        <Text style={p}>{t(lang, 'Ich freue mich auf dich – und auf das, was zwischen uns entsteht.', 'I am looking forward to you – and to what will unfold between us.')}</Text>
 
         <Text style={signature}>— Lady Vanilla Ice</Text>
         {depositPending && !depositPaid ? (
-          <Text style={altPayNote}>
-            Falls PayPal bei dir nicht klappt, geht zur Not auch eine Sofortüberweisung – schreib mir dafür einfach kurz eine Mail oder WhatsApp.
-          </Text>
+          <Text style={altPayNote}>{t(lang, 'Falls PayPal bei dir nicht klappt, geht zur Not auch eine Sofortüberweisung – schreib mir dafür einfach kurz eine Mail oder WhatsApp.', 'If PayPal does not work for you, an instant bank transfer is also possible – just send me a short e-mail or WhatsApp message.')}</Text>
         ) : null}
       </Container>
     </Body>
@@ -179,7 +179,7 @@ const PriceRow = ({ name, amount, strong = false, divider = false }: { name: str
 
 export const template = {
   component: Email,
-  subject: 'Dein Termin ist bestätigt — Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Dein Termin ist bestätigt — Lady Vanilla Ice', 'Your appointment is confirmed — Lady Vanilla Ice'),
   displayName: 'Terminbestätigung (Gast)',
   previewData: {
     guestName: 'M.',

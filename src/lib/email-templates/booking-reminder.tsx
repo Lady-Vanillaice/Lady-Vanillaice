@@ -1,9 +1,11 @@
 import React from 'react'
 import { Body, Container, Head, Heading, Hr, Html, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
 
 interface Props {
+  lang?: EmailLang
   appointmentUrl?: string
   guestName?: string
   wishDate?: string
@@ -13,26 +15,26 @@ interface Props {
   session?: string
 }
 
-const Email = ({ guestName, wishDate, duration, studio, studioAddress, session, appointmentUrl }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, session, appointmentUrl }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Erinnerung an deinen Termin morgen bei Lady Vanilla Ice.</Preview>
+    <Preview>{t(lang, 'Erinnerung an deinen Termin morgen bei Lady Vanilla Ice.', 'Reminder of your appointment tomorrow with Lady Vanilla Ice.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={lead}>{guestName ? `Hallo ${guestName},` : 'Hallo,'}</Text>
-        <Text style={p}>eine kurze Erinnerung an unseren Termin morgen. Ich freue mich auf unsere gemeinsame Zeit.</Text>
+        <Text style={lead}>{hello(lang, guestName)}</Text>
+        <Text style={p}>{t(lang, 'eine kurze Erinnerung an unseren Termin morgen. Ich freue mich auf unsere gemeinsame Zeit.', 'a short reminder of our appointment tomorrow. I am looking forward to our time together.')}</Text>
         <Hr style={hr} />
-        <Heading as="h2" style={h2}>Dein Termin</Heading>
+        <Heading as="h2" style={h2}>{t(lang, 'Dein Termin', 'Your appointment')}</Heading>
         <Section style={card}>
-          {wishDate ? <Text style={row}><strong style={label}>Termin:</strong> {wishDate}</Text> : null}
-          {duration ? <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text> : null}
-          {studio ? <Text style={row}><strong style={label}>Ort:</strong> {studio}</Text> : null}
-          {studioAddress ? <Text style={row}><strong style={label}>Adresse:</strong> {studioAddress}</Text> : null}
+          {wishDate ? <Text style={row}><strong style={label}>{t(lang, 'Termin', 'Appointment')}:</strong> {wishDate}</Text> : null}
+          {duration ? <Text style={row}><strong style={label}>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text> : null}
+          {studio ? <Text style={row}><strong style={label}>{t(lang, 'Ort', 'Place')}:</strong> {studio}</Text> : null}
+          {studioAddress ? <Text style={row}><strong style={label}>{t(lang, 'Adresse', 'Address')}:</strong> {studioAddress}</Text> : null}
           {session ? <Text style={row}><strong style={label}>Session:</strong> {session}</Text> : null}
         </Section>
-        <AppointmentLink url={appointmentUrl} />
-        <Text style={p}>Bitte sei pünktlich, aber nicht zu früh. Falls sich bei deiner Anreise etwas ändert, gib mir bitte kurz Bescheid.</Text>
+        <AppointmentLink url={appointmentUrl} lang={lang} />
+        <Text style={p}>{t(lang, 'Bitte sei pünktlich, aber nicht zu früh. Falls sich bei deiner Anreise etwas ändert, gib mir bitte kurz Bescheid.', 'Please be on time, but not too early. If anything changes with your journey, please let me know.')}</Text>
         <Text style={signature}>— Lady Vanilla Ice</Text>
       </Container>
     </Body>
@@ -41,7 +43,7 @@ const Email = ({ guestName, wishDate, duration, studio, studioAddress, session, 
 
 export const template = {
   component: Email,
-  subject: 'Erinnerung an deinen Termin morgen — Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Erinnerung an deinen Termin morgen — Lady Vanilla Ice', 'Reminder of your appointment tomorrow — Lady Vanilla Ice'),
   displayName: 'Automatische Terminerinnerung',
   previewData: {
     guestName: 'M.',

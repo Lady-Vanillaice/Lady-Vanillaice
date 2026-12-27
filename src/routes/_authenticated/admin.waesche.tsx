@@ -6,6 +6,7 @@ import { ArrowLeft, Mail, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { listWornItemsRequests, sendWornItemsOffer, setWornItemsStatus } from "@/lib/worn-items.functions";
+import { useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { WORN_ITEMS_STUDIO, roundTo5, whatsappLink, wornItemsOfferMessage } from "@/lib/worn-items";
 
 export const Route = createFileRoute("/_authenticated/admin/waesche")({
@@ -131,6 +132,7 @@ function RequestCard({ request: r }: { request: Req }) {
 function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void }) {
   const qc = useQueryClient();
   const offerFn = useServerFn(sendWornItemsOffer);
+  const lang = useCustomerLanguage({ email: r.email }).data?.lang ?? "de";
   const [price, setPrice] = useState(r.offerPrice != null ? String(r.offerPrice) : "");
   const [text, setText] = useState(r.offerText ?? "");
   const amount = parseEuro(price);
@@ -149,7 +151,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
         throw error;
       }
       if (via === "whatsapp" && r.whatsapp) {
-        const url = whatsappLink(r.whatsapp, wornItemsOfferMessage(r.name, rounded, text));
+        const url = whatsappLink(r.whatsapp, wornItemsOfferMessage(r.name, rounded, text, lang));
         if (win) win.location.href = url; else window.location.href = url;
       }
     },
@@ -165,7 +167,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
         <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className="input-luxe mt-1 w-full" placeholder="z. B. 60" />
       </label>
       {rounded != null && rounded !== amount && <div className="text-[0.65rem] text-vanilla/50">Wird auf {rounded} € gerundet.</div>}
-      <label className={`${field} block`}>Was machbar ist – und was nicht
+      <label className={`${field} block`}>Was machbar ist – und was nicht{lang === "en" && " (Kunde spricht Englisch, bitte auf Englisch schreiben)"}
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={3000} className="input-luxe mt-1 w-full resize-y normal-case tracking-normal" placeholder="z. B. Den schwarzen String trage ich gern 2 Tage für dich. Socken habe ich gerade nicht." />
       </label>
       <div className="flex flex-wrap items-center gap-2">

@@ -29,6 +29,9 @@ import {
   previewPersonalMessage,
   retryEmail,
 } from "@/lib/booking.functions";
+import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
+import { firstName, whatsappLink, whatsappNumber } from "@/lib/countdown-share";
+import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, reviewText } from "@/lib/customer-texts";
 import { AppointmentBadges, AppointmentPanel, SentEmailItem, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
 import { PrivateBookingLocation } from "@/components/admin/PrivateBookingLocation";
@@ -79,13 +82,6 @@ export const Route = createFileRoute("/_authenticated/admin/buchung/$id")({
   ),
 });
 
-const MESSAGE_TEMPLATES = [
-  { label: "Anfrage erhalten", text: "Danke für deine Anfrage. Ich prüfe den gewünschten Termin und melde mich schnellstmöglich mit einer verbindlichen Rückmeldung." },
-  { label: "Anzahlung", text: "Dein Termin ist vorgemerkt. Bitte überweise die vereinbarte Anzahlung, damit ich ihn verbindlich für dich reservieren kann." },
-  { label: "Termin-Erinnerung", text: "Ich freue mich auf unseren Termin. Bitte sei pünktlich und melde dich kurz, falls sich bei deiner Anreise etwas ändert." },
-  { label: "Danke danach", text: "Danke für dein Vertrauen und unsere gemeinsame Zeit. Ich wünsche dir einen angenehmen Nachklang." },
-] as const;
-
 const PREPARATION_ITEMS = [
   "Studio gebucht",
   "Duo-Partnerin bestätigt",
@@ -133,6 +129,7 @@ function BookingDetailPage() {
   });
   const studiosQ = useQuery({ queryKey: ["admin-studios"], queryFn: () => listStudiosFn() });
   const studioOptions = studiosQ.data ?? DEFAULT_STUDIOS;
+  const customerLang = useCustomerLanguage({ bookingId: id }).data?.lang ?? "de";
 
   const [note, setNote] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
@@ -686,9 +683,19 @@ const depositDateMut = useMutation({
       : "noch nicht eingetragen";
     const resolvedStudio = studioName.trim() || realLocation(slot?.location)?.trim() || "noch nicht eingetragen";
     const resolvedAddress = studioAddress.trim();
+    if (customerLang === "en") {
+      setConfirmationNote(fixedAppointmentTextEn({
+        name: booking.guest_name, date: dateValue, time: timeValue, minutes: durationValue,
+        studio: studioName.trim() || realLocation(slot?.location)?.trim() || "", address: resolvedAddress,
+        duoPartner: isDuoBooking ? duoPartner.trim() : null,
+        deposit: depositValue, depositMethod: anzahlungMethod, depositPaidDate: anzahlungPaidDate, noDeposit: Boolean(depositExemptionReason),
+        rest: cashValue, restPaidDate: barPaidDate,
+      }));
+      return;
+    }
     const isStudio60 = /studio\s*60/i.test(resolvedStudio);
     const lines = [
-      `Hallo ${booking.guest_name},`,
+      `Hallo ${firstName(booking.guest_name)},`,
       "",
       "dein Termin ist hiermit verbindlich fixiert.",
       "",
@@ -1055,7 +1062,7 @@ const depositDateMut = useMutation({
                     <Phone size={12} /> {booking.guest_phone}
                   </a>
                   <a
-                    href={`https://wa.me/${booking.guest_phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hallo ${booking.guest_name}, ich melde mich wegen deiner Buchungsanfrage bei Lady Vanilla Ice.`)}`}
+                    href={whatsappLink(whatsappNumber(booking.guest_phone), contactText(booking.guest_name, customerLang))}
                     target="_blank"
                     rel="noreferrer"
                     className="text-sm text-green-300 hover:underline inline-flex items-center gap-2"
@@ -1064,7 +1071,7 @@ const depositDateMut = useMutation({
                   </a>
                   {booking.status === "confirmed" && booking.requested_start && (
                     <a
-                      href={`https://wa.me/${booking.guest_phone.replace(/\\D/g, "")}?text=${encodeURIComponent("Ich gehe davon aus, dass unsere gemeinsame Zeit einen bleibenden Eindruck hinterlassen hat.\\n\\nJetzt erfüllst du noch eine kleine Aufgabe für mich: Verfasse einen ehrlichen und ausführlichen Erfahrungsbericht über deine Session. Beschreibe, wie du sie erlebt hast, welche Momente dich besonders beeindruckt haben und was dir in Erinnerung geblieben ist.\\n\\nDeinen Bericht hinterlässt du hier:\\nhttps://www.lady-vanillaice.com/erfahrungsberichte\\n\\nNimm dir dafür ein paar Minuten Zeit. Ich lese jeden einzelnen Bericht persönlich.\\n\\nIch erwarte deinen Bericht. 🖤")}`}
+                      href={whatsappLink(whatsappNumber(booking.guest_phone), reviewText(customerLang))}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-2 inline-flex items-center gap-2 border border-green-500/50 px-3 py-2 text-sm text-green-300 hover:bg-green-500/10"
@@ -1197,6 +1204,7 @@ const depositDateMut = useMutation({
           </>)}
 
           {activeTab === "communication" && (<>
+          <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6"><CustomerLanguageField bookingId={id} /></div>
           <AppointmentPanel bookingId={id} guestName={booking.guest_name} />
           <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
           {/* PERSÖNLICHE NACHRICHT — separat versendbar */}
@@ -1240,7 +1248,8 @@ const depositDateMut = useMutation({
             </div>
 
             <div className="mb-3">
-              <div className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 mb-2">Textvorlage wählen</div>
+              <div className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 mb-2">Textvorlage wählen{customerLang === "en" && " · Englisch"}</div>
+              {customerLang === "en" && <p className="mb-2 text-xs text-champagne">Dieser Kunde spricht Englisch. Eigenen Text bitte auf Englisch schreiben, er wird nicht übersetzt.</p>}
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -1253,7 +1262,7 @@ const depositDateMut = useMutation({
                   <button
                     key={template.label}
                     type="button"
-                    onClick={() => setConfirmationNote(template.text)}
+                    onClick={() => setConfirmationNote(template[customerLang])}
                     className="text-[0.6rem] uppercase tracking-[0.14em] px-2.5 py-1.5 border border-champagne/25 text-champagne hover:bg-champagne/10"
                   >
                     {template.label}

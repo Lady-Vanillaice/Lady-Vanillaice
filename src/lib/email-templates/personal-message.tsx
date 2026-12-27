@@ -12,9 +12,11 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
 
 interface Props {
+  lang?: EmailLang
   appointmentUrl?: string
   guestName?: string
   message?: string
@@ -23,6 +25,8 @@ interface Props {
   restAmount?: string
   priceItems?: Array<{ label: string; amount: string }>
   duration?: string
+  studio?: string
+  studioAddress?: string
   depositPartnerName?: string
   depositPartnerEmail?: string
   depositPartnerAmount?: string
@@ -35,18 +39,18 @@ const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 const WHATSAPP_NUMBER = '+4915170568230'
 const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 
-const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems, appointmentUrl }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, message, depositAmount, totalAmount, restAmount, duration, studio, studioAddress, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems, appointmentUrl }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Eine persönliche Nachricht von Lady Vanilla Ice.</Preview>
+    <Preview>{t(lang, 'Eine persönliche Nachricht von Lady Vanilla Ice.', 'A personal message from Lady Vanilla Ice.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={lead}>{guestName ? `Hallo ${guestName},` : 'Hallo,'}</Text>
+        <Text style={lead}>{hello(lang, guestName)}</Text>
 
         {message ? (
           <>
-            <Heading as="h2" style={h2}>Meine Nachricht an dich</Heading>
+            <Heading as="h2" style={h2}>{t(lang, 'Meine Nachricht an dich', 'My message to you')}</Heading>
             {message.split(/\n{2,}/).map((para, i) => (
               <Text key={i} style={{ ...p, whiteSpace: 'pre-wrap' }}>{para}</Text>
             ))}
@@ -58,21 +62,27 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
         <Hr style={hr} />
 
         <Section style={depositCard}>
-          <Text style={depositTitle}>💳 Anzahlung – Termin fixieren</Text>
+          <Text style={depositTitle}>{t(lang, '💳 Anzahlung – Termin fixieren', '💳 Deposit – secure your appointment')}</Text>
           <Text style={depositText}>
-            Wenn du mit dem einverstanden bist, was ich dir geschrieben habe, leiste bitte eine
-            Anzahlung von <strong>{depositAmount || "dem vereinbarten Betrag"}</strong> – erst dann ist dein Termin
-            verbindlich für dich reserviert.
+            {t(lang, 'Wenn du mit dem einverstanden bist, was ich dir geschrieben habe, leiste bitte eine Anzahlung von', 'If you agree with what I have written to you, please pay a deposit of')}{' '}
+            <strong>{depositAmount || t(lang, 'dem vereinbarten Betrag', 'the agreed amount')}</strong>{' '}
+            {t(lang, '– erst dann ist dein Termin verbindlich für dich reserviert.', '– only then is your appointment reserved for you.')}
           </Text>
           <Text style={{ ...depositText, margin: 0 }}>
-            Meine PayPal-Adresse für meinen Anteil lautet: <strong>{PAYPAL_ADDRESS}</strong>.
+            {t(lang, 'Meine PayPal-Adresse für meinen Anteil lautet:', 'My PayPal address for my share is:')} <strong>{PAYPAL_ADDRESS}</strong>.
           </Text>
         </Section>
 
         {depositAmount || totalAmount || duration || restAmount ? (
           <Section style={card}>
             {duration ? (
-              <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>
+              <Text style={row}><strong style={label}>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text>
+            ) : null}
+            {studio ? (
+              <Text style={row}><strong style={label}>Studio:</strong> {studio}</Text>
+            ) : null}
+            {studioAddress ? (
+              <Text style={row}><strong style={label}>{t(lang, 'Adresse', 'Address')}:</strong> {studioAddress}</Text>
             ) : null}
             {totalAmount ? (
               priceItems && priceItems.length > 0 ? (
@@ -80,27 +90,24 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
                   {priceItems.map((item, i) => (
                     <PriceRow key={i} name={item.label} amount={item.amount} />
                   ))}
-                  <PriceRow name="Gesamtbetrag" amount={totalAmount} strong divider />
+                  <PriceRow name={t(lang, 'Gesamtbetrag', 'Total')} amount={totalAmount} strong divider />
                 </>
               ) : (
-                <PriceRow name="Gesamtpreis" amount={totalAmount} strong />
+                <PriceRow name={t(lang, 'Gesamtpreis', 'Total price')} amount={totalAmount} strong />
               )
             ) : null}
             {depositAmount ? (
-              <PriceRow name="Anzahlung" amount={depositAmount} />
+              <PriceRow name={t(lang, 'Anzahlung', 'Deposit')} amount={depositAmount} />
             ) : null}
             {restAmount ? (
               <>
-                <PriceRow name="Restbetrag (bar vor Ort)" amount={restAmount} />
-                <Text style={cashNote}>💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.</Text>
+                <PriceRow name={t(lang, 'Restbetrag (bar vor Ort)', 'Remaining amount (cash on site)')} amount={restAmount} />
+                <Text style={cashNote}>{t(lang, '💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.', '💶 Please bring the remaining amount in cash – card payment is not possible on site.')}</Text>
               </>
             ) : null}
           </Section>
         ) : (
-          <Text style={{ ...p, fontStyle: 'italic' }}>
-            Die genaue Höhe der Anzahlung richtet sich nach der gewünschten Dauer der Session.
-            Sobald wir uns über die Stundenzahl einig sind, teile ich dir den exakten Betrag mit.
-          </Text>
+          <Text style={{ ...p, fontStyle: 'italic' }}>{t(lang, 'Die genaue Höhe der Anzahlung richtet sich nach der gewünschten Dauer der Session. Sobald wir uns über die Stundenzahl einig sind, teile ich dir den exakten Betrag mit.', 'The exact deposit depends on how long you would like the session to be. As soon as we have agreed on the number of hours, I will tell you the exact amount.')}</Text>
         )}
 
 
@@ -109,16 +116,16 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
 
         {depositPartnerName || depositPartnerAmount || depositPartnerPayment || depositPartnerEmail ? (
           <Section style={duoCard}>
-            <Text style={duoTitle}>💎 Duo-Termin — Anzahlung geteilt</Text>
+            <Text style={duoTitle}>{t(lang, '💎 Duo-Termin — Anzahlung geteilt', '💎 Duo appointment — split deposit')}</Text>
             <Text style={barText}>
-              Ein Teil der Anzahlung geht an {depositPartnerName || 'meine Kollegin'}.
+              {t(lang, 'Ein Teil der Anzahlung geht an', 'Part of the deposit goes to')} {depositPartnerName || t(lang, 'meine Kollegin', 'my colleague')}.
             </Text>
             {depositPartnerAmount ? (
-              <Text style={barText}><strong>Anteil:</strong> {depositPartnerAmount}</Text>
+              <Text style={barText}><strong>{t(lang, 'Anteil', 'Share')}:</strong> {depositPartnerAmount}</Text>
             ) : null}
             {depositPartnerPayment || depositPartnerEmail ? (
               <Text style={barText}>
-                <strong>Zahlung:</strong> {depositPartnerPayment || depositPartnerEmail}
+                <strong>{t(lang, 'Zahlung', 'Payment')}:</strong> {depositPartnerPayment || depositPartnerEmail}
               </Text>
             ) : null}
           </Section>
@@ -126,15 +133,12 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
           </>
         ) : null}
 
-        <AppointmentLink url={appointmentUrl} />
+        <AppointmentLink url={appointmentUrl} lang={lang} />
 
         <Hr style={hr} />
 
-        <Heading as="h2" style={h2}>Fragen oder Rücksprache</Heading>
-        <Text style={p}>
-          Wenn du noch Fragen hast oder vorab etwas mit mir besprechen möchtest, melde dich gerne
-          direkt bei mir – per E-Mail oder WhatsApp:
-        </Text>
+        <Heading as="h2" style={h2}>{t(lang, 'Fragen oder Rücksprache', 'Questions')}</Heading>
+        <Text style={p}>{t(lang, 'Wenn du noch Fragen hast oder vorab etwas mit mir besprechen möchtest, melde dich gerne direkt bei mir – per E-Mail oder WhatsApp:', 'If you still have questions or would like to discuss something with me beforehand, feel free to contact me directly – by e-mail or WhatsApp:')}</Text>
 
         <Section style={{ textAlign: 'center' as const, margin: '18px 0 8px' }}>
           <Button href={`mailto:${EMAIL_ADDRESS}`} style={btn}>
@@ -149,9 +153,7 @@ const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, dur
 
         <Text style={signature}>— Lady Vanilla Ice</Text>
         {includeDepositInfo ? (
-          <Text style={altPayNote}>
-            Falls PayPal bei dir nicht klappt, geht zur Not auch eine Sofortüberweisung – schreib mir dafür einfach kurz eine Mail oder WhatsApp.
-          </Text>
+          <Text style={altPayNote}>{t(lang, 'Falls PayPal bei dir nicht klappt, geht zur Not auch eine Sofortüberweisung – schreib mir dafür einfach kurz eine Mail oder WhatsApp.', 'If PayPal does not work for you, an instant bank transfer is also possible – just send me a short e-mail or WhatsApp message.')}</Text>
         ) : null}
       </Container>
     </Body>
@@ -171,7 +173,7 @@ const PriceRow = ({ name, amount, strong = false, divider = false }: { name: str
 
 export const template = {
   component: Email,
-  subject: 'Persönliche Nachricht von Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Persönliche Nachricht von Lady Vanilla Ice', 'Personal message from Lady Vanilla Ice'),
   displayName: 'Persönliche Nachricht (Gast)',
   previewData: {
     guestName: 'M.',

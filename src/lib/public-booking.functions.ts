@@ -207,6 +207,7 @@ const bookingInput = z.object({
   message: z.string().trim().min(5).max(2000),
   age_confirmed: z.literal(true),
   marketing_consent: z.boolean().optional().default(false),
+  preferred_language: z.enum(["de", "en"]).optional().default("de"),
 });
 
 const startTimesInput = z.object({
@@ -783,6 +784,7 @@ export const submitBooking = createServerFn({ method: "POST" })
       // Persönlicher Chat zur Anfrage, der Link steht in der Bestätigung.
       const { startBookingChat } = await import("@/lib/request-chat.server");
       const chatUrl = await startBookingChat(supabaseAdmin as any, {
+        lang: data.preferred_language,
         bookingId: row.id,
         name: data.guest_name,
         email: data.guest_email,

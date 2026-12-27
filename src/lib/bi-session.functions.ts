@@ -15,6 +15,7 @@ const guestInput = z.object({
   guest_name: z.string().trim().min(1).max(120),
   guest_contact: z.string().trim().max(200).nullable(),
   guest_email: z.string().trim().email().max(200).nullable(),
+  language: z.enum(["de", "en"]).nullable().optional(),
   total_amount: z.number().positive().max(100_000),
   deposit_amount: z.number().min(0).max(100_000),
   deposit_method: z.string().trim().max(100).nullable(),
@@ -186,6 +187,11 @@ export const createBiSession = createServerFn({ method: "POST" })
       throw new Error(bookingErr.message);
     }
     const bookingIds = (created ?? []).map((row) => row.id);
+    const { saveCustomerLanguage } = await import("./customer-language.server");
+    for (const [index, g] of data.guests.entries()) {
+      // Der Termin steht schon: An der Sprache darf das Speichern nicht mehr scheitern.
+      if (g.language) await saveCustomerLanguage(supabaseAdmin as any, rows[index]!.guest_email, g.language).catch((e) => console.error(e));
+    }
     const { sendCountdownMail } = await import("./countdown-mail.server");
     for (const id of bookingIds) await sendCountdownMail(supabaseAdmin, id);
     return { ok: true, slot_id: slot.id, booking_ids: bookingIds };

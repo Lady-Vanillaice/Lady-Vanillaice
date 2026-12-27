@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { BellRing, Eye, Video } from "lucide-react";
 import { PageHeader } from "../components/site/PageHeader";
-import { useTr } from "@/i18n";
+import { useLang, useTr } from "@/i18n";
 import { joinCamInterest } from "@/lib/cam-interest.functions";
 
 export const Route = createFileRoute("/cam")({
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/cam")({
 
 function CamPage() {
   const tr = useTr();
+  const { lang } = useLang();
   const join = useServerFn(joinCamInterest);
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
@@ -42,6 +43,7 @@ function CamPage() {
           message: String(form.get("message") ?? "") || null,
           consent: form.get("consent") === "on",
           website: String(form.get("website") ?? "") || null,
+          lang,
         },
       });
       setAlreadyRegistered(Boolean(result.alreadyRegistered));

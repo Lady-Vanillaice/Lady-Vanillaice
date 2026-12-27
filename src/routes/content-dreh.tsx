@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { PageHeader } from "../components/site/PageHeader";
 import { Crown, Camera, FileDown, ImagePlus, X } from "lucide-react";
 import { submitContentdrehBooking } from "@/lib/contentdreh-booking.functions";
-import { useTr } from "@/i18n";
+import { useLang, useTr } from "@/i18n";
 
 export const Route = createFileRoute("/content-dreh")({
   head: () => ({
@@ -30,6 +30,7 @@ function ContentDreh() {
   const [photoDesc, setPhotoDesc] = useState("");
   const submit = useServerFn(submitContentdrehBooking);
   const tr = useTr();
+  const { lang } = useLang();
 
   const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
   const MAX_BYTES = 8 * 1024 * 1024;
@@ -108,6 +109,7 @@ function ContentDreh() {
           mask: mask || null,
           message: wishes,
           age_confirmed: true,
+          preferred_language: lang,
           terms_confirmed: true,
           photo: photoPayload,
         },

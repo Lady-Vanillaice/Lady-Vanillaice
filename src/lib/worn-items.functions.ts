@@ -24,6 +24,7 @@ const requestSchema = z.object({
   adult: z.literal(true),
   // Honeypot gegen Spam-Bots: muss leer bleiben.
   website: z.string().max(0).optional().nullable(),
+  lang: z.enum(["de", "en"]).optional(),
 });
 
 /** Öffentliches Anfrageformular auf /getragene-waesche. */
@@ -83,7 +84,7 @@ export const submitWornItemsRequest = createServerFn({ method: "POST" })
     } catch (pushError) {
       console.error("Wäsche-Anfrage: Push fehlgeschlagen", pushError);
     }
-    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { name: entry.name, email, topic: "Getragene Wäsche", details: entry.items.join(", "), adminPath: "/admin/waesche" }); }
+    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { lang: data.lang, name: entry.name, email, topic: "Getragene Wäsche", details: entry.items.join(", "), adminPath: "/admin/waesche" }); }
     return { ok: true };
   });
 
@@ -116,11 +117,13 @@ export const sendWornItemsOffer = createServerFn({ method: "POST" })
     const price = roundTo5(data.price);
     if (data.via === "email") {
       if (!entry.email) throw new Error("Für diese Anfrage gibt es keine E-Mail-Adresse.");
+      const { customerLanguage } = await import("./customer-language.server");
+      const lang = (await customerLanguage(db, entry.email)) ?? "de";
       const { enqueueTransactionalEmail } = await import("./email/enqueue.server");
       const res = await enqueueTransactionalEmail({
         templateName: "worn-items-offer",
         recipientEmail: entry.email,
-        templateData: { name: entry.name, price, text: data.text, message: wornItemsOfferMessage(entry.name, price, data.text) },
+        templateData: { name: entry.name, price, text: data.text, message: wornItemsOfferMessage(entry.name, price, data.text, lang) },
         idempotencyKey: `worn-items-offer:${entry.id}:${Date.now()}`,
         metadata: { automation: "worn-items-offer" },
       });

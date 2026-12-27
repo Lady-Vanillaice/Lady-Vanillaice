@@ -7,7 +7,7 @@ import { submitDuoBooking } from "@/lib/duo-booking.functions";
 import duoImage from "@/assets/ruby.jpg";
 import duoImage2 from "@/assets/jolie.jpg";
 import duoImage3 from "@/assets/milla.jpg";
-import { useTr } from "@/i18n";
+import { useLang, useTr } from "@/i18n";
 import { DuoTermineList } from "@/components/site/duo-termine";
 
 export const Route = createFileRoute("/duo-sessions")({
@@ -31,6 +31,7 @@ function DuoSessions() {
   const [agree, setAgree] = useState(false);
   const submit = useServerFn(submitDuoBooking);
   const tr = useTr();
+  const { lang } = useLang();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -55,6 +56,7 @@ function DuoSessions() {
           duration: duration || null,
           message: wishes,
           age_confirmed: true,
+          preferred_language: lang,
         },
       });
       setStatus("sent");

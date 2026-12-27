@@ -43,6 +43,7 @@ const requestSchema = z.object({
   message: z.string().trim().max(500).optional().nullable(),
   // Honeypot gegen Spam-Bots: muss leer bleiben.
   website: z.string().max(0).optional().nullable(),
+  lang: z.enum(["de", "en"]).optional(),
 });
 
 export const submitPreparationRequest = createServerFn({ method: "POST" })
@@ -103,7 +104,7 @@ export const submitPreparationRequest = createServerFn({ method: "POST" })
     } catch (pushError) {
       console.error("Vorbereitung-Anfrage: Push fehlgeschlagen", pushError);
     }
-    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { name: entry.name, email: entry.email, topic: "Vorbereitung", details: `${paketLabel} · Session am ${d}.${m}.${y}`, adminPath: "/admin/vorbereitung" }); }
+    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { lang: data.lang, name: entry.name, email: entry.email, topic: "Vorbereitung", details: `${paketLabel} · Session am ${d}.${m}.${y}`, adminPath: "/admin/vorbereitung" }); }
     return { ok: true, preis };
   });
 

@@ -40,7 +40,7 @@ export function CountdownTodoReminder() {
         {(all ? todos : todos.slice(0, 3)).map((t) => (
           <li key={t.id} className="py-3">
             <Link to="/admin/buchung/$id" params={{ id: t.id }} className="block break-words text-vanilla">
-              {t.guestName} <span className="text-xs text-vanilla/60">· {when(t.start)} Uhr</span>
+              {t.guestName} <span className="text-xs text-vanilla/60">· {when(t.start)} Uhr{t.lang === "en" ? " · Text auf Englisch" : ""}</span>
             </Link>
             <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
               <a href={whatsappLink(t.phone, t.shareText)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 bg-green-700 px-2 py-2.5 text-white hover:bg-green-600">

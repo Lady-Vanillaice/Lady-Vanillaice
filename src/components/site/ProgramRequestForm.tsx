@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2 } from "lucide-react";
-import { useTr } from "@/i18n";
+import { useLang, useTr } from "@/i18n";
 import { PROGRAMS, type ProgramKind } from "@/lib/program-requests";
 import { submitProgramRequest } from "@/lib/program-requests.functions";
 
 /** Anfrageformular für Keyholding und Langzeiterziehung. Landet im Admin unter „Anfragen“. */
 export function ProgramRequestForm({ kind }: { kind: ProgramKind }) {
   const tr = useTr();
+  const { lang } = useLang();
   const submit = useServerFn(submitProgramRequest);
   const [paket, setPaket] = useState<string | null>(null);
   const [adult, setAdult] = useState(false);
@@ -17,7 +18,7 @@ export function ProgramRequestForm({ kind }: { kind: ProgramKind }) {
     mutationFn: (fd: FormData) => {
       const value = (key: string) => String(fd.get(key) ?? "");
       return submit({
-        data: { kind, name: value("name"), email: value("email"), whatsapp: value("whatsapp"), message: value("message"), website: value("website"), paket, adult: true },
+        data: { kind, name: value("name"), email: value("email"), whatsapp: value("whatsapp"), message: value("message"), website: value("website"), paket, adult: true, lang },
       });
     },
   });

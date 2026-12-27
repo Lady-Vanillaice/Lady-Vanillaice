@@ -9,6 +9,7 @@ const duoInput = z.object({
   duration: z.string().trim().max(80).nullable().optional(),
   message: z.string().trim().min(5).max(2000),
   age_confirmed: z.literal(true),
+  preferred_language: z.enum(["de", "en"]).optional(),
 });
 
 export const submitDuoBooking = createServerFn({ method: "POST" })
@@ -58,6 +59,7 @@ export const submitDuoBooking = createServerFn({ method: "POST" })
       // Persönlicher Chat zur Anfrage, der Link steht in der Bestätigung.
       const { startBookingChat } = await import("@/lib/request-chat.server");
       const chatUrl = await startBookingChat(supabaseAdmin as any, {
+        lang: data.preferred_language,
         bookingId: row.id,
         name: data.guest_name,
         email: data.guest_email,

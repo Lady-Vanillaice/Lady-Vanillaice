@@ -5,9 +5,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appointmentUrl, bookingStart, ensureAppointmentPage, linkSent } from "./appointment-page.server";
 import { berlinDayKey } from "./berlin-day";
+import type { CustomerLanguage } from "./customer-language";
+import { customerLanguage } from "./customer-language.server";
 import { countdownWhatsappText, isFixedUpcoming, isFromJolie, realEmail, whatsappNumber } from "./countdown-share";
 
-export type CountdownTodo = { id: string; guestName: string; start: string; phone: string; shareText: string };
+export type CountdownTodo = { id: string; guestName: string; start: string; phone: string; shareText: string; lang: CustomerLanguage };
 
 export async function listCountdownTodos(db: SupabaseClient): Promise<CountdownTodo[]> {
   const { data, error } = await db
@@ -24,10 +26,11 @@ export async function listCountdownTodos(db: SupabaseClient): Promise<CountdownT
     const start = bookingStart(b)!;
     if (linkSent(page, start)) return null;
     const guestName = String(b.guest_name ?? "");
+    const lang = (await customerLanguage(db, b.guest_email)) ?? "de";
     return {
-      id: b.id, guestName, start,
+      id: b.id, guestName, start, lang,
       phone: whatsappNumber(b.guest_phone, b.message),
-      shareText: countdownWhatsappText(guestName, start, true, appointmentUrl(page.token)),
+      shareText: countdownWhatsappText(guestName, start, true, appointmentUrl(page.token), lang),
     };
   }));
   return todos.filter((t): t is CountdownTodo => Boolean(t));

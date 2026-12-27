@@ -27,6 +27,7 @@ const joinSchema = z.object({
   consent: z.literal(true),
   // Honeypot gegen Spam-Bots: muss leer bleiben.
   website: z.string().max(0).optional().nullable(),
+  lang: z.enum(["de", "en"]).optional(),
 });
 
 async function ensureAdmin(supabase: any, userId: string) {
@@ -91,10 +92,10 @@ async function notifyAdmin(entry: CamInterestEntry) {
   }
 }
 
-async function startCamChat(entry: CamInterestEntry) {
+async function startCamChat(entry: CamInterestEntry, lang?: "de" | "en") {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { startRequestChat } = await import("./request-chat.server");
-  await startRequestChat(supabaseAdmin as any, { name: entry.name, email: entry.email, topic: "Cam-Session", adminPath: "/admin/cam" });
+  await startRequestChat(supabaseAdmin as any, { lang, name: entry.name, email: entry.email, topic: "Cam-Session", adminPath: "/admin/cam" });
 }
 
 export const joinCamInterest = createServerFn({ method: "POST" })
@@ -117,7 +118,7 @@ export const joinCamInterest = createServerFn({ method: "POST" })
       existing.status = "waiting";
       await saveEntries(entries);
       await notifyAdmin(existing);
-      if (newEmail) await startCamChat(existing);
+      if (newEmail) await startCamChat(existing, data.lang);
       return { ok: true, alreadyRegistered: true };
     }
     if (entries.length >= MAX_ENTRIES) throw new Error("Die Liste ist gerade voll. Bitte melde dich über Kontakt.");
@@ -133,7 +134,7 @@ export const joinCamInterest = createServerFn({ method: "POST" })
     };
     await saveEntries([...entries, entry]);
     await notifyAdmin(entry);
-    await startCamChat(entry);
+    await startCamChat(entry, data.lang);
     return { ok: true, alreadyRegistered: false };
   });
 

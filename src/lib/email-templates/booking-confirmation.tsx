@@ -12,8 +12,10 @@ import {
 } from '@react-email/components'
 import { ChatBox } from './chat-box'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 
 interface Props {
+  lang?: EmailLang
   guestName?: string
   wishDate?: string
   duration?: string
@@ -22,39 +24,33 @@ interface Props {
   chatUrl?: string
 }
 
-const Email = ({ guestName, wishDate, duration, message, chatUrl }: Props) => (
-    <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, wishDate, duration, message, chatUrl }: Props) => (
+    <Html lang={lang ?? 'de'} dir="ltr">
       <Head />
-      <Preview>Deine Terminanfrage ist bei mir eingegangen.</Preview>
+      <Preview>{t(lang, 'Deine Terminanfrage ist bei mir eingegangen.', 'I have received your appointment request.')}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading style={h1}>Lady Vanilla Ice</Heading>
           <Text style={lead}>
-            {guestName ? `Hallo ${guestName},` : 'Hallo,'}
+            {hello(lang, guestName)}
           </Text>
-          <Text style={p}>
-            Danke für Deine Anfrage. Sie ist unverbindlich bei mir eingegangen.
-            Ich prüfe Deine Angaben und melde mich persönlich bei Dir.
-          </Text>
-          <Text style={notice}>
-            Bitte leiste jetzt noch keine Zahlung. Zahlungsinformationen erhältst Du erst,
-            wenn ich Deinen Termin persönlich reserviere oder final bestätige.
-          </Text>
-          <ChatBox url={chatUrl} />
+          <Text style={p}>{t(lang, 'Danke für Deine Anfrage. Sie ist unverbindlich bei mir eingegangen. Ich prüfe Deine Angaben und melde mich persönlich bei Dir.', 'Thank you for your request. It has reached me and is non-binding. I will look at your details and get back to you personally.')}</Text>
+          <Text style={notice}>{t(lang, 'Bitte leiste jetzt noch keine Zahlung. Zahlungsinformationen erhältst Du erst, wenn ich Deinen Termin persönlich reserviere oder final bestätige.', 'Please do not pay anything yet. You will only receive payment details once I have personally reserved or finally confirmed your appointment.')}</Text>
+          <ChatBox url={chatUrl} lang={lang} />
 
           <Hr style={hr} />
 
-          <Heading as="h2" style={h2}>Deine Angaben</Heading>
+          <Heading as="h2" style={h2}>{t(lang, 'Deine Angaben', 'Your details')}</Heading>
           <Section style={card}>
             {wishDate ? (
-              <Text style={row}><strong style={label}>Wunschtermin:</strong> {wishDate}</Text>
+              <Text style={row}><strong style={label}>{t(lang, 'Wunschtermin', 'Requested date')}:</strong> {wishDate}</Text>
             ) : null}
             {duration ? (
-              <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>
+              <Text style={row}><strong style={label}>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text>
             ) : null}
             {message ? (
               <>
-                <Text style={{ ...row, marginBottom: 4 }}><strong style={label}>Deine Wünsche:</strong></Text>
+                <Text style={{ ...row, marginBottom: 4 }}><strong style={label}>{t(lang, 'Deine Wünsche', 'Your wishes')}:</strong></Text>
                 <Text style={{ ...row, whiteSpace: 'pre-wrap' }}>{message}</Text>
               </>
             ) : null}
@@ -62,11 +58,11 @@ const Email = ({ guestName, wishDate, duration, message, chatUrl }: Props) => (
 
           <Hr style={hr} />
 
-          <Heading as="h2" style={h2}>Absagebedingungen</Heading>
+          <Heading as="h2" style={h2}>{t(lang, 'Absagebedingungen', 'Cancellation terms')}</Heading>
           <Section style={card}>
-            <Text style={row}>♦️ Bis 48 Stunden vor Termin: Anzahlung bleibt erhalten und kann einmalig angerechnet werden.</Text>
-            <Text style={row}>♦️ Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten: Anzahlung verfällt.</Text>
-            <Text style={row}>♦️ Eine Rückerstattung ist ausgeschlossen.</Text>
+            <Text style={row}>{t(lang, '♦️ Bis 48 Stunden vor Termin: Anzahlung bleibt erhalten und kann einmalig angerechnet werden.', '♦️ Up to 48 hours before the appointment: your deposit is kept and can be credited once.')}</Text>
+            <Text style={row}>{t(lang, '♦️ Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten: Anzahlung verfällt.', '♦️ Cancellation less than 48 hours before, no-show or a delay of 20 minutes or more: the deposit is forfeited.')}</Text>
+            <Text style={row}>{t(lang, '♦️ Eine Rückerstattung ist ausgeschlossen.', '♦️ Refunds are not possible.')}</Text>
           </Section>
 
           <Hr style={hr} />
@@ -74,23 +70,21 @@ const Email = ({ guestName, wishDate, duration, message, chatUrl }: Props) => (
           <Text style={p}>
             {chatUrl ? (
               <>
-                Bitte antworte nicht auf diese E-Mail, sondern schreib mir{' '}
-                <a href={chatUrl} style={link}>im Chat</a>. Wenn es dringend ist, geht auch WhatsApp:{' '}
+                {t(lang, 'Bitte antworte nicht auf diese E-Mail, sondern schreib mir', 'Please do not reply to this e-mail. Write to me')}{' '}
+                <a href={chatUrl} style={link}>{t(lang, 'im Chat', 'in the chat')}</a>. {t(lang, 'Wenn es dringend ist, geht auch WhatsApp:', 'If it is urgent, you can also use WhatsApp:')}{' '}
               </>
             ) : (
               <>
-                Bei dringenden Fragen erreichst Du mich jederzeit unter{' '}
+                {t(lang, 'Bei dringenden Fragen erreichst Du mich jederzeit unter', 'For urgent questions you can always reach me at')}{' '}
                 <a href="mailto:Lady-vanillaice@gmx.net" style={link}>
                   Lady-vanillaice@gmx.net
                 </a>{' '}
-                oder WhatsApp:{' '}
+                {t(lang, 'oder WhatsApp:', 'or on WhatsApp:')}{' '}
               </>
             )}
             <a href="https://wa.me/4915170568230" style={link}>
               +4915170568230
-            </a>{' '}
-            (bitte schreiben, nicht anrufen).
-          </Text>
+            </a>{' '}{t(lang, '(bitte schreiben, nicht anrufen).', '(please write, do not call).')}</Text>
           <Text style={signature}>— Lady Vanilla Ice</Text>
         </Container>
       </Body>
@@ -99,7 +93,7 @@ const Email = ({ guestName, wishDate, duration, message, chatUrl }: Props) => (
 
 export const template = {
   component: Email,
-  subject: 'Deine unverbindliche Anfrage ist eingegangen — Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Deine unverbindliche Anfrage ist eingegangen — Lady Vanilla Ice', 'I have received your non-binding request — Lady Vanilla Ice'),
   displayName: 'Buchungsbestätigung (Gast)',
   previewData: {
     guestName: 'M.',

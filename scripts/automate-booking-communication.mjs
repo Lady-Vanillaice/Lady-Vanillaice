@@ -91,8 +91,8 @@ booking = replaceOnce(
 
 booking = replaceOnce(
   booking,
-  `.select("guest_name, duration, duration_minutes, anzahlung, bar")`,
-  `.select("guest_name, duration, duration_minutes, anzahlung, bar, studio_override, studio_address_override, availability_slots(location, location_address)")`,
+  `.select("guest_name, guest_email, duration, duration_minutes, anzahlung, bar")`,
+  `.select("guest_name, guest_email, duration, duration_minutes, anzahlung, bar, studio_override, studio_address_override, availability_slots(location, location_address)")`,
   "personal preview booking select",
 );
 booking = replaceOnce(
@@ -108,42 +108,6 @@ booking = replaceOnce(
   "personal preview studio data",
 );
 fs.writeFileSync(bookingPath, booking);
-
-// Personal-message template: show the selected studio alongside amounts when the 50% block is enabled.
-const personalPath = "src/lib/email-templates/personal-message.tsx";
-let personal = fs.readFileSync(personalPath, "utf8");
-personal = replaceOnce(personal, `  duration?: string\n`, `  duration?: string\n  studio?: string\n  studioAddress?: string\n`, "personal props");
-personal = replaceOnce(
-  personal,
-  `const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems, appointmentUrl }: Props) => (`,
-  `const Email = ({ guestName, message, depositAmount, totalAmount, restAmount, duration, studio, studioAddress, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems, appointmentUrl }: Props) => (`,
-  "personal component props",
-);
-personal = replaceOnce(
-  personal,
-  `            {duration ? (\n              <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>\n            ) : null}\n            {totalAmount ? (`,
-  `            {duration ? (\n              <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>\n            ) : null}\n            {studio ? (\n              <Text style={row}><strong style={label}>Studio:</strong> {studio}</Text>\n            ) : null}\n            {studioAddress ? (\n              <Text style={row}><strong style={label}>Adresse:</strong> {studioAddress}</Text>\n            ) : null}\n            {totalAmount ? (`,
-  "personal studio rows",
-);
-fs.writeFileSync(personalPath, personal);
-
-// Booking-confirmed template: show studio/location from the admin's Termin & Zahlung settings.
-const confirmedPath = "src/lib/email-templates/booking-confirmed.tsx";
-let confirmed = fs.readFileSync(confirmedPath, "utf8");
-confirmed = replaceOnce(confirmed, `  duration?: string\n`, `  duration?: string\n  studio?: string\n  studioAddress?: string\n`, "confirmed props");
-confirmed = replaceOnce(
-  confirmed,
-  `const Email = ({ guestName, wishDate, duration, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl }: Props) => (`,
-  `const Email = ({ guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl }: Props) => (`,
-  "confirmed component props",
-);
-confirmed = replaceOnce(
-  confirmed,
-  `          {duration ? (\n            <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>\n          ) : null}\n          {totalAmount ? (`,
-  `          {duration ? (\n            <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>\n          ) : null}\n          {studio ? (\n            <Text style={row}><strong style={label}>Studio:</strong> {studio}</Text>\n          ) : null}\n          {studioAddress ? (\n            <Text style={row}><strong style={label}>Adresse:</strong> {studioAddress}</Text>\n          ) : null}\n          {totalAmount ? (`,
-  "confirmed studio rows",
-);
-fs.writeFileSync(confirmedPath, confirmed);
 
 // Register automatic templates.
 const registryPath = "src/lib/email-templates/registry.ts";

@@ -21,6 +21,7 @@ const requestSchema = z.object({
   adult: z.literal(true),
   // Honeypot gegen Spam-Bots: muss leer bleiben.
   website: z.string().max(200).optional().nullable(),
+  lang: z.enum(["de", "en"]).optional(),
 });
 
 /** Öffentliches Anfrageformular auf /keyholding und /langzeiterziehung. */
@@ -77,7 +78,7 @@ export const submitProgramRequest = createServerFn({ method: "POST" })
     } catch (pushError) {
       console.error(`${program.title}-Anfrage: Push fehlgeschlagen`, pushError);
     }
-    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { name: entry.name, email, topic: program.title, details: entry.paket, adminPath: program.adminPath }); }
+    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { lang: data.lang, name: entry.name, email, topic: program.title, details: entry.paket, adminPath: program.adminPath }); }
     return { ok: true };
   });
 

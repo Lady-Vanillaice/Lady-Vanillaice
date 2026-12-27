@@ -3,6 +3,8 @@ import { render } from '@react-email/components'
 import { TEMPLATES } from '@/lib/email-templates/registry'
 import { supabaseAdmin } from '@/integrations/supabase/client.server'
 import { deliverEmailNow } from '@/lib/email/deliver.server'
+import { isGuestTemplate, localizeGuestData } from '@/lib/email/localize'
+import { customerLanguage } from '@/lib/customer-language.server'
 
 const SITE_NAME = 'Lady Vanilla Ice'
 const SENDER_DOMAIN = 'notify.lady-vanillaice.com'
@@ -33,7 +35,7 @@ export interface EnqueueParams {
 export async function enqueueTransactionalEmail({
   templateName,
   recipientEmail,
-  templateData = {},
+  templateData: rawData = {},
   idempotencyKey,
   metadata,
 }: EnqueueParams): Promise<{ success: boolean; reason?: string }> {
@@ -49,6 +51,12 @@ export async function enqueueTransactionalEmail({
   }
 
   const normalizedEmail = effectiveRecipient.toLowerCase()
+  // Kunden-Mails: Vorname in der Anrede und die Sprache, die beim Kunden eingestellt ist.
+  let templateData = rawData
+  if (isGuestTemplate(templateName)) {
+    const lang = (await customerLanguage(supabaseAdmin as any, normalizedEmail)) ?? (rawData.lang === 'en' ? 'en' : 'de')
+    templateData = localizeGuestData(rawData, lang)
+  }
   const messageId = crypto.randomUUID()
   const idem = idempotencyKey || messageId
   const isOwnerNotification =

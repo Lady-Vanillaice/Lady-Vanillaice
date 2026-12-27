@@ -1,3 +1,4 @@
+import { CustomerLanguageField } from "@/components/admin/customer-language-field";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AdminTabBar } from "@/components/admin/AdminTabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -605,6 +606,7 @@ function CustomerEditor({
             <input value={phone} onChange={(e) => setPhone(e.target.value)} className="input-luxe" placeholder="+49 …" inputMode="tel" />
           </div>
         </div>
+        <CustomerLanguageField email={customer.email} />
         <div className="flex flex-wrap gap-2">
           {waNumber.length > 6 && <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noreferrer" className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"><MessageCircle size={12} /> WhatsApp</a>}
           {digits.length > 6 && <a href={`tel:${digits}`} className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"><Phone size={12} /> Anrufen</a>}

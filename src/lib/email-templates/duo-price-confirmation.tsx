@@ -13,8 +13,10 @@ import {
 } from "@react-email/components";
 import { ChatBox } from "./chat-box";
 import type { TemplateEntry } from "./registry";
+import { hello, t, type EmailLang } from './lang'
 
 interface Props {
+  lang?: EmailLang
   guestName?: string;
   wishDate?: string;
   duration?: string;
@@ -25,43 +27,39 @@ interface Props {
   chatUrl?: string;
 }
 
-const Email = ({ guestName, wishDate, duration, message, acceptUrl, declineUrl, chatUrl }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, wishDate, duration, message, acceptUrl, declineUrl, chatUrl }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Deine unverbindliche Duo-Anfrage ist eingegangen.</Preview>
+    <Preview>{t(lang, 'Deine unverbindliche Duo-Anfrage ist eingegangen.', 'I have received your non-binding duo request.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={lead}>{guestName ? `Hallo ${guestName},` : "Hallo,"}</Text>
-        <Text style={p}>
-          Deine unverbindliche Anfrage für eine Duo-Session ist bei mir eingegangen.
-        </Text>
+        <Text style={lead}>{hello(lang, guestName)}</Text>
+        <Text style={p}>{t(lang, 'Deine unverbindliche Anfrage für eine Duo-Session ist bei mir eingegangen.', 'I have received your non-binding request for a duo session.')}</Text>
         <Section style={priceCard}>
-          <Text style={priceTitle}>Tribut für die Duo-Session</Text>
+          <Text style={priceTitle}>{t(lang, 'Tribut für die Duo-Session', 'Tribute for the duo session')}</Text>
           <Text style={priceText}>
-            Der Tribut beträgt <strong>300 € pro Domina und Stunde</strong>.
+            {t(lang, 'Der Tribut beträgt', 'The tribute is')} <strong>{t(lang, '300 € pro Domina und Stunde', '300 € per dominatrix and hour')}</strong>.
           </Text>
         </Section>
-        <Text style={p}>
-          Bitte teile mir über einen der beiden Buttons mit, ob Du damit einverstanden bist.
-        </Text>
+        <Text style={p}>{t(lang, 'Bitte teile mir über einen der beiden Buttons mit, ob Du damit einverstanden bist.', 'Please use one of the two buttons to tell me whether you agree.')}</Text>
         {acceptUrl ? (
           <Section style={buttonSection}>
-            <Button href={acceptUrl} style={acceptButton}>Ich bin damit einverstanden</Button>
+            <Button href={acceptUrl} style={acceptButton}>{t(lang, 'Ich bin damit einverstanden', 'I agree')}</Button>
           </Section>
         ) : null}
         {declineUrl ? (
           <Section style={buttonSection}>
-            <Button href={declineUrl} style={declineButton}>Ich bin damit nicht einverstanden</Button>
+            <Button href={declineUrl} style={declineButton}>{t(lang, 'Ich bin damit nicht einverstanden', 'I do not agree')}</Button>
           </Section>
         ) : null}
-        <ChatBox url={chatUrl} />
+        <ChatBox url={chatUrl} lang={lang} />
         <Hr style={hr} />
-        <Heading as="h2" style={h2}>Deine Angaben</Heading>
+        <Heading as="h2" style={h2}>{t(lang, 'Deine Angaben', 'Your details')}</Heading>
         <Section style={card}>
-          {wishDate ? <Text style={row}><strong>Wunschtermin:</strong> {wishDate}</Text> : null}
-          {duration ? <Text style={row}><strong>Dauer:</strong> {duration}</Text> : null}
-          {message ? <Text style={{ ...row, whiteSpace: "pre-wrap" }}><strong>Wünsche:</strong> {message}</Text> : null}
+          {wishDate ? <Text style={row}><strong>{t(lang, 'Wunschtermin', 'Requested date')}:</strong> {wishDate}</Text> : null}
+          {duration ? <Text style={row}><strong>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text> : null}
+          {message ? <Text style={{ ...row, whiteSpace: "pre-wrap" }}><strong>{t(lang, 'Wünsche', 'Wishes')}:</strong> {message}</Text> : null}
         </Section>
         <Text style={signature}>— Lady Vanilla Ice</Text>
       </Container>
@@ -71,7 +69,7 @@ const Email = ({ guestName, wishDate, duration, message, acceptUrl, declineUrl, 
 
 export const template = {
   component: Email,
-  subject: "Bitte bestätige den Duo-Tribut — Lady Vanilla Ice",
+  subject: (data: Record<string, any>) => t(data?.lang, 'Bitte bestätige den Duo-Tribut — Lady Vanilla Ice', 'Please confirm the duo tribute — Lady Vanilla Ice'),
   displayName: "Duo-Preisanfrage (Gast)",
   previewData: {
     guestName: "M.",

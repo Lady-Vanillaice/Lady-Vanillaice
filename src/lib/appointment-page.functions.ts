@@ -45,7 +45,15 @@ async function openPage(token: string, lang: "de" | "en" = "de") {
 
 async function pageView(ctx: NonNullable<Awaited<ReturnType<typeof openPage>>>, chat?: any) {
   const view = await ctx.pages.buildAppointmentView(ctx.db, ctx.page, ctx.booking);
-  return { ...view, messages: messageView(chat === undefined ? await loadChat(ctx.db, ctx.page.chatId) : chat) };
+  const { customerLanguage } = await import("./customer-language.server");
+  const { firstName } = await import("./countdown-share");
+  return {
+    ...view,
+    guestName: firstName(view.guestName),
+    /** Eingestellte Sprache des Kunden, null = nichts eingestellt */
+    lang: await customerLanguage(ctx.db, ctx.booking.guest_email),
+    messages: messageView(chat === undefined ? await loadChat(ctx.db, ctx.page.chatId) : chat),
+  };
 }
 
 export const getAppointmentPage = createServerFn({ method: "POST" })
@@ -152,6 +160,8 @@ async function adminView(db: any, bookingId: string) {
   const chat = await loadChat(db, page.chatId);
   const view = await pages.buildAppointmentView(db, page, booking);
   const share = await import("./countdown-share");
+  const { customerLanguage } = await import("./customer-language.server");
+  const lang = (await customerLanguage(db, booking.guest_email)) ?? "de";
   const url = pages.appointmentUrl(page.token);
   const fixedUpcoming = share.isFixedUpcoming(booking);
   return {
@@ -161,7 +171,8 @@ async function adminView(db: any, bookingId: string) {
     phone: share.whatsappNumber(booking.guest_phone, booking.message),
     fixedUpcoming,
     linkSent: pages.linkSent(page, view.start),
-    shareText: share.countdownWhatsappText(view.guestName, view.start, fixedUpcoming, url),
+    shareText: share.countdownWhatsappText(view.guestName, view.start, fixedUpcoming, url, lang),
+    lang,
     phase: view.phase,
     start: view.start,
     confirmed: view.confirmed,
@@ -237,7 +248,8 @@ export const sendAdminAppointmentChat = createServerFn({ method: "POST" })
     const booking = await pages.loadAppointmentBooking(db, data.id);
     if (!booking) throw new Error("Buchung nicht gefunden.");
     const page = await pages.ensureAppointmentPage(db, data.id);
-    const { bucket, chat } = await ensureChat(db, page, booking, "de");
+    const { customerLanguage } = await import("./customer-language.server");
+    const { bucket, chat } = await ensureChat(db, page, booking, (await customerLanguage(db, booking.guest_email)) ?? "de");
     const { appendAdminMessage } = await import("./chat.server");
     const { mailed } = await appendAdminMessage(bucket, chat, data.text);
     if (page.chatId !== chat.id) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, MessageSquare } from "lucide-react";
+import { CustomerLanguageField } from "@/components/admin/customer-language-field";
 import { useMarkCountdownSent } from "@/components/admin/countdown-todo";
 import { getAdminAppointment } from "@/lib/appointment-page.functions";
 import { whatsappLink } from "@/lib/countdown-share";
@@ -49,7 +50,8 @@ export function CountdownOfferHost() {
         <p className="mt-1 text-sm text-vanilla/70">{guests.length > 1 ? "Hier sind keine E-Mails hinterlegt." : "Hier ist keine E-Mail hinterlegt."} Schick den Countdown per WhatsApp, die Nachricht ist schon fertig.</p>
         {guests.map((guest) => (
           <div key={guest.id} className="mt-4 border-t border-champagne/15 pt-4">
-            <p className="text-sm text-champagne">{guest.guestName}</p>
+            <p className="mb-2 text-sm text-champagne">{guest.guestName}</p>
+            <CustomerLanguageField bookingId={guest.id} />
             <p className="mt-2 whitespace-pre-wrap break-words border border-champagne/15 bg-background p-3 text-sm text-vanilla/85">{guest.shareText}</p>
             {!guest.phone && <p className="mt-2 text-xs text-vanilla/60">Keine Handynummer gespeichert. Du wählst den Kontakt dann in WhatsApp aus.</p>}
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">

@@ -36,7 +36,7 @@ const isMissing = (error: any) =>
     ["NoSuchBucket", "NoSuchKey"].includes(error.code ?? "") ||
     /not found/i.test(error.message ?? ""));
 
-async function store(db: SupabaseClient, create: boolean) {
+export async function appointmentStore(db: SupabaseClient, create: boolean) {
   let result = await db.storage.getBucket(BUCKET);
   if (isMissing(result.error)) {
     if (!create) return null;
@@ -49,9 +49,9 @@ async function store(db: SupabaseClient, create: boolean) {
   return db.storage.from(BUCKET);
 }
 
-type Store = NonNullable<Awaited<ReturnType<typeof store>>>;
+type Store = NonNullable<Awaited<ReturnType<typeof appointmentStore>>>;
 
-async function readJson<T>(bucket: Store, path: string): Promise<T | null> {
+export async function readStoredJson<T>(bucket: Store, path: string): Promise<T | null> {
   const { data, error } = await bucket.download(path);
   if (error || !data) {
     if (!error || isMissing(error) || !(error as any).message || (error as any).name === "StorageUnknownError") return null;
@@ -64,10 +64,10 @@ const json = { contentType: "application/json", cacheControl: "0" };
 
 /** Lädt die Termin-Seite einer Buchung und legt sie beim ersten Mal an. */
 export async function ensureAppointmentPage(db: SupabaseClient, bookingId: string): Promise<AppointmentPage> {
-  const bucket = await store(db, true);
+  const bucket = await appointmentStore(db, true);
   if (!bucket) throw new Error("Speicher nicht verfügbar.");
   const path = `booking/${bookingId}.json`;
-  const existing = await readJson<AppointmentPage>(bucket, path);
+  const existing = await readStoredJson<AppointmentPage>(bucket, path);
   if (existing) return existing;
 
   const token = crypto.randomUUID().replace(/-/g, "").slice(0, 12) + crypto.randomUUID().replace(/-/g, "").slice(0, 12);
@@ -79,7 +79,7 @@ export async function ensureAppointmentPage(db: SupabaseClient, bookingId: strin
   // Ohne Überschreiben: Hat eine andere Anfrage die Seite gerade angelegt, gilt deren Code.
   const saved = await bucket.upload(path, JSON.stringify(page), { ...json, upsert: false });
   if (saved.error) {
-    const other = await readJson<AppointmentPage>(bucket, path);
+    const other = await readStoredJson<AppointmentPage>(bucket, path);
     if (!other) throw new Error("Die Termin-Seite konnte nicht angelegt werden.");
     await bucket.remove([`token/${token}.json`]);
     return other;
@@ -89,25 +89,25 @@ export async function ensureAppointmentPage(db: SupabaseClient, bookingId: strin
 
 export async function findAppointmentPage(db: SupabaseClient, token: string): Promise<AppointmentPage | null> {
   if (!APPOINTMENT_TOKEN_RE.test(token)) return null;
-  const bucket = await store(db, false);
+  const bucket = await appointmentStore(db, false);
   if (!bucket) return null;
-  const ref = await readJson<{ bookingId: string }>(bucket, `token/${token}.json`);
+  const ref = await readStoredJson<{ bookingId: string }>(bucket, `token/${token}.json`);
   if (!ref?.bookingId) return null;
-  const page = await readJson<AppointmentPage>(bucket, `booking/${ref.bookingId}.json`);
+  const page = await readStoredJson<AppointmentPage>(bucket, `booking/${ref.bookingId}.json`);
   return page && page.token === token ? page : null;
 }
 
 export async function saveAppointmentPage(db: SupabaseClient, page: AppointmentPage) {
-  const bucket = await store(db, true);
+  const bucket = await appointmentStore(db, true);
   const { error } = await bucket!.upload(`booking/${page.bookingId}.json`, JSON.stringify(page), { ...json, upsert: true });
   if (error) throw new Error("Das konnte nicht gespeichert werden. Bitte versuch es noch einmal.");
 }
 
 /** Beim Löschen einer Buchung: Seite und Chat dazu entfernen. */
 export async function deleteAppointmentPage(db: SupabaseClient, bookingId: string) {
-  const bucket = await store(db, false);
+  const bucket = await appointmentStore(db, false);
   if (!bucket) return;
-  const page = await readJson<AppointmentPage>(bucket, `booking/${bookingId}.json`);
+  const page = await readStoredJson<AppointmentPage>(bucket, `booking/${bookingId}.json`);
   if (!page) return;
   if (page.chatId) {
     const { chatBucket, deleteChat } = await import("./chat.server");

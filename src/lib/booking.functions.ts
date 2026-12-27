@@ -800,7 +800,7 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
 
     const { data: booking, error } = await context.supabase
       .from("bookings")
-      .select("guest_name, duration, duration_minutes, anzahlung, bar")
+      .select("guest_name, guest_email, duration, duration_minutes, anzahlung, bar")
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -815,8 +815,12 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
     const { render } = await import("@react-email/components");
     const { TEMPLATES } = await import("@/lib/email-templates/registry");
     const entry = TEMPLATES["personal-message"];
+    const { localizeGuestData } = await import("@/lib/email/localize");
+    const { customerLanguage } = await import("./customer-language.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const lang = (await customerLanguage(supabaseAdmin as any, booking.guest_email)) ?? "de";
     const html = await render(
-      React.createElement(entry.component, {
+      React.createElement(entry.component, localizeGuestData({
         guestName: booking.guest_name ?? undefined,
         message: data.message,
         duration: booking.duration ?? undefined,
@@ -830,10 +834,10 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
           ? fmtEuro(data.depositPartnerAmount)
           : undefined,
         depositPartnerPayment: data.depositPartnerPayment ?? undefined,
-      }),
+      }, lang)),
     );
     const subject =
-      typeof entry.subject === "function" ? entry.subject({}) : entry.subject;
+      typeof entry.subject === "function" ? entry.subject({ lang }) : entry.subject;
     return { html, subject };
   });
 
@@ -1395,6 +1399,7 @@ const manualBookingInput = z.object({
   guest_name: z.string().trim().min(1).max(120),
   guest_contact: z.string().trim().max(200).optional().nullable(),
   guest_email: z.string().trim().email().max(200).optional().nullable(),
+  language: z.enum(["de", "en"]).optional().nullable(),
   calendar_day_type: z.enum(["single", "duo"]).optional(),
   calendar_duo_partner: z.string().trim().max(120).optional().nullable(),
   source: z.string().trim().max(60).optional().nullable(),
@@ -1553,6 +1558,12 @@ export const createManualBooking = createServerFn({ method: "POST" })
     // dauerhaft beim Kunden gemerkt werden können.
     const profileEmail = data.guest_email?.trim() ||
       `manuell+${crypto.randomUUID().slice(0, 8)}@intern.local`;
+    // Sprache vor den Mails merken, damit gleich die erste Nachricht stimmt.
+    if (data.language) {
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      const { saveCustomerLanguage } = await import("./customer-language.server");
+      await saveCustomerLanguage(db as any, profileEmail, data.language);
+    }
     const rememberProfile = () =>
       data.booking_type === "custom_content"
         ? Promise.resolve()

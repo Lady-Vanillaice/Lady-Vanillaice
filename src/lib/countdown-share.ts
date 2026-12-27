@@ -1,4 +1,5 @@
 /** Gemeinsame Regeln für den Countdown-Link (Mail und WhatsApp). */
+import type { CustomerLanguage } from "./customer-language";
 
 /** Manuell eingetragene Kunden ohne Mail haben eine Kennung @intern.local. */
 export const realEmail = (email: unknown): string | null => {
@@ -38,7 +39,21 @@ export function firstName(name: string | null | undefined): string {
   return plain.split(" ")[0] || full;
 }
 
-export function countdownWhatsappText(name: string, start: string | null, fixed: boolean, url: string): string {
+export function countdownWhatsappText(name: string, start: string | null, fixed: boolean, url: string, lang: CustomerLanguage = "de"): string {
+  if (lang === "en") {
+    const helloEn = `Hello ${firstName(name)}`.trim();
+    const link = `${url}?lang=en`;
+    const whenEn = start
+      ? new Date(start).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })
+      : null;
+    if (!fixed) return `${helloEn}, here is your appointment page with a countdown and everything you still need to do: ${link}`;
+    return [
+      `${helloEn},`,
+      `your appointment is set${whenEn ? `: ${whenEn}` : ""}. ⏳ Your countdown starts now, and you may already look forward to me.`,
+      `Here you can see how much longer you have to wait and what you need to do until then:\n${link}`,
+      "Lady Vanilla Ice",
+    ].join("\n\n");
+  }
   const hello = `Hallo ${firstName(name)}`.trim();
   const when = start
     ? new Date(start).toLocaleString("de-DE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }) + " Uhr"

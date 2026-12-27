@@ -4,6 +4,8 @@
  * Fehler hier dürfen eine Anfrage nie verhindern.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { CustomerLanguage } from "./customer-language";
+import { customerLanguage, rememberFormLanguage } from "./customer-language.server";
 import { chatBucket, chatLink, newChat, writeChat, type ChatConversation } from "./chat.server";
 
 /** Die Anfrage steht als erste Nachricht im Chat. Gelesen, weil die Anfrage selbst schon gemeldet wird. */
@@ -32,13 +34,14 @@ export async function sendChatWelcomeMail(chat: ChatConversation, topic?: string
 /** Anfragen ohne Buchung (Keyholding, Wäsche, Cam …): Chat anlegen und Link verschicken. */
 export async function startRequestChat(
   db: SupabaseClient,
-  input: { name: string; email: string | null; topic: string; details?: string | null; adminPath: string },
+  input: { name: string; email: string | null; topic: string; details?: string | null; adminPath: string; lang?: CustomerLanguage },
 ) {
   if (!input.email) return;
+  await rememberFormLanguage(db, input.email, input.lang);
   try {
     const bucket = await chatBucket(db, true);
     if (!bucket) return;
-    const chat = newChat({ name: input.name, email: input.email, lang: "de" });
+    const chat = newChat({ name: input.name, email: input.email, lang: (await customerLanguage(db, input.email)) ?? "de" });
     chat.request = { topic: input.topic, path: input.adminPath };
     addRequestMessage(chat, [input.topic, input.details].filter(Boolean).join(" · "));
     await writeChat(bucket, chat);
@@ -55,15 +58,16 @@ export async function startRequestChat(
  */
 export async function startBookingChat(
   db: SupabaseClient,
-  input: { bookingId: string; name: string; email: string; summary: string },
+  input: { bookingId: string; name: string; email: string; summary: string; lang?: CustomerLanguage },
 ): Promise<string | undefined> {
+  await rememberFormLanguage(db, input.email, input.lang);
   try {
     const pages = await import("./appointment-page.server");
     const page = await pages.ensureAppointmentPage(db, input.bookingId);
     const bucket = await chatBucket(db, true);
     if (!bucket) return undefined;
     const chat = newChat({
-      name: input.name, email: input.email, lang: "de",
+      name: input.name, email: input.email, lang: (await customerLanguage(db, input.email)) ?? "de",
       appointment: { bookingId: page.bookingId, token: page.token },
     });
     addRequestMessage(chat, input.summary);

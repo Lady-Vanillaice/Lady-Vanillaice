@@ -1,13 +1,14 @@
 import React from 'react'
 import { Button, Section, Text } from '@react-email/components'
+import { t, type EmailLang } from './lang'
 
 /** Kasten mit dem Link zur Termin-Seite (Countdown, Ort, Aufgaben, Chat). */
-export const AppointmentLink = ({ url }: { url?: string }) =>
+export const AppointmentLink = ({ url, lang }: { url?: string; lang?: EmailLang }) =>
   url ? (
     <Section style={box}>
-      <Text style={title}>⏳ Dein Countdown läuft</Text>
-      <Text style={text}>Freu dich schon auf mich: Hier siehst du, wie lange du noch warten musst, dazu Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.</Text>
-      <Button href={url} style={btn}>Countdown ansehen</Button>
+      <Text style={title}>{t(lang, '⏳ Dein Countdown läuft', '⏳ Your countdown is running')}</Text>
+      <Text style={text}>{t(lang, 'Freu dich schon auf mich: Hier siehst du, wie lange du noch warten musst, dazu Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.', 'Start looking forward to me: here you can see how much longer you have to wait, plus the time, the place and everything you need to do until then. You can also write to me there and confirm your appointment the day before.')}</Text>
+      <Button href={url} style={btn}>{t(lang, 'Countdown ansehen', 'See the countdown')}</Button>
     </Section>
   ) : null
 

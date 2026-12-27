@@ -1,5 +1,8 @@
 /** Getragene Wäsche – gemeinsame Helfer für Seite und Admin. */
 
+import type { CustomerLanguage } from "./customer-language";
+import { firstName } from "./countdown-share";
+
 export const WORN_ITEMS_STUDIO = "Getragene Wäsche";
 
 export const WORN_ITEM_OPTIONS = [
@@ -27,17 +30,20 @@ export function whatsappLink(phone: string, text: string) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
-export function wornItemsOfferMessage(name: string, price: number, text: string) {
+export function wornItemsOfferMessage(name: string, price: number, text: string, lang: CustomerLanguage = "de") {
+  const en = lang === "en";
   return [
-    `Hallo ${name},`,
+    `${en ? "Hello" : "Hallo"} ${firstName(name)},`,
     "",
-    "danke für deine Anfrage zu meiner getragenen Wäsche.",
+    en ? "thank you for your request for my worn items." : "danke für deine Anfrage zu meiner getragenen Wäsche.",
     "",
     text.trim(),
     "",
-    `Mein Preis für dich: ${price} €`,
+    en ? `My price for you: ${price} €` : `Mein Preis für dich: ${price} €`,
     "",
-    "Wenn du einverstanden bist, schick mir kurz eine Nachricht – dann bekommst du die Zahlungsinfos.",
+    en
+      ? "If you agree, send me a short message and you will get the payment details."
+      : "Wenn du einverstanden bist, schick mir kurz eine Nachricht – dann bekommst du die Zahlungsinfos.",
     "",
     "Lady Vanilla Ice",
   ].join("\n");

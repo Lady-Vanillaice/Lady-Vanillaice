@@ -4,12 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Calendar, Check, Clock, Crown, MapPin, Send } from "lucide-react";
 import { useLang } from "@/i18n";
+import { toEnglish } from "@/lib/email/localize";
 import { getAppointmentPage, sendAppointmentChat, updateAppointmentTask } from "@/lib/appointment-page.functions";
 
 export const Route = createFileRoute("/termin/$token")({
-  head: () => ({
+  validateSearch: (search: Record<string, unknown>): { lang?: "de" | "en" } =>
+    search.lang === "en" || search.lang === "de" ? { lang: search.lang } : {},
+  head: ({ match }) => ({
     meta: [
-      { title: "Dein Termin — Lady Vanilla Ice" },
+      { title: match.search.lang === "en" ? "Your appointment — Lady Vanilla Ice" : "Dein Termin — Lady Vanilla Ice" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
@@ -40,7 +43,7 @@ const errorText = (error: unknown, tr: Tr) => {
 
 function AppointmentPage() {
   const { token } = Route.useParams();
-  const { lang } = useLang();
+  const { lang, setLang } = useLang();
   const en = lang === "en";
   const tr: Tr = (de, enText) => (en ? enText : de);
   const qc = useQueryClient();
@@ -60,6 +63,15 @@ function AppointmentPage() {
     onMutate: () => qc.cancelQueries({ queryKey: key }),
     onSuccess: (view) => qc.setQueryData(key, view),
   });
+
+  // Beim Öffnen gilt die Sprache, die beim Kunden eingestellt ist. Umschalten kann er danach selbst.
+  const preset = useRef(false);
+  const customerLang = q.data?.lang;
+  useEffect(() => {
+    if (!q.data || preset.current) return;
+    preset.current = true;
+    if (customerLang) setLang(customerLang, { remember: false });
+  }, [q.data, customerLang, setLang]);
 
   const view = q.data;
   if (!valid || view === null) {
@@ -218,7 +230,7 @@ function Details({ view, en, tr }: { view: View; en: boolean; tr: Tr }) {
     ? hours! >= 1 && view.minutes % 30 === 0
       ? `${hours!.toLocaleString(locale)} ${hours === 1 ? tr("Stunde", "hour") : tr("Stunden", "hours")}`
       : `${view.minutes} ${tr("Minuten", "minutes")}`
-    : view.durationText;
+    : en && view.durationText ? toEnglish(view.durationText) : view.durationText;
   const place = view.place;
   const isStudio60 = /studio\s*60/i.test(place?.name ?? "");
   const mapUrl = place?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}` : null;

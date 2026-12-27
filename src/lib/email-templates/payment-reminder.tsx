@@ -11,40 +11,42 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 
 interface Props {
+  lang?: EmailLang
   guestName?: string
   wishDate?: string
   duration?: string
   depositAmount?: string
 }
 
-const Email = ({ guestName, wishDate, duration, depositAmount }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, wishDate, duration, depositAmount }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Erinnerung: Deine Anzahlung steht noch aus.</Preview>
+    <Preview>{t(lang, 'Erinnerung: Deine Anzahlung steht noch aus.', 'Reminder: your deposit is still open.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
         <Text style={lead}>
-          {guestName ? `Hallo ${guestName},` : 'Hallo,'}
+          {hello(lang, guestName)}
         </Text>
         <Text style={p}>
-          Deine Anzahlung ist bei mir noch nicht eingegangen. Ohne Anzahlung
-          kann ich Deinen Termin leider <strong>nicht fixieren</strong> und
-          muss ihn andernfalls wieder freigeben.
+          {t(lang, 'Deine Anzahlung ist bei mir noch nicht eingegangen. Ohne Anzahlung kann ich Deinen Termin leider', 'I have not received your deposit yet. Without a deposit I unfortunately')}{' '}
+          <strong>{t(lang, 'nicht fixieren', 'cannot secure')}</strong>{' '}
+          {t(lang, 'und muss ihn andernfalls wieder freigeben.', 'your appointment and will have to release it again.')}
         </Text>
 
         {(wishDate || duration) && (
           <>
             <Hr style={hr} />
-            <Heading as="h2" style={h2}>Dein Termin</Heading>
+            <Heading as="h2" style={h2}>{t(lang, 'Dein Termin', 'Your appointment')}</Heading>
             <Section style={card}>
               {wishDate ? (
-                <Text style={row}><strong style={label}>Termin:</strong> {wishDate}</Text>
+                <Text style={row}><strong style={label}>{t(lang, 'Termin', 'Appointment')}:</strong> {wishDate}</Text>
               ) : null}
               {duration ? (
-                <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text>
+                <Text style={row}><strong style={label}>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text>
               ) : null}
             </Section>
           </>
@@ -52,32 +54,27 @@ const Email = ({ guestName, wishDate, duration, depositAmount }: Props) => (
 
         <Hr style={hr} />
 
-        <Heading as="h2" style={h2}>Anzahlung</Heading>
+        <Heading as="h2" style={h2}>{t(lang, 'Anzahlung', 'Deposit')}</Heading>
         <Text style={p}>
-          Bitte überweise die Anzahlung{' '}
-          {depositAmount ? <>in Höhe von <strong>{depositAmount}</strong>{' '}</> : null}
-          zeitnah via PayPal an{' '}
+          {t(lang, 'Bitte überweise die Anzahlung', 'Please send the deposit')}{' '}
+          {depositAmount ? <>{t(lang, 'in Höhe von', 'of')} <strong>{depositAmount}</strong>{' '}</> : null}
+          {t(lang, 'zeitnah via PayPal an', 'soon via PayPal to')}{' '}
           <a href="mailto:Lady-vanillaice@gmx.net" style={link}>Lady-vanillaice@gmx.net</a>.
         </Text>
 
-        <Text style={p}>
-          Sobald die Zahlung bei mir eingegangen ist, gehört der Termin Dir und
-          Du erhältst die finale Bestätigung.
-        </Text>
+        <Text style={p}>{t(lang, 'Sobald die Zahlung bei mir eingegangen ist, gehört der Termin Dir und Du erhältst die finale Bestätigung.', 'As soon as I have received the payment, the appointment is yours and you will get the final confirmation.')}</Text>
 
         <Hr style={hr} />
 
         <Text style={p}>
-          Bei Fragen erreichst Du mich jederzeit unter{' '}
+          {t(lang, 'Bei Fragen erreichst Du mich jederzeit unter', 'If you have questions, you can always reach me at')}{' '}
           <a href="mailto:Lady-vanillaice@gmx.net" style={link}>
             Lady-vanillaice@gmx.net
           </a>{' '}
-          oder WhatsApp:{' '}
+          {t(lang, 'oder WhatsApp:', 'or on WhatsApp:')}{' '}
           <a href="https://wa.me/4915170568230" style={link}>
             +4915170568230
-          </a>{' '}
-          (bitte schreiben, nicht anrufen).
-        </Text>
+          </a>{' '}{t(lang, '(bitte schreiben, nicht anrufen).', '(please write, do not call).')}</Text>
         <Text style={signature}>— Lady Vanilla Ice</Text>
       </Container>
     </Body>
@@ -86,7 +83,7 @@ const Email = ({ guestName, wishDate, duration, depositAmount }: Props) => (
 
 export const template = {
   component: Email,
-  subject: 'Erinnerung: Anzahlung noch offen — Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Erinnerung: Anzahlung noch offen — Lady Vanilla Ice', 'Reminder: deposit still open — Lady Vanilla Ice'),
   displayName: 'Zahlungserinnerung',
   previewData: {
     guestName: 'M.',

@@ -1,4 +1,6 @@
 import { PrepBanner } from "@/components/admin/prep-banner";
+import { LanguageChoice } from "@/components/admin/customer-language-field";
+import type { CustomerLanguage } from "@/lib/customer-language";
 import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
 import { useEffect, useState } from "react";
 import { formatMinHours, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
@@ -635,6 +637,8 @@ export type ManualBookingValues = {
   guest_name: string;
   guest_contact?: string | null;
   guest_email?: string | null;
+  /** null = nicht angetippt: gespeicherte Sprache oder Deutsch */
+  language?: CustomerLanguage | null;
   calendar_day_type?: "single" | "duo";
   calendar_duo_partner?: string | null;
   source?: string | null;
@@ -683,6 +687,7 @@ export function ManualBookingForm({
   const [source, setSource] = useState("Telegram");
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
+  const [language, setLanguage] = useState<CustomerLanguage | null>(null);
   const [calendarDayType, setCalendarDayType] = useState<"single" | "duo">("single");
   const [calendarDuoPartner, setCalendarDuoPartner] = useState("");
   const [note, setNote] = useState("");
@@ -756,6 +761,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
     setGuestName(name);
     setContact(phone);
     setEmail(customer.email ?? "");
+    setLanguage(null);
     setPreferences(profile.vorlieben ?? "");
     setTaboos(profile.tabus ?? "");
     setHealthNotes(profile.gesundheit ?? "");
@@ -855,6 +861,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
         guest_name: guestName.trim(),
         guest_contact: contact.trim() || null,
         guest_email: email.trim() || null,
+        language,
         calendar_day_type: bookingType === "single" ? calendarDayType : bookingType === "duo" ? "duo" : "single",
         calendar_duo_partner:
           bookingType === "duo"
@@ -898,6 +905,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
       setGuestName("");
       setContact("");
       setEmail("");
+      setLanguage(null);
       setCalendarDayType("single");
       setCalendarDuoPartner("");
       setNote("");
@@ -1172,6 +1180,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
           />
           <p className="mt-1 text-[0.65rem] text-vanilla/45">Ist der Termin fix, bekommt er sofort eine E-Mail mit seinem Countdown-Link. Ohne E-Mail bekommst du eine fertige WhatsApp-Nachricht.</p>
         </div>
+        <LanguageChoice email={email} value={language} onChange={setLanguage} />
       </div>
 
       <div className="border border-champagne/20 bg-anthracite/20 p-4 space-y-4">

@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,7 +14,8 @@ const STORAGE_KEY = "lvi-lang";
 
 type Ctx = {
   lang: Lang;
-  setLang: (l: Lang) => void;
+  /** remember: false = nur für diesen Besuch, nicht im Browser merken */
+  setLang: (l: Lang, options?: { remember: boolean }) => void;
   t: <T = string>(path: string) => T;
 };
 
@@ -21,6 +23,9 @@ const LanguageContext = createContext<Ctx | null>(null);
 
 function detectInitialLang(): Lang {
   if (typeof window === "undefined") return "de";
+  // Links in englischen Nachrichten enden auf ?lang=en.
+  const wanted = new URLSearchParams(window.location.search).get("lang");
+  if (wanted === "de" || wanted === "en") return wanted;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === "de" || stored === "en") return stored;
@@ -45,6 +50,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // SSR/erster Client-Render: DE, damit Hydration matched.
   const [lang, setLangState] = useState<Lang>("de");
   const [hydrated, setHydrated] = useState(false);
+  const remember = useRef(true);
 
   useEffect(() => {
     const initial = detectInitialLang();
@@ -55,7 +61,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, lang);
+      if (remember.current) window.localStorage.setItem(STORAGE_KEY, lang);
     } catch {
       /* ignore */
     }
@@ -64,7 +70,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [lang, hydrated]);
 
-  const setLang = useCallback((l: Lang) => setLangState(l), []);
+  const setLang = useCallback((l: Lang, options?: { remember: boolean }) => {
+    remember.current = options?.remember ?? true;
+    setLangState(l);
+  }, []);
 
   const t = useCallback(
     <T,>(path: string): T => {

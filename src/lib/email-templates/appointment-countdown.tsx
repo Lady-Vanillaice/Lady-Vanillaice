@@ -1,35 +1,37 @@
 import React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 
 interface Props {
+  lang?: EmailLang
   appointmentUrl?: string
   guestName?: string
   wishDate?: string
   duration?: string
 }
 
-const Email = ({ guestName, wishDate, duration, appointmentUrl }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, wishDate, duration, appointmentUrl }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Dein Termin steht fest. Ab jetzt läuft dein Countdown.</Preview>
+    <Preview>{t(lang, 'Dein Termin steht fest. Ab jetzt läuft dein Countdown.', 'Your appointment is set. Your countdown starts now.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={p}>{guestName ? `Hallo ${guestName},` : 'Hallo,'}</Text>
-        <Text style={p}>dein Termin steht fest, und ab jetzt läuft die Zeit. Du darfst dich schon auf mich freuen.</Text>
+        <Text style={p}>{hello(lang, guestName)}</Text>
+        <Text style={p}>{t(lang, 'dein Termin steht fest, und ab jetzt läuft die Zeit. Du darfst dich schon auf mich freuen.', 'your appointment is set, and the clock is ticking. You may start looking forward to me.')}</Text>
         <Section style={card}>
-          {wishDate ? <Text style={row}><strong style={label}>Termin:</strong> {wishDate}</Text> : null}
-          {duration ? <Text style={row}><strong style={label}>Dauer:</strong> {duration}</Text> : null}
+          {wishDate ? <Text style={row}><strong style={label}>{t(lang, 'Termin', 'Appointment')}:</strong> {wishDate}</Text> : null}
+          {duration ? <Text style={row}><strong style={label}>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text> : null}
         </Section>
         {appointmentUrl ? (
           <Section style={box}>
-            <Text style={title}>⏳ Dein Countdown läuft</Text>
-            <Text style={text}>Sieh nach, wie lange du noch auf mich warten musst. Dort stehen auch Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Schreiben kannst du mir da ebenfalls.</Text>
-            <Button href={appointmentUrl} style={btn}>Countdown ansehen</Button>
+            <Text style={title}>{t(lang, '⏳ Dein Countdown läuft', '⏳ Your countdown is running')}</Text>
+            <Text style={text}>{t(lang, 'Sieh nach, wie lange du noch auf mich warten musst. Dort stehen auch Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Schreiben kannst du mir da ebenfalls.', 'See how much longer you have to wait for me. You will also find the time, the place and everything you need to do until then. You can write to me there as well.')}</Text>
+            <Button href={appointmentUrl} style={btn}>{t(lang, 'Countdown ansehen', 'See the countdown')}</Button>
           </Section>
         ) : null}
-        <Text style={p}>Bis bald.</Text>
+        <Text style={p}>{t(lang, 'Bis bald.', 'See you soon.')}</Text>
         <Text style={signature}>— Lady Vanilla Ice</Text>
       </Container>
     </Body>
@@ -38,7 +40,7 @@ const Email = ({ guestName, wishDate, duration, appointmentUrl }: Props) => (
 
 export const template = {
   component: Email,
-  subject: 'Dein Termin steht: Der Countdown läuft — Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Dein Termin steht: Der Countdown läuft — Lady Vanilla Ice', 'Your appointment is set: the countdown is running — Lady Vanilla Ice'),
   displayName: 'Termin fix: Countdown',
   previewData: {
     guestName: 'M.',

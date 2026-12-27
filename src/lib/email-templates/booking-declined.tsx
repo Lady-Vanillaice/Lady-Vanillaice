@@ -11,24 +11,24 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 
 interface Props {
+  lang?: EmailLang
   guestName?: string
   reasonText?: string
 }
 
-const Email = ({ guestName, reasonText }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, reasonText }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Deine Anfrage — eine kurze Rückmeldung.</Preview>
+    <Preview>{t(lang, 'Deine Anfrage — eine kurze Rückmeldung.', 'Your request — a short reply.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={lead}>{guestName ? `Hallo ${guestName},` : 'Hallo,'}</Text>
+        <Text style={lead}>{hello(lang, guestName)}</Text>
 
-        <Text style={p}>
-          vielen Dank für deine Anfrage. Leider kann ich diese nicht annehmen.
-        </Text>
+        <Text style={p}>{t(lang, 'vielen Dank für deine Anfrage. Leider kann ich diese nicht annehmen.', 'thank you for your request. Unfortunately, I cannot accept it.')}</Text>
 
         <Section style={card}>
           <Text style={highlight}>{reasonText}</Text>
@@ -36,10 +36,7 @@ const Email = ({ guestName, reasonText }: Props) => (
 
         <Hr style={hr} />
 
-        <Text style={p}>
-          Ich wünsche dir trotzdem alles Gute — und freue mich, falls wir an
-          anderer Stelle zueinander finden.
-        </Text>
+        <Text style={p}>{t(lang, 'Ich wünsche dir trotzdem alles Gute — und freue mich, falls wir an anderer Stelle zueinander finden.', 'I still wish you all the best — and would be happy if our paths cross another time.')}</Text>
 
         <Text style={signature}>— Lady Vanilla Ice</Text>
       </Container>
@@ -49,7 +46,7 @@ const Email = ({ guestName, reasonText }: Props) => (
 
 export const template = {
   component: Email,
-  subject: 'Deine Anfrage — Rückmeldung von Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Deine Anfrage — Rückmeldung von Lady Vanilla Ice', 'Your request — a reply from Lady Vanilla Ice'),
   displayName: 'Buchung abgelehnt (Gast)',
   previewData: {
     guestName: 'M.',

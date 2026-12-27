@@ -12,8 +12,10 @@ import {
   Text,
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { hello, t, type EmailLang } from './lang'
 
 interface Props {
+  lang?: EmailLang
   guestName?: string
   proposedDate?: string
   price?: string
@@ -25,35 +27,33 @@ const EMAIL_ADDRESS = 'Lady-vanillaice@gmx.net'
 const WHATSAPP_NUMBER = '+4915170568230'
 const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 
-const Email = ({ guestName, proposedDate, price, depositAmount, message }: Props) => (
-  <Html lang="de" dir="ltr">
+const Email = ({ lang, guestName, proposedDate, price, depositAmount, message }: Props) => (
+  <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
-    <Preview>Antwort auf deine Content-Dreh-Anfrage.</Preview>
+    <Preview>{t(lang, 'Antwort auf deine Content-Dreh-Anfrage.', 'Reply to your content shoot request.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={lead}>{guestName ? `Hallo ${guestName},` : 'Hallo,'}</Text>
+        <Text style={lead}>{hello(lang, guestName)}</Text>
 
-        <Text style={p}>
-          vielen Dank für deine Content-Dreh-Anfrage. Hier mein Vorschlag:
-        </Text>
+        <Text style={p}>{t(lang, 'vielen Dank für deine Content-Dreh-Anfrage. Hier mein Vorschlag:', 'thank you for your content shoot request. Here is my suggestion:')}</Text>
 
         <Section style={card}>
           {proposedDate ? (
-            <Text style={row}><strong style={label}>Terminvorschlag:</strong> {proposedDate}</Text>
+            <Text style={row}><strong style={label}>{t(lang, 'Terminvorschlag', 'Suggested date')}:</strong> {proposedDate}</Text>
           ) : null}
           {price ? (
-            <Text style={row}><strong style={label}>Preis:</strong> {price}</Text>
+            <Text style={row}><strong style={label}>{t(lang, 'Preis', 'Price')}:</strong> {price}</Text>
           ) : null}
           {depositAmount ? (
-            <Text style={row}><strong style={label}>Anzahlung (50 %):</strong> {depositAmount}</Text>
+            <Text style={row}><strong style={label}>{t(lang, 'Anzahlung (50 %)', 'Deposit (50%)')}:</strong> {depositAmount}</Text>
           ) : null}
         </Section>
 
         {message ? (
           <>
             <Hr style={hr} />
-            <Heading as="h2" style={h2}>Persönliche Nachricht</Heading>
+            <Heading as="h2" style={h2}>{t(lang, 'Persönliche Nachricht', 'Personal message')}</Heading>
             <Section style={card}>
               <Text style={{ ...p, whiteSpace: 'pre-wrap', margin: 0 }}>{message}</Text>
             </Section>
@@ -62,16 +62,14 @@ const Email = ({ guestName, proposedDate, price, depositAmount, message }: Props
 
         <Hr style={hr} />
 
-        <Heading as="h2" style={h2}>So geht es weiter</Heading>
+        <Heading as="h2" style={h2}>{t(lang, 'So geht es weiter', 'What happens next')}</Heading>
         <Text style={p}>
-          Damit der Termin für dich verbindlich reserviert wird, bitte ich um eine{' '}
-          <strong>Anzahlung von 50 %</strong>
+          {t(lang, 'Damit der Termin für dich verbindlich reserviert wird, bitte ich um eine', 'To reserve the date for you, I ask for a')}{' '}
+          <strong>{t(lang, 'Anzahlung von 50 %', 'deposit of 50%')}</strong>
           {depositAmount ? ` (${depositAmount})` : ''} via PayPal.
         </Text>
 
-        <Text style={p}>
-          Bei Rückfragen oder wenn du den Vorschlag anpassen möchtest, erreichst du mich hier:
-        </Text>
+        <Text style={p}>{t(lang, 'Bei Rückfragen oder wenn du den Vorschlag anpassen möchtest, erreichst du mich hier:', 'If you have questions or would like to change the suggestion, you can reach me here:')}</Text>
 
         <Section style={{ textAlign: 'center' as const, margin: '18px 0 8px' }}>
           <Button href={`mailto:${EMAIL_ADDRESS}`} style={btn}>
@@ -92,7 +90,7 @@ const Email = ({ guestName, proposedDate, price, depositAmount, message }: Props
 
 export const template = {
   component: Email,
-  subject: 'Dein Content-Dreh – Terminvorschlag von Lady Vanilla Ice',
+  subject: (data: Record<string, any>) => t(data?.lang, 'Dein Content-Dreh – Terminvorschlag von Lady Vanilla Ice', 'Your content shoot – suggested date from Lady Vanilla Ice'),
   displayName: 'Content-Dreh Antwort (Gast)',
   previewData: {
     guestName: 'M.',

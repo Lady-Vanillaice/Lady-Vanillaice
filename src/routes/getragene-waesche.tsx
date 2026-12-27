@@ -102,6 +102,7 @@ function RequestForm() {
           website: String(fd.get("website") ?? ""),
           items: items as any,
           adult: true,
+          lang,
         },
       }),
     onSuccess: () => setDone(true),

@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Mail, MessageCircle } from "lucide-react";
+import { useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { berlinDayKey } from "@/lib/berlin-day";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { saveLongtermPhone } from "@/lib/longterm.functions";
-import { PROGRAMS, programCashbookNote, programEndDate, programPackage, programReplyText, programWhatsappLink, type ProgramKind } from "@/lib/program-requests";
+import { PROGRAMS, programCashbookNote, programEndDate, programPackage, programReplyText, programSubject, programWhatsappLink, type ProgramKind } from "@/lib/program-requests";
 import { listProgramRequests, setProgramRequestStatus } from "@/lib/program-requests.functions";
 
 type Req = Awaited<ReturnType<typeof listProgramRequests>>[number];
@@ -53,9 +54,10 @@ function RequestCard({ request: r }: { request: Req }) {
   });
   const active = r.status === "open" || r.status === "answered";
   const pkg = programPackage(r.kind, r.paket);
-  const reply = programReplyText(r.kind, r.name, r.paket);
+  const lang = useCustomerLanguage({ email: r.email }).data?.lang ?? "de";
+  const reply = programReplyText(r.kind, r.name, r.paket, lang);
   const markAnswered = () => { if (r.status === "open") statusMut.mutate("answered"); };
-  const subject = encodeURIComponent(`Deine Anfrage: ${PROGRAMS[r.kind].title}`);
+  const subject = encodeURIComponent(programSubject(r.kind, lang));
 
   return (
     <div className={`border p-4 text-sm ${r.status === "open" ? "border-amber-200/40 bg-amber-200/[0.04]" : "border-champagne/20 bg-card"}`}>

@@ -5,7 +5,7 @@ import { PageHeader } from "../components/site/PageHeader";
 import { Crown, Camera } from "lucide-react";
 import { submitCustomRequest } from "@/lib/custom-booking.functions";
 import customImage from "@/assets/custom.jpg";
-import { useTr } from "@/i18n";
+import { useLang, useTr } from "@/i18n";
 import { DUO_PARTNERS } from "@/lib/duo-partner-image";
 import { ANY_PARTNER } from "@/lib/custom-partner-choice";
 
@@ -37,6 +37,7 @@ function CustomPage() {
   const [partner, setPartner] = useState("");
   const submit = useServerFn(submitCustomRequest);
   const tr = useTr();
+  const { lang } = useLang();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,6 +66,7 @@ function CustomPage() {
           colleague: sessionType === "duo" ? partner : null,
           message: wishes,
           age_confirmed: true,
+          preferred_language: lang,
         },
       });
       setStatus("sent");

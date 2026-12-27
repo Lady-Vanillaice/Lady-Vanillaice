@@ -2,11 +2,14 @@ import { useMemo, useState } from "react";
 import { Users } from "lucide-react";
 import { DEFAULT_STUDIOS, type StudioOption } from "@/lib/studio.functions";
 import type { CustomerRow } from "@/lib/customers.functions";
+import { LanguageChoice } from "@/components/admin/customer-language-field";
+import type { CustomerLanguage } from "@/lib/customer-language";
 
 export type BiSessionGuest = {
   guest_name: string;
   guest_contact: string | null;
   guest_email: string | null;
+  language: CustomerLanguage | null;
   total_amount: number;
   deposit_amount: number;
   deposit_method: string | null;
@@ -41,6 +44,7 @@ type GuestDraft = {
   name: string;
   contact: string;
   email: string;
+  language: CustomerLanguage | null;
   price: string;
   deposit: string;
   depositMethod: string;
@@ -52,7 +56,7 @@ type GuestDraft = {
 
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
 const emptyGuest = (): GuestDraft => ({
-  name: "", contact: "", email: "", price: "", deposit: "", depositMethod: "Überweisung",
+  name: "", contact: "", email: "", language: null, price: "", deposit: "", depositMethod: "Überweisung",
   depositDate: today(), exemption: "", onsiteMethod: "Bar", note: "",
 });
 
@@ -130,6 +134,7 @@ export function BiSessionForm({
       name,
       contact: customer.note?.phone || customer.phones[0] || "",
       email: customer.email && !customer.email.endsWith("@intern.local") ? customer.email : "",
+      language: null,
     });
   };
 
@@ -156,6 +161,7 @@ export function BiSessionForm({
         guest_name: g.name.trim(),
         guest_contact: g.contact.trim() || null,
         guest_email: email || null,
+        language: g.language,
         total_amount: price,
         deposit_amount: deposit,
         deposit_method: g.exemption ? null : g.depositMethod,
@@ -248,6 +254,7 @@ export function BiSessionForm({
                 <input type="email" value={g.email} onChange={(e) => update(i, { email: e.target.value })} className="input-luxe !py-2" />
               </div>
             </div>
+            <LanguageChoice email={g.email} value={g.language} onChange={(language) => update(i, { language })} />
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
                 <label className="eyebrow block mb-1">Preis für diesen Kunden (€)</label>
