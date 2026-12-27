@@ -4,6 +4,7 @@ import { sourceWay, type ContactWay } from "@/lib/customer-contact";
 import { LanguageChoice } from "@/components/admin/customer-language-field";
 import type { CustomerLanguage } from "@/lib/customer-language";
 import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
+import { CustomRequestPanel } from "@/components/admin/custom-request-panel";
 import { useEffect, useState } from "react";
 import { formatMinHours, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { setSlotDayType } from "@/lib/slot-day-type.functions";
@@ -313,7 +314,7 @@ export function BookingCard({
         </p>
       </div>
 
-      {b.duration === "Custom Content" && <CustomPartnerEditor bookingId={b.id} message={b.message} />}
+      {b.duration === "Custom Content" && <><CustomPartnerEditor bookingId={b.id} message={b.message} /><CustomRequestPanel bookingId={b.id} message={b.message} /></>}
 
       {b.admin_note && (
         <div className="mb-3">

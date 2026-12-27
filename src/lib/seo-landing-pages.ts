@@ -939,7 +939,7 @@ export const seoLandingPages = {
       },
       {
         q: "Wie wird bezahlt?",
-        a: "Custom Content wird immer im Voraus bezahlt. Die Zahlungsinfos bekommst du nach meinem Angebot.",
+        a: "Custom Content wird immer im Voraus bezahlt. Preis und Zahlungsinfos bekommst du direkt nach deiner Anfrage in deinem persönlichen Chat.",
       },
     ],
     related: [LINK.custom, LINK.clips, LINK.fetisch, LINK.onlineDomina, LINK.waesche, LINK.online],

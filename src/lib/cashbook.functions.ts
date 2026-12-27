@@ -178,6 +178,11 @@ export const listCashBookEntries = createServerFn({ method: "GET" })
       const prepSurcharge = parsePrepSurcharge(b.admin_note);
       if (prepSurcharge) common.art = `${common.art} + Vorbereitung ${formatEuro(prepSurcharge)}`;
       // Bi-Session (zwei Kunden gleichzeitig): jede Buchung ist ein eigener Kassenbuch-Eintrag.
+      // Bezahlte Custom-Anfrage ohne Termin: kein Studio, keine Session.
+      if (b.duration === "Custom Content" && !appointmentStart && /Custom-Content-(?:Vorauszahlung|Zahlung)/i.test(b.admin_note ?? "")) {
+        common.art = "Custom";
+        common.studio = "Custom Content";
+      }
       const biPartner = typeof b.admin_note === "string" ? b.admin_note.match(/(?:^|\n)Bi-Session mit:\s*([^\n]+)/)?.[1]?.trim() : null;
       if (biPartner) common.art = common.art.replace(/^Single/, `Bi-Session (mit ${biPartner})`);
       // For the cash book, the dated payment is the source of truth.

@@ -98,8 +98,10 @@ function AppointmentPage() {
             {view.phase === "fixed" && tr("Dein Termin bei mir steht fest.", "Your appointment with me is set.")}
             {view.phase === "reserved" && tr("Dein Termin ist vorgemerkt. Fest gebucht ist er, sobald deine Anzahlung da ist.", "Your appointment is on hold. It is booked as soon as your deposit has arrived.")}
             {view.phase === "past" && tr("Danke für deinen Besuch und dein Vertrauen.", "Thank you for your visit and your trust.")}
-            {view.phase === "cancelled" && tr("Dieser Termin findet nicht statt. Wenn du Fragen hast, schreib mir hier.", "This appointment is not taking place. If you have questions, write to me here.")}
-            {view.phase === "open" && tr("Deine Anfrage ist bei mir. Hier im Chat klären wir alles Weitere. Sobald ein Termin feststeht, siehst du ihn auch hier.", "I have received your request. We'll sort out everything else here in the chat. Once an appointment is set, you'll see it here too.")}
+            {view.phase === "cancelled" && (view.custom ? tr("Diese Anfrage setze ich nicht um. Wenn du Fragen hast, schreib mir hier.", "I won't be fulfilling this request. If you have questions, write to me here.") : tr("Dieser Termin findet nicht statt. Wenn du Fragen hast, schreib mir hier.", "This appointment is not taking place. If you have questions, write to me here."))}
+            {view.phase === "open" && view.custom === "open" && tr("Deine Custom-Anfrage ist bei mir. Preis und Zahlung stehen hier im Chat, und du kannst mir direkt schreiben.", "I have received your custom request. Price and payment are here in the chat, and you can write to me directly.")}
+            {view.phase === "open" && view.custom === "paid" && tr("Deine Zahlung ist bei mir angekommen. Wenn du Fragen hast, schreib mir hier.", "I have received your payment. If you have questions, write to me here.")}
+            {view.phase === "open" && !view.custom && tr("Deine Anfrage ist bei mir. Hier im Chat klären wir alles Weitere. Sobald ein Termin feststeht, siehst du ihn auch hier.", "I have received your request. We'll sort out everything else here in the chat. Once an appointment is set, you'll see it here too.")}
           </p>
         </header>
 

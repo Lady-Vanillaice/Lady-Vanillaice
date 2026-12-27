@@ -228,7 +228,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
                       : "btn-outline-gold !py-2 !px-4 !text-[0.65rem]"
                   }
                 >
-                  {TAB_META[t].label} ({counts[t]})
+                  {kind === "custom" && t === "wartend" ? "In Arbeit" : TAB_META[t].label} ({counts[t]})
                 </button>
               );
             })}

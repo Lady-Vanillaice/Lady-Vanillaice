@@ -64,6 +64,8 @@ export function statusBucket(b: StatusBooking): StatusTab | null {
   if (s === "cancelled" || s === "declined") return "geschlossen";
   if ((s === "confirmed" || s === "waiting_deposit") && appointmentIsPast) return "geschlossen";
   if (s === "waiting_deposit") return "wartend";
+  // Bezahltes Custom ohne Termin steht in keinem Terminplan: sichtbar lassen, bis es fertig verschickt ist.
+  if (s === "confirmed" && b.duration === "Custom Content" && !b.requested_start) return "wartend";
   if (s === "confirmed") return b.anzahlung_paid || b.deposit_exemption_reason ? null : "wartend";
   if (needsNewAppointment(b)) return "offen";
   // Custom Content reserviert keine Zeit im Kalender: bleibt offen, bis die Anfrage bearbeitet ist.

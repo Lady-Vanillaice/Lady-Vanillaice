@@ -8,6 +8,7 @@ import customImage from "@/assets/custom.jpg";
 import { useLang, useTr } from "@/i18n";
 import { DUO_PARTNERS } from "@/lib/duo-partner-image";
 import { ANY_PARTNER } from "@/lib/custom-partner-choice";
+import { CUSTOM_LIMITS, CUSTOM_PRICES, customQuote, euro } from "@/lib/custom-prices";
 
 const choiceClass = (active: boolean) =>
   `flex cursor-pointer items-center gap-3 border p-3 text-sm transition focus-within:ring-1 focus-within:ring-champagne ${
@@ -35,6 +36,10 @@ function CustomPage() {
   const [agree, setAgree] = useState(false);
   const [sessionType, setSessionType] = useState<"single" | "duo" | "">("");
   const [partner, setPartner] = useState("");
+  const [photos, setPhotos] = useState("");
+  const [video, setVideo] = useState("");
+  const order = { images: Number(photos) || 0, minutes: Number(video) || 0 };
+  const quote = customQuote(order, sessionType === "duo");
   const submit = useServerFn(submitCustomRequest);
   const tr = useTr();
   const { lang } = useLang();
@@ -46,8 +51,6 @@ function CustomPage() {
     const name = String(form.get("name") ?? "").trim();
     const email = String(form.get("email") ?? "").trim();
     const phone = String(form.get("phone") ?? "").trim();
-    const photos = String(form.get("photos") ?? "").trim();
-    const video = String(form.get("video") ?? "").trim();
     const outfit = String(form.get("outfit") ?? "").trim();
     const wishes = String(form.get("message") ?? "").trim();
 
@@ -59,8 +62,8 @@ function CustomPage() {
           guest_name: name,
           guest_email: email,
           guest_phone: phone || null,
-          photo_count: photos || null,
-          video_duration: video || null,
+          photo_count: order.images ? String(order.images) : null,
+          video_duration: order.minutes ? `${order.minutes} ${order.minutes === 1 ? "Minute" : "Minuten"}` : null,
           outfit: outfit || null,
           session_type: sessionType,
           colleague: sessionType === "duo" ? partner : null,
@@ -74,6 +77,8 @@ function CustomPage() {
       setAgree(false);
       setSessionType("");
       setPartner("");
+      setPhotos("");
+      setVideo("");
     } catch (err) {
       setStatus("error");
       setErrorMsg(
@@ -126,8 +131,8 @@ function CustomPage() {
 
           <p className="text-sm text-vanilla/80 leading-relaxed mb-10">
             {tr(
-              "Sobald ich die Anfrage erhalten habe, sende ich Dir mein Tribut dafür. Dieses ist im Voraus fällig. Es dauert maximal 7 Tage bis der Content fertig ist. Dieser wird dann an die angegebene E-Mail-Adresse geschickt.",
-              "Once I have received your request, I'll send you my tribute for it. This is payable in advance. Content is ready within a maximum of 7 days and will be sent to the email address you provide."
+              "Nach dem Absenden bekommst Du sofort eine E-Mail mit dem Link zu Deinem privaten Chat mit mir. Dort stehen Preis und Zahlung. Mein Tribut ist im Voraus fällig. Es dauert maximal 7 Tage bis der Content fertig ist. Dieser wird dann an die angegebene E-Mail-Adresse geschickt.",
+              "Right after sending, you'll get an email with the link to your private chat with me. Price and payment details are there. My tribute is payable in advance. Content is ready within a maximum of 7 days and will be sent to the email address you provide."
             )}
           </p>
 
@@ -151,11 +156,11 @@ function CustomPage() {
             <div className="grid md:grid-cols-2 gap-6">
               <div>
                 <label className="eyebrow block mb-2">{tr("Anzahl Bilder", "Number of pictures")}</label>
-                <input name="photos" className="input-luxe" placeholder={tr("z. B. 10 Bilder", "e.g. 10 pictures")} />
+                <input name="photos" type="number" inputMode="numeric" min={0} max={CUSTOM_LIMITS.images} step={1} required={!order.minutes} value={photos} onChange={(e) => setPhotos(e.target.value)} className="input-luxe" placeholder={tr("z. B. 10", "e.g. 10")} />
               </div>
               <div>
-                <label className="eyebrow block mb-2">{tr("Dauer Video", "Video length")}</label>
-                <input name="video" className="input-luxe" placeholder={tr("z. B. 5 Minuten", "e.g. 5 minutes")} />
+                <label className="eyebrow block mb-2">{tr("Dauer Video (Minuten)", "Video length (minutes)")}</label>
+                <input name="video" type="number" inputMode="numeric" min={0} max={CUSTOM_LIMITS.minutes} step={1} required={!order.images} value={video} onChange={(e) => setVideo(e.target.value)} className="input-luxe" placeholder={tr("z. B. 5", "e.g. 5")} />
               </div>
             </div>
 
@@ -251,6 +256,24 @@ function CustomPage() {
               />
             </div>
 
+            <div aria-live="polite" className="border border-champagne/30 bg-champagne/5 p-4 text-sm text-vanilla/75">
+              {quote && sessionType ? (
+                <>
+                  <span className="block font-display text-2xl text-champagne">{tr("Dein Preis: ", "Your price: ")}{euro(quote.total, lang)}</span>
+                  {quote.isDuo && (
+                    <span className="mt-1 block">
+                      {tr(`Je ${euro(quote.ownShare)} an mich und an meine Kollegin.`, `${euro(quote.ownShare, "en")} each to me and to my colleague.`)}
+                    </span>
+                  )}
+                </>
+              ) : (
+                tr(
+                  `${CUSTOM_PRICES.image} € pro Bild, ${CUSTOM_PRICES.minute} € pro Minute Video. Im Duo das Doppelte. Deinen Preis siehst Du hier, sobald Du oben alles ausgewählt hast.`,
+                  `€ ${CUSTOM_PRICES.image} per picture, € ${CUSTOM_PRICES.minute} per minute of video. Double for a duo. You'll see your price here once you have made your choices above.`,
+                )
+              )}
+            </div>
+
             <label className="flex items-start gap-3 text-sm text-vanilla/70 cursor-pointer">
               <input
                 type="checkbox"
@@ -285,8 +308,8 @@ function CustomPage() {
             {status === "sent" ? (
               <p className="text-sm text-champagne leading-relaxed">
                 {tr(
-                  "Deine Custom-Anfrage ist eingegangen. Du erhältst gleich eine Bestätigung per E-Mail. Ich melde mich persönlich mit Details zu Umsetzung und Preis.",
-                  "Your custom request has been received. You'll get an email confirmation shortly. I'll be in touch personally with details on execution and price."
+                  "Deine Custom-Anfrage ist eingegangen. Du bekommst gleich eine E-Mail mit dem Link zu Deinem Chat. Dort findest Du Preis und Zahlung und kannst mir direkt schreiben.",
+                  "Your custom request has been received. You'll shortly get an email with the link to your chat. You'll find price and payment there and can write to me directly."
                 )}
               </p>
             ) : null}
@@ -296,8 +319,8 @@ function CustomPage() {
 
             <p className="text-xs text-vanilla/40 leading-relaxed">
               {tr(
-                "Deine Anfrage wird vertraulich behandelt. Preis und Lieferzeit richten sich nach Umfang und individuellen Wünschen.",
-                "Your request is handled confidentially. Price and delivery time depend on scope and individual wishes."
+                "Deine Anfrage wird vertraulich behandelt. Bezahlt wird im Voraus.",
+                "Your request is handled confidentially. Payment is due in advance."
               )}
             </p>
           </form>

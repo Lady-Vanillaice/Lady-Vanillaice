@@ -220,6 +220,8 @@ export async function buildAppointmentView(db: SupabaseClient, page: Appointment
 
   return {
     guestName: String(booking.guest_name ?? ""),
+    /** Custom Content ohne Termin: Preis und Zahlung laufen über den Chat. */
+    custom: booking.duration === "Custom Content" ? (booking.anzahlung_paid ? "paid" as const : "open" as const) : null,
     phase,
     start: phase === "cancelled" || phase === "open" ? null : start,
     end: phase === "cancelled" || phase === "open" ? null : end,

@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { customPartnerLine, setCustomPartnerInMessage } from "@/lib/custom-partner-choice";
+import { chosenPartner, customPaymentMessage } from "@/lib/custom-payment-text";
+import { euro, quoteFromMessage } from "@/lib/custom-prices";
 
 const customInput = z.object({
   guest_name: z.string().trim().min(1).max(120),
@@ -65,7 +67,13 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
         ].filter(Boolean).join(" · ") || "Custom Content",
         message: combinedMessage,
       };
-      // Persönlicher Chat zur Anfrage, der Link steht in der Bestätigung.
+      // Persönlicher Chat zur Anfrage mit Preis und Zahlung, der Link steht in der Bestätigung.
+      const quote = quoteFromMessage(combinedMessage);
+      const partner = chosenPartner(combinedMessage);
+      const { readPartnerPayments } = await import("@/lib/custom-request.server");
+      const partnerPayment = partner
+        ? (await readPartnerPayments(supabaseAdmin as any).catch((): Record<string, string> => ({})))[partner]
+        : null;
       const { startBookingChat } = await import("@/lib/request-chat.server");
       const chatUrl = await startBookingChat(supabaseAdmin as any, {
         lang: data.preferred_language,
@@ -73,12 +81,13 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
         name: data.guest_name,
         email: data.guest_email,
         summary: ["Custom Content", guestData.duration].filter((part, i, all) => all.indexOf(part) === i).join(" · "),
+        reply: (lang) => customPaymentMessage({ message: combinedMessage, lang, partnerPayment }),
       });
       await Promise.all([
         enqueueTransactionalEmail({
           templateName: "booking-confirmation",
           recipientEmail: data.guest_email,
-          templateData: { ...guestData, chatUrl },
+          templateData: { ...guestData, chatUrl, isCustom: true, totalAmount: quote ? euro(quote.total) : undefined },
           idempotencyKey: `custom-confirm-${row.id}`,
         }),
         enqueueTransactionalEmail({

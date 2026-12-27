@@ -1,3 +1,4 @@
+import { CUSTOM_PRICES } from "@/lib/custom-prices";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../components/site/PageHeader";
 import { Check } from "lucide-react";
@@ -129,16 +130,16 @@ function Preise() {
     {
       duration: tr("Custom Content", "Custom content"),
       price: tr(
-        "10 € pro Bild · 30 € pro Minute Video",
-        "€ 10 per image · € 30 per video minute",
+        `${CUSTOM_PRICES.image} € pro Bild · ${CUSTOM_PRICES.minute} € pro Minute Video`,
+        `€ ${CUSTOM_PRICES.image} per image · € ${CUSTOM_PRICES.minute} per video minute`,
       ),
       priceRows: [
         {
-          amount: tr("10 €", "€ 10"),
+          amount: tr(`${CUSTOM_PRICES.image} €`, `€ ${CUSTOM_PRICES.image}`),
           unit: tr("pro Bild", "per image"),
         },
         {
-          amount: tr("30 €", "€ 30"),
+          amount: tr(`${CUSTOM_PRICES.minute} €`, `€ ${CUSTOM_PRICES.minute}`),
           unit: tr("pro Minute Video", "per video minute"),
         },
       ],

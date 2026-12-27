@@ -22,20 +22,36 @@ interface Props {
   message?: string
   /** Persönlicher Chat-Link */
   chatUrl?: string
+  /** Custom Content: Zahlung im Voraus, Preis und Zahlungsweg stehen im Chat. */
+  isCustom?: boolean
+  totalAmount?: string
 }
 
-const Email = ({ lang, guestName, wishDate, duration, message, chatUrl }: Props) => (
+const Email = ({ lang, guestName, wishDate, duration, message, chatUrl, isCustom, totalAmount }: Props) => (
     <Html lang={lang ?? 'de'} dir="ltr">
       <Head />
-      <Preview>{t(lang, 'Deine Terminanfrage ist bei mir eingegangen.', 'I have received your appointment request.')}</Preview>
+      <Preview>{isCustom && chatUrl
+        ? t(lang, 'Preis und Zahlung findest du in deinem Chat.', 'You will find price and payment in your chat.')
+        : t(lang, 'Deine Terminanfrage ist bei mir eingegangen.', 'I have received your appointment request.')}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading style={h1}>Lady Vanilla Ice</Heading>
           <Text style={lead}>
             {hello(lang, guestName)}
           </Text>
+          {isCustom && chatUrl ? (
+            <>
+              <Text style={p}>{t(lang, 'Danke für Deine Custom-Anfrage. Sie ist bei mir eingegangen.', 'Thank you for your custom request. I have received it.')}</Text>
+              <Text style={notice}>{totalAmount
+                ? <>{t(lang, 'Dein Preis:', 'Your price:')} <strong>{totalAmount}</strong>. {t(lang, 'Bezahlt wird komplett im Voraus. Wie Du bezahlst, steht in Deinem Chat.', 'Payment is due in full in advance. Your chat tells you how to pay.')}</>
+                : t(lang, 'Für den genauen Preis fehlt mir noch eine Angabe von Dir. Bitte schau kurz in Deinen Chat. Bezahlt wird komplett im Voraus.', 'I still need one detail from you for the exact price. Please have a quick look at your chat. Payment is due in full in advance.')}</Text>
+            </>
+          ) : (
+            <>
           <Text style={p}>{t(lang, 'Danke für Deine Anfrage. Sie ist unverbindlich bei mir eingegangen. Ich prüfe Deine Angaben und melde mich persönlich bei Dir.', 'Thank you for your request. It has reached me and is non-binding. I will look at your details and get back to you personally.')}</Text>
           <Text style={notice}>{t(lang, 'Bitte leiste jetzt noch keine Zahlung. Zahlungsinformationen erhältst Du erst, wenn ich Deinen Termin persönlich reserviere oder final bestätige.', 'Please do not pay anything yet. You will only receive payment details once I have personally reserved or finally confirmed your appointment.')}</Text>
+            </>
+          )}
           <ChatBox url={chatUrl} lang={lang} />
 
           <Hr style={hr} />

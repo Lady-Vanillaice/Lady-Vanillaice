@@ -1,3 +1,4 @@
+import { CUSTOM_PRICES } from "@/lib/custom-prices";
 import { createClientOnlyFn } from "@tanstack/react-start";
 import { KEYHOLDING_PACKAGES } from "./keyholding";
 
@@ -178,8 +179,8 @@ export const STATUS_CARDS: StatusCard[] = [
     title: "Custom Content",
     intro: "Bilder und Videos, individuell nach deinen Wünschen produziert. Nur für dich – genau so, wie du es dir vorstellst.",
     rows: [
-      { label: "Bilder", value: "10 €", note: "pro Bild" },
-      { label: "Videos", value: "30 €", note: "pro Minute" },
+      { label: "Bilder", value: `${CUSTOM_PRICES.image} €`, note: "pro Bild" },
+      { label: "Videos", value: `${CUSTOM_PRICES.minute} €`, note: "pro Minute" },
     ],
     bullets: [
       "Dein Outfitwunsch|Du sagst mir, was ich tragen soll.",

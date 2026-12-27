@@ -58,7 +58,11 @@ export async function startRequestChat(
  */
 export async function startBookingChat(
   db: SupabaseClient,
-  input: { bookingId: string; name: string; email: string; summary: string; lang?: CustomerLanguage },
+  input: {
+    bookingId: string; name: string; email: string; summary: string; lang?: CustomerLanguage;
+    /** Automatische erste Antwort, z. B. Preis und Zahlung bei Custom. */
+    reply?: (lang: CustomerLanguage) => string;
+  },
 ): Promise<string | undefined> {
   await rememberFormLanguage(db, input.email, input.lang);
   try {
@@ -71,6 +75,9 @@ export async function startBookingChat(
       appointment: { bookingId: page.bookingId, token: page.token },
     });
     addRequestMessage(chat, input.summary);
+    if (input.reply) {
+      chat.messages.push({ id: crypto.randomUUID(), from: "admin", text: input.reply(chat.lang), at: chat.created_at });
+    }
     await writeChat(bucket, chat);
     page.chatId = chat.id;
     await pages.saveAppointmentPage(db, page);
