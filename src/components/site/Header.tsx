@@ -1,11 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronDown, Crown, Menu, X } from "lucide-react";
 import { LanguageSwitcher, useT, useTr } from "@/i18n";
 
-function Monogram() {
+function Monogram({ onClick }: { onClick: () => void }) {
   return (
-    <Link to="/" className="flex items-center gap-3 group">
+    <Link to="/" onClick={onClick} className="flex items-center gap-3 group">
       <div className="relative flex items-center justify-center w-12 h-12 text-champagne/40 group-hover:text-champagne transition-colors">
         <Crown size={32} strokeWidth={1.2} />
       </div>
@@ -20,6 +20,7 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const { pathname } = useLocation();
   const t = useT();
   const tr = useTr();
 
@@ -78,8 +79,11 @@ export function Header() {
     },
   ] as const;
 
-  // Solange das Menü offen ist, wird der Chat-Knopf ausgeblendet (ChatWidget),
-  // damit er keinen Menüpunkt verdeckt.
+  // Auch beim Zurück-Wischen das Menü schließen, sonst verdeckt es die neue Seite.
+  useEffect(() => setOpen(false), [pathname]);
+
+  // Solange das Menü offen ist, sind Seite, Chat-Knopf und „Zum Admin“
+  // ausgeblendet (styles.css, ChatWidget, homepage-link).
   useEffect(() => {
     document.documentElement.toggleAttribute("data-menu-open", open);
     return () => document.documentElement.removeAttribute("data-menu-open");
@@ -99,14 +103,16 @@ export function Header() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 transition-all duration-500 ${
-        scrolled
-          ? "bg-anthracite/92 backdrop-blur-md border-b border-champagne/15"
-          : "bg-gradient-to-b from-anthracite/70 to-transparent"
+      className={`fixed inset-x-0 top-0 z-40 ${
+        open
+          ? "bottom-0 flex flex-col bg-[linear-gradient(to_bottom,#0b0b0c_0%,#0e0d0c_30%,#2b2114_58%,#574120_82%,#80602e_100%)]"
+          : scrolled
+          ? "transition-all duration-500 bg-anthracite/92 backdrop-blur-md border-b border-champagne/15"
+          : "transition-all duration-500 bg-gradient-to-b from-anthracite/70 to-transparent"
       }`}
     >
-      <div className="container-luxe flex items-center justify-between py-4">
-        <Monogram />
+      <div className="container-luxe flex shrink-0 items-center justify-between py-4">
+        <Monogram onClick={() => setOpen(false)} />
 
         <nav className="hidden lg:flex items-center gap-6 xl:gap-10 ml-auto">
           {nav.map((item) => (
@@ -143,14 +149,14 @@ export function Header() {
       </div>
 
       {open && (
-        <div className="bg-[#111113] backdrop-blur-md border-t border-champagne/30 max-h-[calc(100dvh-80px)] overflow-y-auto">
-          <nav className="container-luxe flex flex-col pt-3 pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-champagne/30">
+          <nav className="container-luxe flex flex-col pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             {navTop.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className="py-3 text-sm uppercase tracking-[0.2em] border-b border-champagne/15 text-vanilla hover:text-champagne"
+                className="py-3 text-sm uppercase tracking-[0.2em] border-b border-champagne/25 text-vanilla hover:text-champagne"
                 activeProps={{ className: "text-champagne" }}
               >
                 {item.label}
@@ -159,7 +165,7 @@ export function Header() {
             {navGroups.map((group) => {
               const expanded = openGroup === group.id;
               return (
-                <div key={group.id} className="border-b border-champagne/15">
+                <div key={group.id} className="border-b border-champagne/25">
                   <button
                     type="button"
                     aria-expanded={expanded}
@@ -181,7 +187,7 @@ export function Header() {
                           key={item.to}
                           to={item.to}
                           onClick={() => setOpen(false)}
-                          className="py-2 text-[0.95rem] text-vanilla/85 hover:text-champagne"
+                          className="py-2 text-[0.95rem] text-vanilla hover:text-champagne"
                           activeProps={{ className: "text-champagne" }}
                         >
                           {item.label}
@@ -197,8 +203,8 @@ export function Header() {
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className="py-3 text-sm uppercase tracking-[0.2em] border-b border-champagne/15 text-vanilla hover:text-champagne"
-                activeProps={{ className: "text-champagne" }}
+                className="py-3 text-sm uppercase tracking-[0.2em] border-b border-champagne/25 text-vanilla hover:text-champagne"
+                activeProps={{ className: "text-[#F5E0A0] font-semibold" }}
               >
                 {item.label}
               </Link>

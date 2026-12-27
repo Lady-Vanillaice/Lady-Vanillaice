@@ -88,6 +88,14 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Offenes Menü (Header.tsx) füllt den Bildschirm: Seite dahinter weg und nicht scrollbar. */
+  html[data-menu-open] {
+    overflow: hidden;
+  }
+  html[data-menu-open] :is(main, footer) {
+    visibility: hidden;
+  }
+
   /* Platz für die feste Admin-Leiste unten, damit sie nichts verdeckt. */
   body:has([data-admin-bottom-nav]) {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));

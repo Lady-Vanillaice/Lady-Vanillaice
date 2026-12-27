@@ -48,7 +48,7 @@ export function BackToAdminButton() {
   return (
     <Link
       to="/admin"
-      className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-5 z-40 inline-flex items-center gap-2 border border-champagne/60 bg-anthracite/95 px-4 py-3 text-xs text-champagne shadow-lg hover:border-champagne print:hidden"
+      className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-5 z-40 inline-flex items-center gap-2 border border-champagne/60 bg-anthracite/95 px-4 py-3 text-xs text-champagne shadow-lg hover:border-champagne print:hidden [[data-menu-open]_&]:hidden"
     >
       <ArrowLeft size={14} /> Zum Admin
     </Link>
