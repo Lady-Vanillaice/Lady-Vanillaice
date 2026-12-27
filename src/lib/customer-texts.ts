@@ -25,17 +25,28 @@ export const reviewText = (lang: CustomerLanguage) =>
       ]
   ).join("\n\n");
 
+/** „Studio60, Gärtnerstraße 60, 80992 München — Raum X“ → „Studio60, München“. Straße und Raum gibt es erst bei festem Termin. */
+export function studioShortName(location: string) {
+  const name = location.split(/,|\s[—–-]\s/)[0].trim();
+  if (/(?:stra(?:ß|ss)e|str\.|weg|platz|allee|gasse)\s*\d/i.test(name)) return "";
+  const city = location.match(/\b\d{5}\s+([^,—–]+)/)?.[1].trim();
+  return name && city && !name.includes(city) ? `${name}, ${city}` : name;
+}
+
+/** Vorlage „Anzahlung“. Betrag und PayPal-Adresse ergänzt der Anzahlungshinweis (personal-message-text.ts). */
+export const onHoldText = (date: string, time: string, studio: string, lang: CustomerLanguage) => {
+  const day = lang === "en" ? date && longDay(date) : date.split("-").reverse().join(".");
+  const clock = day && time ? (lang === "en" ? ` at ${time}` : ` um ${time} Uhr`) : "";
+  const headline = lang === "en" ? "📅 Your appointment is on hold for you" : "📅 Dein Termin ist vorgemerkt";
+  return [headline, day && `${day}${clock}`, studio && `📍 ${studio}`].filter(Boolean).join("\n");
+};
+
 /** Textvorlagen in den Buchungsdetails. */
 export const MESSAGE_TEMPLATES: ReadonlyArray<{ label: string } & Record<CustomerLanguage, string>> = [
   {
     label: "Anfrage erhalten",
     de: "Danke für deine Anfrage. Ich prüfe den gewünschten Termin und melde mich schnellstmöglich mit einer verbindlichen Rückmeldung.",
     en: "Thank you for your request. I will check the date you asked for and get back to you with a definite answer as soon as possible.",
-  },
-  {
-    label: "Anzahlung",
-    de: "Dein Termin ist vorgemerkt. Bitte überweise die vereinbarte Anzahlung, damit ich ihn verbindlich für dich reservieren kann.",
-    en: "Your appointment is on hold. Please transfer the agreed deposit so that I can reserve it for you.",
   },
   {
     label: "Termin-Erinnerung",

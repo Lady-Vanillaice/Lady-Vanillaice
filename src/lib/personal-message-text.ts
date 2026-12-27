@@ -7,9 +7,37 @@ import { hello, t, type EmailLang } from "./email-templates/lang";
 /** Angaben wie für die E-Mail, schon mit localizeGuestData übersetzt. */
 type Data = {
   lang?: EmailLang; guestName?: string; message?: string; appointmentUrl?: string; includeDepositInfo?: boolean;
-  duration?: string; studio?: string; studioAddress?: string; totalAmount?: string; depositAmount?: string; restAmount?: string; priceItems?: Array<{ label: string; amount: string }>;
+  depositAmount?: string;
   depositPartnerName?: string; depositPartnerEmail?: string; depositPartnerAmount?: string; depositPartnerPayment?: string;
 };
+
+export const PAYPAL_ADDRESS = "info@herzblutmadl.com";
+
+/**
+ * Anzahlungshinweis für E-Mail, WhatsApp und SMS. *Text* steht für fett.
+ * shared: Bei Duo geht ein Teil an die Kollegin.
+ */
+export function depositText(lang: EmailLang | undefined, amount: string | undefined, shared: boolean) {
+  const known = amount && !/^0([.,]0+)?\s*€$/.test(amount) ? `*${amount}*` : "";
+  return {
+    title: t(lang, "💳 *Anzahlung – Termin fixieren*", "💳 *Deposit – secure your appointment*"),
+    ask: shared
+      ? t(lang,
+          `${known ? `Die Anzahlung beträgt insgesamt ${known}. ` : ""}Bitte schick mir meinen Anteil davon per PayPal an:`,
+          `${known ? `The deposit is ${known} in total. ` : ""}Please send me my share of it via PayPal to:`)
+      : t(lang,
+          `Bitte schick mir ${known ? `die Anzahlung von ${known}` : "die vereinbarte Anzahlung"} per PayPal an:`,
+          `Please send me ${known ? `the deposit of ${known}` : "the agreed deposit"} via PayPal to:`),
+    after: t(lang, "🔒 Sobald sie da ist, ist dein Termin fest für dich reserviert.", "🔒 As soon as it has arrived, your appointment is reserved for you."),
+    transfer: t(lang, "💬 Falls PayPal nicht klappt, geht auch eine Überweisung. Schreib mir dafür einfach kurz.", "💬 If PayPal does not work, a bank transfer is also possible. Just send me a short message."),
+  };
+}
+
+/** Bei offener Anzahlung ist die Anrede lockerer: „Hallo Max 🖤“. */
+export const depositHello = (lang: EmailLang | undefined, name?: string) => `${hello(lang, name).replace(/,\s*$/, "")} 🖤`;
+
+/** Überschrift der Vorlage „Anzahlung“ (onHoldText) fett setzen. */
+export const boldHeadline = (message: string) => message.replace(/^(📅 )([^*\n]+)$/m, "$1*$2*");
 
 const SIGNATURE = /\n+((?:(?:Liebe|Herzliche|Viele|Beste|Mit|Kind|Best)[^\n]*\n)?[—–-]?\s*Lady Vanilla ?Ice)\s*$/i;
 
@@ -17,37 +45,19 @@ const SIGNATURE = /\n+((?:(?:Liebe|Herzliche|Viele|Beste|Mit|Kind|Best)[^\n]*\n)
 export function personalMessageText(d: Data, bold: boolean): string {
   const { lang } = d;
   const strong = (text: string) => (bold ? `*${text}*` : text);
+  const marked = (text: string) => (bold ? text : text.replace(/\*([^*\n]+)\*/g, "$1"));
   const own = (d.message ?? "").trim();
   // Manche Vorlagen haben schon Anrede und Gruß. Der Gruß rückt dann ganz ans Ende.
-  const signature = own.match(SIGNATURE)?.[1]?.trim() ?? "Lady Vanilla Ice";
+  const signature = own.match(SIGNATURE)?.[1]?.trim() ?? (d.includeDepositInfo ? "Lady Vanilla Ice 👑" : "Lady Vanilla Ice");
   const message = own.replace(SIGNATURE, "").trim();
   const parts: Array<string | null> = [
-    /^(?:hallo|hello|hi|hey|lieber|liebe|guten)\b/i.test(message) ? null : hello(lang, d.guestName),
-    message,
+    /^(?:hallo|hello|hi|hey|lieber|liebe|guten)\b/i.test(message) ? null : (d.includeDepositInfo ? depositHello : hello)(lang, d.guestName),
+    marked(boldHeadline(message)),
   ];
 
   if (d.includeDepositInfo) {
-    parts.push([
-      strong(t(lang, "💳 Anzahlung – Termin fixieren", "💳 Deposit – secure your appointment")),
-      t(lang,
-        `Wenn du mit dem einverstanden bist, was ich dir geschrieben habe, leiste bitte eine Anzahlung von ${d.depositAmount || "dem vereinbarten Betrag"} – erst dann ist dein Termin verbindlich für dich reserviert.`,
-        `If you agree with what I have written to you, please pay a deposit of ${d.depositAmount || "the agreed amount"} – only then is your appointment reserved for you.`),
-      `${t(lang, "Meine PayPal-Adresse für meinen Anteil lautet:", "My PayPal address for my share is:")} info@herzblutmadl.com`,
-    ].join("\n"));
-    const items = d.priceItems ?? [];
-    const rows = [
-      d.duration ? `${t(lang, "Dauer", "Duration")}: ${d.duration}` : null,
-      d.studio ? `Studio: ${d.studio}` : null,
-      d.studioAddress ? `${t(lang, "Adresse", "Address")}: ${d.studioAddress}` : null,
-      ...(d.totalAmount ? items.map((item) => `${item.label}: ${item.amount}`) : []),
-      d.totalAmount ? strong(`${items.length ? t(lang, "Gesamtbetrag", "Total") : t(lang, "Gesamtpreis", "Total price")}: ${d.totalAmount}`) : null,
-      d.depositAmount ? `${t(lang, "Anzahlung", "Deposit")}: ${d.depositAmount}` : null,
-      d.restAmount ? `${t(lang, "Restbetrag (bar vor Ort)", "Remaining amount (cash on site)")}: ${d.restAmount}` : null,
-      d.restAmount ? t(lang, "💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.", "💶 Please bring the remaining amount in cash – card payment is not possible on site.") : null,
-    ].filter(Boolean);
-    parts.push(rows.length ? rows.join("\n") : t(lang,
-      "Die genaue Höhe der Anzahlung richtet sich nach der gewünschten Dauer der Session. Sobald wir uns über die Stundenzahl einig sind, teile ich dir den exakten Betrag mit.",
-      "The exact deposit depends on how long you would like the session to be. As soon as we have agreed on the number of hours, I will tell you the exact amount."));
+    const deposit = depositText(lang, d.depositAmount, Boolean(d.depositPartnerName || d.depositPartnerAmount || d.depositPartnerPayment || d.depositPartnerEmail));
+    parts.push(marked(`${deposit.title}\n${deposit.ask} ${PAYPAL_ADDRESS}`), deposit.after);
     const payment = d.depositPartnerPayment || d.depositPartnerEmail;
     if (d.depositPartnerName || d.depositPartnerAmount || payment) {
       parts.push([
@@ -57,10 +67,11 @@ export function personalMessageText(d: Data, bold: boolean): string {
         payment ? `${t(lang, "Zahlung", "Payment")}: ${payment}` : null,
       ].filter(Boolean).join("\n"));
     }
-    parts.push(t(lang, "Falls PayPal bei dir nicht klappt, geht zur Not auch eine Sofortüberweisung – schreib mir dafür einfach kurz.", "If PayPal does not work for you, an instant bank transfer is also possible – just send me a short message."));
+    parts.push(deposit.transfer);
   }
 
-  if (d.appointmentUrl) {
+  // Bei offener Anzahlung bleibt die Nachricht kurz, der Countdown-Link folgt mit dem festen Termin.
+  if (d.appointmentUrl && !d.includeDepositInfo) {
     parts.push([
       strong(t(lang, "⏳ Dein Countdown läuft", "⏳ Your countdown is running")),
       t(lang,
@@ -69,7 +80,7 @@ export function personalMessageText(d: Data, bold: boolean): string {
       d.appointmentUrl,
     ].join("\n"));
   }
-  parts.push(t(lang,
+  if (!d.includeDepositInfo) parts.push(t(lang,
     "Wenn du noch Fragen hast oder vorab etwas mit mir besprechen möchtest, schreib mir einfach hier.",
     "If you still have questions or would like to discuss something with me beforehand, just write to me here."));
   parts.push(signature);

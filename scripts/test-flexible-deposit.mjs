@@ -24,5 +24,5 @@ const React=require('react');
 const {render}=require('@react-email/components');
 const amounts=calculate(booking,{deposit:100,bar:350});
 const html=await render(React.createElement(templateExports.template.component,{guestName:'Test',message:'Test',includeDepositInfo:true,...amounts}));
-assert.ok(html.includes('100 €'));assert.ok(html.includes('350 €'));assert.ok(!html.includes('50 %'));
+assert.ok(html.includes('100 €'));assert.ok(!html.includes('350 €'));assert.ok(!html.includes('50 %'));
 console.log('Flexible deposit: arbitrary amounts, zero/full payment, cents, custom price, calculated remainder and email rendering passed.');
