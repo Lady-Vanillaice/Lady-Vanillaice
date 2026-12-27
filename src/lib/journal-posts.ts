@@ -219,8 +219,6 @@ export const journalPosts: JournalPost[] = [
       { type: "h2", text: "Worum geht es überhaupt?" },
       { type: "p", text: "Ein Strapon ist ein Dildo, der mit einem Gurt am Körper getragen wird. Wenn eine Frau damit einen Mann anal nimmt, nennt man das Pegging. In einer Session ist es vor allem ein Spiel mit Macht. Die gewohnten Rollen drehen sich um: Ich führe, und du gibst dich hin." },
       { type: "p", text: "Für die einen liegt der Reiz im Kopf, im Ausgeliefertsein und im Vertrauen. Für andere steht das körperliche Gefühl im Vordergrund. Oft ist es beides." },
-      { type: "h2", text: "„Heißt das, dass ich schwul bin?“" },
-      { type: "p", text: "Nein. Eine Praktik sagt nichts darüber aus, zu wem du dich hingezogen fühlst. Nerven und Prostata hat jeder Mann, egal wen er liebt. Und falls du beim Ausprobieren etwas Neues über dich entdeckst, ist auch das völlig in Ordnung." },
       { type: "h2", text: "Was die Prostata damit zu tun hat" },
       { type: "p", text: "Die Prostata ist eine kleine Drüse, ungefähr so groß wie eine Walnuss. Sie liegt unterhalb der Blase und direkt vor dem Enddarm, also in Richtung Bauch. Deshalb lässt sie sich von innen durch die Darmwand berühren." },
       { type: "p", text: "Viele beschreiben das Gefühl als tiefer und flächiger als die gewohnte Erregung. Manche spüren zuerst nur Druck oder meinen, sie müssten auf die Toilette. Andere empfinden es sofort als sehr intensiv, und manchen gibt es einfach nichts. Alles davon ist normal." },
