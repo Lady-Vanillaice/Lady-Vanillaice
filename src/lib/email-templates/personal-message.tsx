@@ -14,6 +14,7 @@ import {
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
+import { boldHeadline, depositHello, depositText, PAYPAL_ADDRESS } from '../personal-message-text'
 
 interface Props {
   lang?: EmailLang
@@ -35,24 +36,29 @@ interface Props {
 }
 
 const EMAIL_ADDRESS = 'Lady-vanillaice@gmx.net'
-const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 const WHATSAPP_NUMBER = '+4915170568230'
 const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 
-const Email = ({ lang, guestName, message, depositAmount, totalAmount, restAmount, duration, studio, studioAddress, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, priceItems, appointmentUrl }: Props) => (
+/** *Text* wird fett. */
+const withBold = (text: string) =>
+  text.split(/\*([^*\n]+)\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+
+const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, appointmentUrl }: Props) => {
+  const deposit = depositText(lang, depositAmount, Boolean(depositPartnerName || depositPartnerAmount || depositPartnerPayment || depositPartnerEmail))
+  return (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>{t(lang, 'Eine persönliche Nachricht von Lady Vanilla Ice.', 'A personal message from Lady Vanilla Ice.')}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Lady Vanilla Ice</Heading>
-        <Text style={lead}>{hello(lang, guestName)}</Text>
+        <Text style={lead}>{includeDepositInfo ? depositHello(lang, guestName) : hello(lang, guestName)}</Text>
 
         {message ? (
           <>
             <Heading as="h2" style={h2}>{t(lang, 'Meine Nachricht an dich', 'My message to you')}</Heading>
-            {message.split(/\n{2,}/).map((para, i) => (
-              <Text key={i} style={{ ...p, whiteSpace: 'pre-wrap' }}>{para}</Text>
+            {boldHeadline(message).split(/\n{2,}/).map((para, i) => (
+              <Text key={i} style={{ ...p, whiteSpace: 'pre-wrap' }}>{withBold(para)}</Text>
             ))}
           </>
         ) : null}
@@ -62,57 +68,11 @@ const Email = ({ lang, guestName, message, depositAmount, totalAmount, restAmoun
         <Hr style={hr} />
 
         <Section style={depositCard}>
-          <Text style={depositTitle}>{t(lang, '💳 Anzahlung – Termin fixieren', '💳 Deposit – secure your appointment')}</Text>
-          <Text style={depositText}>
-            {t(lang, 'Wenn du mit dem einverstanden bist, was ich dir geschrieben habe, leiste bitte eine Anzahlung von', 'If you agree with what I have written to you, please pay a deposit of')}{' '}
-            <strong>{depositAmount || t(lang, 'dem vereinbarten Betrag', 'the agreed amount')}</strong>{' '}
-            {t(lang, '– erst dann ist dein Termin verbindlich für dich reserviert.', '– only then is your appointment reserved for you.')}
-          </Text>
-          <Text style={{ ...depositText, margin: 0 }}>
-            {t(lang, 'Meine PayPal-Adresse für meinen Anteil lautet:', 'My PayPal address for my share is:')} <strong>{PAYPAL_ADDRESS}</strong>.
-          </Text>
+          <Text style={depositTitle}>{withBold(deposit.title)}</Text>
+          <Text style={depositTextStyle}>{withBold(deposit.ask)} <strong>{PAYPAL_ADDRESS}</strong></Text>
+          <Text style={depositTextStyle}>{deposit.after}</Text>
+          <Text style={{ ...depositTextStyle, margin: 0 }}>{deposit.transfer}</Text>
         </Section>
-
-        {depositAmount || totalAmount || duration || restAmount ? (
-          <Section style={card}>
-            {duration ? (
-              <Text style={row}><strong style={label}>{t(lang, 'Dauer', 'Duration')}:</strong> {duration}</Text>
-            ) : null}
-            {studio ? (
-              <Text style={row}><strong style={label}>Studio:</strong> {studio}</Text>
-            ) : null}
-            {studioAddress ? (
-              <Text style={row}><strong style={label}>{t(lang, 'Adresse', 'Address')}:</strong> {studioAddress}</Text>
-            ) : null}
-            {totalAmount ? (
-              priceItems && priceItems.length > 0 ? (
-                <>
-                  {priceItems.map((item, i) => (
-                    <PriceRow key={i} name={item.label} amount={item.amount} />
-                  ))}
-                  <PriceRow name={t(lang, 'Gesamtbetrag', 'Total')} amount={totalAmount} strong divider />
-                </>
-              ) : (
-                <PriceRow name={t(lang, 'Gesamtpreis', 'Total price')} amount={totalAmount} strong />
-              )
-            ) : null}
-            {depositAmount ? (
-              <PriceRow name={t(lang, 'Anzahlung', 'Deposit')} amount={depositAmount} />
-            ) : null}
-            {restAmount ? (
-              <>
-                <PriceRow name={t(lang, 'Restbetrag (bar vor Ort)', 'Remaining amount (cash on site)')} amount={restAmount} />
-                <Text style={cashNote}>{t(lang, '💶 Bitte bring den Restbetrag in bar zum Termin mit – Kartenzahlung ist vor Ort nicht möglich.', '💶 Please bring the remaining amount in cash – card payment is not possible on site.')}</Text>
-              </>
-            ) : null}
-          </Section>
-        ) : (
-          <Text style={{ ...p, fontStyle: 'italic' }}>{t(lang, 'Die genaue Höhe der Anzahlung richtet sich nach der gewünschten Dauer der Session. Sobald wir uns über die Stundenzahl einig sind, teile ich dir den exakten Betrag mit.', 'The exact deposit depends on how long you would like the session to be. As soon as we have agreed on the number of hours, I will tell you the exact amount.')}</Text>
-        )}
-
-
-
-
 
         {depositPartnerName || depositPartnerAmount || depositPartnerPayment || depositPartnerEmail ? (
           <Section style={duoCard}>
@@ -133,7 +93,8 @@ const Email = ({ lang, guestName, message, depositAmount, totalAmount, restAmoun
           </>
         ) : null}
 
-        <AppointmentLink url={appointmentUrl} lang={lang} />
+        {/* Bei offener Anzahlung folgt der Countdown-Link erst mit dem festen Termin. */}
+        {includeDepositInfo ? null : <AppointmentLink url={appointmentUrl} lang={lang} />}
 
         <Hr style={hr} />
 
@@ -151,25 +112,12 @@ const Email = ({ lang, guestName, message, depositAmount, totalAmount, restAmoun
           </Button>
         </Section>
 
-        <Text style={signature}>— Lady Vanilla Ice</Text>
-        {includeDepositInfo ? (
-          <Text style={altPayNote}>{t(lang, 'Falls PayPal bei dir nicht klappt, geht zur Not auch eine Sofortüberweisung – schreib mir dafür einfach kurz eine Mail oder WhatsApp.', 'If PayPal does not work for you, an instant bank transfer is also possible – just send me a short e-mail or WhatsApp message.')}</Text>
-        ) : null}
+        <Text style={signature}>— Lady Vanilla Ice{includeDepositInfo ? ' 👑' : ''}</Text>
       </Container>
     </Body>
   </Html>
-)
-
-const PriceRow = ({ name, amount, strong = false, divider = false }: { name: string; amount?: string; strong?: boolean; divider?: boolean }) => (
-  <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse' as const, margin: divider ? '8px 0 4px' : '4px 0', borderTop: divider ? '1px solid #ead9bf' : undefined }}>
-    <tbody>
-      <tr>
-        <td style={{ ...row, margin: 0, padding: divider ? '8px 8px 0 0' : '0 8px 0 0', verticalAlign: 'top' as const }}><strong style={label}>{name}</strong></td>
-        <td style={{ ...row, margin: 0, padding: divider ? '8px 0 0' : 0, textAlign: 'right' as const, whiteSpace: 'nowrap' as const, verticalAlign: 'top' as const, fontWeight: strong ? 700 : 400 }}>{amount}</td>
-      </tr>
-    </tbody>
-  </table>
-)
+  )
+}
 
 export const template = {
   component: Email,
@@ -191,20 +139,16 @@ const h1 = { fontSize: 28, letterSpacing: 2, color: '#b8945f', textAlign: 'cente
 const h2 = { fontSize: 14, letterSpacing: 2, textTransform: 'uppercase' as const, color: '#b8945f', margin: '24px 0 12px' }
 const lead = { fontSize: 17, lineHeight: '26px', margin: '0 0 14px' }
 const p = { fontSize: 15, lineHeight: '24px', margin: '0 0 14px', color: '#2a2018' }
-const card = { backgroundColor: '#faf7f2', border: '1px solid #ead9bf', padding: '18px 20px', borderRadius: 2 }
-const row = { fontSize: 14, lineHeight: '22px', margin: '4px 0', color: '#2a2018' }
 const label = { color: '#7a5c33', fontWeight: 600 as const }
 const hr = { borderColor: '#ead9bf', margin: '28px 0' }
 const signature = { fontSize: 14, fontStyle: 'italic' as const, marginTop: 24, color: '#7a5c33' }
-const altPayNote = { fontSize: 11, lineHeight: '16px', margin: '28px 0 0', color: '#9a8a74', textAlign: 'center' as const }
-const cashNote = { fontSize: 13, lineHeight: '20px', margin: '12px 0 0', paddingTop: 10, borderTop: '1px solid #ead9bf', color: '#7a5c33', fontStyle: 'italic' as const }
 const barCard = { backgroundColor: '#fff6e0', border: '2px solid #b8945f', padding: '18px 20px', borderRadius: 2, margin: '16px 0' }
 const barTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', margin: '0 0 8px' }
 const barText = { fontSize: 15, lineHeight: '24px', margin: '0 0 6px', color: '#2a2018' }
 const barTextSmall = { fontSize: 12, lineHeight: '18px', margin: 0, color: '#7a5c33', fontStyle: 'italic' as const }
 const depositCard = { backgroundColor: '#fdecec', border: '3px solid #8a2f2f', padding: '20px 22px', borderRadius: 4, margin: '0 0 20px' }
 const depositTitle = { fontSize: 19, fontWeight: 700 as const, color: '#8a2f2f', margin: '0 0 10px', textTransform: 'uppercase' as const, letterSpacing: 1 }
-const depositText = { fontSize: 16, lineHeight: '25px', margin: '0 0 10px', color: '#2a2018' }
+const depositTextStyle = { fontSize: 16, lineHeight: '25px', margin: '0 0 10px', color: '#2a2018' }
 const duoCard = { backgroundColor: '#f5ecd8', border: '2px dashed #b8945f', padding: '18px 20px', borderRadius: 2, margin: '16px 0' }
 const duoTitle = { fontSize: 16, fontWeight: 700 as const, color: '#7a5c33', margin: '0 0 8px' }
 

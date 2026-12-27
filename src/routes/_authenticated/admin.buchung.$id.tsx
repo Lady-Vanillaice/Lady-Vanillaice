@@ -36,11 +36,12 @@ import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
 import { MessageAppButton, MessageAppPreview } from "@/components/admin/personal-message-app";
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { firstName, whatsappNumber } from "@/lib/countdown-share";
-import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn } from "@/lib/customer-texts";
+import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, onHoldText, studioShortName } from "@/lib/customer-texts";
 import { AppointmentBadges, AppointmentPanel, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
 import { FoldCard, SAVE_BUTTON } from "@/components/admin/fold-card";
 import { PrivateBookingLocation } from "@/components/admin/PrivateBookingLocation";
+import { getPrivateBookingLocation } from "@/lib/private-booking-location.functions";
 import { PageHeader } from "../../components/site/PageHeader";
 import {
   ArrowLeft,
@@ -548,6 +549,7 @@ const depositDateMut = useMutation({
       depositPartnerPayment: depositPartnerEnabled ? depositPartnerPayment.trim() || null : null,
     });
   };
+  const loadPrivateLocation = useServerFn(getPrivateBookingLocation);
   const retryEmailFn = useServerFn(retryEmail);
   const retryEmailMut = useMutation({
     mutationFn: (logId: string) => retryEmailFn({ data: { logId } }),
@@ -763,13 +765,27 @@ const depositDateMut = useMutation({
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function messageDateTime() {
+    const start = booking.requested_start || slot?.starts_at;
+    return {
+      dateValue: overrideDate || (start ? format(new Date(start), "yyyy-MM-dd") : ""),
+      timeValue: overrideTime || (start ? format(new Date(start), "HH:mm") : ""),
+    };
+  }
+
+  /** Offene Anzahlung: nur „vorgemerkt“ und der Anzahlungshinweis. */
+  async function createDepositMessage() {
+    const { dateValue, timeValue } = messageDateTime();
+    // Ein privater Terminort wird nie genannt. Im Zweifel bleibt die Zeile weg.
+    const isPrivate = await loadPrivateLocation({ data: { id } }).then((place: { mode: string } | null) => place?.mode === "private", () => true);
+    const studio = isPrivate ? "" : studioShortName(studioName.trim() || realLocation(slot?.location) || "");
+    setConfirmationNote(onHoldText(dateValue, timeValue, studio, customerLang));
+    setIncludeDepositInfo(true);
+  }
+
   function createFixedAppointmentMessage() {
-    const dateValue = overrideDate || (booking.requested_start ? String(booking.requested_start).slice(0, 10) : "");
-    const timeValue = overrideTime || (booking.requested_start
-      ? format(new Date(booking.requested_start), "HH:mm")
-      : slot?.starts_at
-        ? format(new Date(slot.starts_at), "HH:mm")
-        : "");
+    const { dateValue, timeValue } = messageDateTime();
+    setIncludeDepositInfo(false);
     const durationValue = Number(overrideDuration || booking.duration_minutes || 0);
     const depositValue = Number((anzahlungInput || "0").replace(",", ".")) || 0;
     const cashValue = Number((barInput || "0").replace(",", ".")) || 0;
@@ -1807,11 +1823,18 @@ const depositDateMut = useMutation({
                 >
                   Termin fixiert · Zahlung, Adresse & Anfahrt
                 </button>
+                <button
+                  type="button"
+                  onClick={createDepositMessage}
+                  className="text-sm px-3 py-2 border border-champagne/50 bg-champagne/10 text-champagne hover:bg-champagne/20"
+                >
+                  Anzahlung
+                </button>
                 {MESSAGE_TEMPLATES.map((template) => (
                   <button
                     key={template.label}
                     type="button"
-                    onClick={() => setConfirmationNote(template[customerLang])}
+                    onClick={() => { setConfirmationNote(template[customerLang]); setIncludeDepositInfo(false); }}
                     className="text-sm px-3 py-2 border border-champagne/25 text-champagne hover:bg-champagne/10"
                   >
                     {template.label}

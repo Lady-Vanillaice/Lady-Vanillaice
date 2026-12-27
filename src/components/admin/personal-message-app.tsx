@@ -16,7 +16,7 @@ export function MessageAppPreview({ way, number, text, error }: { way: ContactWa
   if (error) return <p role="alert" className="text-sm text-red-300">Vorschau-Fehler: {error}</p>;
   if (!text) return <div className="border border-dashed border-champagne/20 p-6 text-center text-xs text-vanilla/60">Sobald oben Text steht, erscheint hier die fertige Nachricht.</div>;
   // *fett* so zeigen, wie WhatsApp es macht.
-  const shown = way === "whatsapp" ? text.split(/(^\*[^*\n]+\*$)/m).map((part, i) => (i % 2 ? <strong key={i}>{part.slice(1, -1)}</strong> : part)) : text;
+  const shown = way === "whatsapp" ? text.split(/\*([^*\n]+)\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part)) : text;
   return (
     <div>
       <p className="whitespace-pre-wrap break-words rounded-lg bg-green-950 p-3 text-sm leading-relaxed text-vanilla">{shown}</p>
