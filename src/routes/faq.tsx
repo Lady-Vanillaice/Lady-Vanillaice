@@ -7,7 +7,7 @@ import { useTr, useLang } from "@/i18n";
 
 const faqStructured: { q: string; a: string }[] = [
   { q: "Wie läuft eine Buchung bei dir ab?", a: "Am besten schreibst du mir über Telegram, E-Mail oder das Buchungsformular mit allen wichtigen Infos: Wunschstadt (aktuell München), Datum und Uhrzeit, gewünschte Dauer (mindestens 60 Minuten) sowie ein ehrlicher Einblick in deine Vorlieben und Grenzen. Nach Bestätigung folgt die Anzahlung, mit deren Eingang der Termin verbindlich wird." },
-  { q: "Welche Zahlungsmöglichkeiten gibt es?", a: "Zur Fixierung des Termins ist eine Anzahlung von 50% per PayPal oder Banküberweisung fällig. Die restlichen 50% zahlst du vor Beginn der Session in bar. Ohne eingegangene Anzahlung gibt es keinen festen Termin. Bei Absagen unter 48 Stunden oder Nichterscheinen verfällt die Anzahlung." },
+  { q: "Welche Zahlungsmöglichkeiten gibt es?", a: "Zur Fixierung des Termins ist eine Anzahlung von 50% per PayPal oder Banküberweisung fällig. Die restlichen 50% zahlst du vor Beginn der Session in bar. Ohne eingegangene Anzahlung gibt es keinen festen Termin. Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten ist der gesamte vereinbarte Tribut zu zahlen. Die Anzahlung wird darauf angerechnet." },
   { q: "Was erwartet mich in einer Session?", a: "Wir beginnen mit einem echten Vorgespräch über deine Wünsche, Ängste und Grenzen. Danach zahlst du den Resttribut und kannst dich frisch machen. Ich arbeite nicht nach festem Skript, sondern lese dich, reagiere feinfühlig und führe dich intuitiv. Nach der Session bleibt Zeit für einen ruhigen Nachklang." },
   { q: "Wie wird Diskretion gewährleistet?", a: "Was zwischen uns bleibt, bleibt zwischen uns. Alle Daten und Nachrichten, die du mir anvertraust, behandle ich vertraulich. Sie dienen ausschließlich der Terminabsprache und werden niemals weitergegeben." },
   { q: "Bin ich als Anfänger willkommen?", a: "Ja, auch ohne Erfahrung bist du herzlich willkommen. Du brauchst kein Vorwissen und musst nichts funktionieren. Wichtig ist, dass du offen kommunizierst und dich nicht verstellst. Ich gehe behutsam vor und orientiere mich an deinem Tempo." },
@@ -88,7 +88,7 @@ function useFaqs(): { q: string; a: ReactNode }[] {
               <div className="text-xs uppercase tracking-[0.2em] text-champagne mb-3">Cancellation terms</div>
               <ul className="space-y-2.5 list-disc list-outside pl-5 text-vanilla/70 marker:text-champagne">
                 <li>Up to 48 hours before the appointment: the deposit is retained and can be credited once to a new appointment.</li>
-                <li>For cancellations within 48 hours, no-shows or arriving more than 20 minutes late: the deposit is forfeited.</li>
+                <li>For cancellations within 48 hours, no-shows or arriving more than 20 minutes late: the full agreed tribute is payable. Your deposit is credited towards it.</li>
                 <li>Refunds are excluded.</li>
               </ul>
             </div>
@@ -220,7 +220,7 @@ function useFaqs(): { q: string; a: ReactNode }[] {
             <div className="text-xs uppercase tracking-[0.2em] text-champagne mb-3">Absagebedingungen</div>
             <ul className="space-y-2.5 list-disc list-outside pl-5 text-vanilla/70 marker:text-champagne">
               <li>Bis 48 Stunden vor dem Termin: Die Anzahlung bleibt erhalten und kann einmalig auf einen neuen Termin angerechnet werden.</li>
-              <li>Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten: Die Anzahlung verfällt.</li>
+              <li>Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten: Der gesamte vereinbarte Tribut ist zu zahlen. Deine Anzahlung wird darauf angerechnet.</li>
               <li>Eine Rückerstattung ist ausgeschlossen.</li>
             </ul>
           </div>
