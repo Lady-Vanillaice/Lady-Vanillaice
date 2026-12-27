@@ -2,11 +2,14 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Mail, MessageCircle } from "lucide-react";
+import { useContactWay } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink } from "@/lib/customer-contact";
+import { whatsappNumber } from "@/lib/preparation";
 import { useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { berlinDayKey } from "@/lib/berlin-day";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { saveLongtermPhone } from "@/lib/longterm.functions";
-import { PROGRAMS, programCashbookNote, programEndDate, programPackage, programReplyText, programSubject, programWhatsappLink, type ProgramKind } from "@/lib/program-requests";
+import { PROGRAMS, programCashbookNote, programEndDate, programPackage, programReplyText, programSubject, type ProgramKind } from "@/lib/program-requests";
 import { listProgramRequests, setProgramRequestStatus } from "@/lib/program-requests.functions";
 
 type Req = Awaited<ReturnType<typeof listProgramRequests>>[number];
@@ -55,6 +58,7 @@ function RequestCard({ request: r }: { request: Req }) {
   const active = r.status === "open" || r.status === "answered";
   const pkg = programPackage(r.kind, r.paket);
   const lang = useCustomerLanguage({ email: r.email }).data?.lang ?? "de";
+  const way = useContactWay({ email: r.email, phone: r.whatsapp });
   const reply = programReplyText(r.kind, r.name, r.paket, lang);
   const markAnswered = () => { if (r.status === "open") statusMut.mutate("answered"); };
   const subject = encodeURIComponent(programSubject(r.kind, lang));
@@ -67,7 +71,7 @@ function RequestCard({ request: r }: { request: Req }) {
       </div>
       <div className="mt-1 text-champagne">{pkg ? `${pkg.name}${r.status !== "paid" && pkg.price != null ? ` · ${pkg.price} €` : ""}` : r.paket ?? "Noch unentschieden"}</div>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-vanilla/70">
-        {r.whatsapp && <span>WhatsApp {r.whatsapp}</span>}
+        {r.whatsapp && <span>{messageApp(way)} {r.whatsapp}</span>}
         {r.email && <span className="break-all">{r.email}</span>}
       </div>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-vanilla/80">„{r.message}“</p>
@@ -82,8 +86,8 @@ function RequestCard({ request: r }: { request: Req }) {
           {active && (
             <div className="mt-3 flex flex-wrap gap-2">
               {r.whatsapp && (
-                <a href={programWhatsappLink(r.whatsapp, reply)} target="_blank" rel="noopener noreferrer" onClick={markAnswered} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
-                  <MessageCircle size={13} /> Per WhatsApp antworten
+                <a {...messageLink(way, whatsappNumber(r.whatsapp), reply)} onClick={markAnswered} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
+                  <MessageCircle size={13} /> Per {messageApp(way)} antworten
                 </a>
               )}
               {r.email && (

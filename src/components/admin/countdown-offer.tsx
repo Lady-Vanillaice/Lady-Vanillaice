@@ -2,20 +2,21 @@ import { useEffect, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, MessageSquare } from "lucide-react";
+import { ContactWayField } from "@/components/admin/customer-contact-field";
 import { CustomerLanguageField } from "@/components/admin/customer-language-field";
 import { useMarkCountdownSent } from "@/components/admin/countdown-todo";
 import { getAdminAppointment } from "@/lib/appointment-page.functions";
-import { whatsappLink } from "@/lib/countdown-share";
+import { messageApp, messageLink } from "@/lib/customer-contact";
 
 const EVENT = "countdown-offer";
 
-/** Termin ist gerade fix geworden: Kunden ohne E-Mail den Countdown-Link per WhatsApp anbieten. */
+/** Termin ist gerade fix geworden: Kunden ohne E-Mail den Countdown-Link per WhatsApp oder SMS anbieten. */
 export function offerCountdown(ids: string | (string | null | undefined)[]) {
   const list = (Array.isArray(ids) ? ids : [ids]).filter((id): id is string => Boolean(id));
   if (list.length) window.dispatchEvent(new CustomEvent(EVENT, { detail: list }));
 }
 
-/** Sitzt einmal im Admin-Bereich und zeigt die fertige WhatsApp-Nachricht. */
+/** Sitzt einmal im Admin-Bereich und zeigt die fertige Nachricht. */
 export function CountdownOfferHost() {
   const load = useServerFn(getAdminAppointment);
   const [ids, setIds] = useState<string[]>([]);
@@ -47,16 +48,19 @@ export function CountdownOfferHost() {
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/75 p-3 sm:items-center" onClick={close}>
       <div role="dialog" aria-modal="true" aria-label="Countdown-Link schicken" onClick={(e) => e.stopPropagation()} className="max-h-[88vh] w-full max-w-md overflow-y-auto border border-champagne/40 bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <h2 className="font-display text-2xl text-vanilla">Termin ist fix</h2>
-        <p className="mt-1 text-sm text-vanilla/70">{guests.length > 1 ? "Hier sind keine E-Mails hinterlegt." : "Hier ist keine E-Mail hinterlegt."} Schick den Countdown per WhatsApp, die Nachricht ist schon fertig.</p>
+        <p className="mt-1 text-sm text-vanilla/70">{guests.length > 1 ? "Hier sind keine E-Mails hinterlegt." : "Hier ist keine E-Mail hinterlegt."} Schick den Countdown selbst, die Nachricht ist schon fertig.</p>
         {guests.map((guest) => (
           <div key={guest.id} className="mt-4 border-t border-champagne/15 pt-4">
             <p className="mb-2 text-sm text-champagne">{guest.guestName}</p>
-            <CustomerLanguageField bookingId={guest.id} />
+            <div className="space-y-3">
+              <CustomerLanguageField bookingId={guest.id} />
+              <ContactWayField bookingId={guest.id} />
+            </div>
             <p className="mt-2 whitespace-pre-wrap break-words border border-champagne/15 bg-background p-3 text-sm text-vanilla/85">{guest.shareText}</p>
-            {!guest.phone && <p className="mt-2 text-xs text-vanilla/60">Keine Handynummer gespeichert. Du wählst den Kontakt dann in WhatsApp aus.</p>}
+            {!guest.phone && <p className="mt-2 text-xs text-vanilla/60">Keine Handynummer gespeichert. Du wählst den Kontakt dann in {messageApp(guest.way)} aus.</p>}
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <a href={whatsappLink(guest.phone, guest.shareText)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 bg-green-700 px-2 py-3 text-white hover:bg-green-600">
-                <MessageSquare size={15} className="shrink-0" /> WhatsApp
+              <a {...messageLink(guest.way, guest.phone, guest.shareText)} className="flex items-center justify-center gap-1.5 bg-green-700 px-2 py-3 text-white hover:bg-green-600">
+                <MessageSquare size={15} className="shrink-0" /> {messageApp(guest.way)}
               </a>
               <button type="button" onClick={() => navigator.clipboard?.writeText(guest.shareText).then(() => setCopied(guest.id))} className="flex items-center justify-center gap-1.5 border border-champagne/40 px-2 py-3 text-champagne hover:bg-champagne/10">
                 {copied === guest.id ? <Check size={15} className="shrink-0" /> : <Copy size={15} className="shrink-0" />} {copied === guest.id ? "Kopiert" : "Kopieren"}

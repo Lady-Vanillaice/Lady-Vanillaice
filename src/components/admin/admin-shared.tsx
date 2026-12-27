@@ -1,4 +1,6 @@
 import { PrepBanner } from "@/components/admin/prep-banner";
+import { ContactChoice } from "@/components/admin/customer-contact-field";
+import type { ContactWay } from "@/lib/customer-contact";
 import { LanguageChoice } from "@/components/admin/customer-language-field";
 import type { CustomerLanguage } from "@/lib/customer-language";
 import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
@@ -639,6 +641,7 @@ export type ManualBookingValues = {
   guest_email?: string | null;
   /** null = nicht angetippt: gespeicherte Sprache oder Deutsch */
   language?: CustomerLanguage | null;
+  contact_way?: ContactWay | null;
   calendar_day_type?: "single" | "duo";
   calendar_duo_partner?: string | null;
   source?: string | null;
@@ -688,6 +691,7 @@ export function ManualBookingForm({
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
   const [language, setLanguage] = useState<CustomerLanguage | null>(null);
+  const [contactWay, setContactWay] = useState<ContactWay | null>(null);
   const [calendarDayType, setCalendarDayType] = useState<"single" | "duo">("single");
   const [calendarDuoPartner, setCalendarDuoPartner] = useState("");
   const [note, setNote] = useState("");
@@ -862,6 +866,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
         guest_contact: contact.trim() || null,
         guest_email: email.trim() || null,
         language,
+        contact_way: contactWay,
         calendar_day_type: bookingType === "single" ? calendarDayType : bookingType === "duo" ? "duo" : "single",
         calendar_duo_partner:
           bookingType === "duo"
@@ -1142,10 +1147,15 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
           <label className="eyebrow block mb-1">Quelle</label>
           <select
             value={source}
-            onChange={(e) => setSource(e.target.value)}
+            onChange={(e) => {
+              setSource(e.target.value);
+              if (e.target.value === "WhatsApp") setContactWay("whatsapp");
+              if (e.target.value === "Nachrichten (SMS)") setContactWay("sms");
+            }}
             className="input-luxe !py-2"
           >
             <option>WhatsApp</option>
+            <option>Nachrichten (SMS)</option>
             <option>E-Mail</option>
             <option>Telegram</option>
             <option>Instagram</option>
@@ -1178,9 +1188,10 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
             className="input-luxe !py-2"
             autoComplete="email"
           />
-          <p className="mt-1 text-[0.65rem] text-vanilla/45">Ist der Termin fix, bekommt er sofort eine E-Mail mit seinem Countdown-Link. Ohne E-Mail bekommst du eine fertige WhatsApp-Nachricht.</p>
+          <p className="mt-1 text-[0.65rem] text-vanilla/45">Ist der Termin fix, bekommt er sofort eine E-Mail mit seinem Countdown-Link. Ohne E-Mail bekommst du eine fertige Nachricht für WhatsApp oder SMS.</p>
         </div>
         <LanguageChoice email={email} value={language} onChange={setLanguage} />
+        <ContactChoice email={email} phone={contact} value={contactWay} onChange={setContactWay} />
       </div>
 
       <div className="border border-champagne/20 bg-anthracite/20 p-4 space-y-4">

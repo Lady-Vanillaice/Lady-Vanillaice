@@ -1,15 +1,17 @@
 /**
  * Kunden ohne E-Mail bekommen den Countdown-Link nicht automatisch. Diese Liste sagt,
- * wem sie ihn noch per WhatsApp schicken muss (Startseite im Admin und Handy-Mitteilung).
+ * wem sie ihn noch per WhatsApp oder SMS schicken muss (Startseite im Admin und Handy-Mitteilung).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appointmentUrl, bookingStart, ensureAppointmentPage, linkSent } from "./appointment-page.server";
 import { berlinDayKey } from "./berlin-day";
 import type { CustomerLanguage } from "./customer-language";
+import type { ContactWay } from "./customer-contact";
+import { contactWay } from "./customer-contact.server";
 import { customerLanguage } from "./customer-language.server";
 import { countdownWhatsappText, isFixedUpcoming, isFromJolie, realEmail, whatsappNumber } from "./countdown-share";
 
-export type CountdownTodo = { id: string; guestName: string; start: string; phone: string; shareText: string; lang: CustomerLanguage };
+export type CountdownTodo = { id: string; guestName: string; start: string; phone: string; shareText: string; lang: CustomerLanguage; way: ContactWay };
 
 export async function listCountdownTodos(db: SupabaseClient): Promise<CountdownTodo[]> {
   const { data, error } = await db
@@ -26,9 +28,13 @@ export async function listCountdownTodos(db: SupabaseClient): Promise<CountdownT
     const start = bookingStart(b)!;
     if (linkSent(page, start)) return null;
     const guestName = String(b.guest_name ?? "");
-    const lang = (await customerLanguage(db, b.guest_email)) ?? "de";
+    const [savedLang, way] = await Promise.all([
+      customerLanguage(db, b.guest_email),
+      contactWay(db, { phone: b.guest_phone, message: b.message, email: b.guest_email }),
+    ]);
+    const lang = savedLang ?? "de";
     return {
-      id: b.id, guestName, start, lang,
+      id: b.id, guestName, start, lang, way,
       phone: whatsappNumber(b.guest_phone, b.message),
       shareText: countdownWhatsappText(guestName, start, true, appointmentUrl(page.token), lang),
     };
@@ -52,7 +58,7 @@ export async function sendCountdownTodoPush(db: any, now = new Date()): Promise<
   const { sendAdminPush } = await import("./push-notifications.server");
   const names = todos.slice(0, 3).map((t) => t.guestName).join(", ");
   await sendAdminPush({
-    title: "Countdown-Link per WhatsApp schicken",
+    title: "Countdown-Link schicken",
     body: `${names}${todos.length > 3 ? ` und ${todos.length - 3} weitere` : ""} · Text ist fertig, hier antippen`,
     url: "/admin",
     tag: slug,

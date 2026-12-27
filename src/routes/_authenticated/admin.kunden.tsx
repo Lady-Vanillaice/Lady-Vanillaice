@@ -1,3 +1,5 @@
+import { ContactWayField, useContactWay } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink } from "@/lib/customer-contact";
 import { CustomerLanguageField } from "@/components/admin/customer-language-field";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AdminTabBar } from "@/components/admin/AdminTabs";
@@ -543,6 +545,7 @@ function CustomerEditor({
   ];
   const digits = phone.replace(/[^\d+]/g, "");
   const waNumber = digits.replace(/^\+/, "").replace(/^00/, "").replace(/^0/, "49");
+  const way = useContactWay({ email: customer.email, phone });
   const lastVisit = customer.last_booking_at ? format(new Date(customer.last_booking_at), "dd.MM.yyyy", { locale: de }) : "—";
   const review = customer.testimonial
     ? customer.testimonial.status === "approved"
@@ -606,9 +609,12 @@ function CustomerEditor({
             <input value={phone} onChange={(e) => setPhone(e.target.value)} className="input-luxe" placeholder="+49 …" inputMode="tel" />
           </div>
         </div>
-        <CustomerLanguageField email={customer.email} />
+        <div className="grid gap-3 md:grid-cols-2">
+          <CustomerLanguageField email={customer.email} />
+          <ContactWayField email={customer.email} phone={phone} />
+        </div>
         <div className="flex flex-wrap gap-2">
-          {waNumber.length > 6 && <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noreferrer" className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"><MessageCircle size={12} /> WhatsApp</a>}
+          {waNumber.length > 6 && <a {...messageLink(way, waNumber)} className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"><MessageCircle size={12} /> {messageApp(way)}</a>}
           {digits.length > 6 && <a href={`tel:${digits}`} className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"><Phone size={12} /> Anrufen</a>}
           {!customer.email.endsWith("@intern.local") && <a href={`mailto:${customer.email}`} className="btn-outline-gold !py-2 !px-3 !text-[0.6rem]"><Mail size={12} /> {customer.email}</a>}
         </div>

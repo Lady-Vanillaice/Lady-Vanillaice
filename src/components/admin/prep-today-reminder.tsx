@@ -2,12 +2,24 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageCircleHeart } from "lucide-react";
+import { useContactWay } from "@/components/admin/customer-contact-field";
 import { berlinDayKey } from "@/lib/berlin-day";
+import { messageApp, messageLink } from "@/lib/customer-contact";
 import { listLongtermTaskIdeas } from "@/lib/longterm.functions";
 import { prepDates, prepIdeaKunde, whatsappNumber } from "@/lib/preparation";
 import { listPreparationClients } from "@/lib/preparation.functions";
 
-/** Startseite: Wer bekommt heute eine Vorbereitungs-Nachricht? Mit WhatsApp-Knopf und fertigem Text. */
+/** Öffnet WhatsApp oder die Nachrichten-App mit dem fertigen Text. */
+function SendButton({ guest, phone, text }: { guest: string; phone: string; text: string }) {
+  const way = useContactWay({ phone });
+  return (
+    <a {...messageLink(way, phone, text)} className="border border-emerald-400/60 px-4 py-2.5 text-xs uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10">
+      {phone ? `${messageApp(way)} an ${guest.split(" ")[0]}` : "WhatsApp Nachricht teilen"}
+    </a>
+  );
+}
+
+/** Startseite: Wer bekommt heute eine Vorbereitungs-Nachricht? Mit Knopf und fertigem Text. */
 export function PrepTodayReminder() {
   const listFn = useServerFn(listPreparationClients);
   const ideasFn = useServerFn(listLongtermTaskIdeas);
@@ -22,7 +34,7 @@ export function PrepTodayReminder() {
       <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-champagne">
         <MessageCircleHeart size={20} /> Heute Vorbereitung schicken
       </h2>
-      <p className="mb-3 text-xs text-vanilla/60">WhatsApp öffnet den fertigen Text; bitte dort noch auf Senden tippen.</p>
+      <p className="mb-3 text-xs text-vanilla/60">Der Knopf öffnet den fertigen Text; bitte dort noch auf Senden tippen.</p>
       <div className="space-y-4">
         {due.map((c) => {
           const kunde = prepIdeaKunde(c.bookingId).toLowerCase();
@@ -33,14 +45,7 @@ export function PrepTodayReminder() {
               <div className="text-vanilla">{c.kunde} <span className="text-xs text-vanilla/60">· {c.paket} · Session am {c.sessionKey.split("-").reverse().join(".")}</span></div>
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 {text ? (
-                  <a
-                    href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="border border-emerald-400/60 px-4 py-2.5 text-xs uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10"
-                  >
-                    {phone ? `WhatsApp an ${c.kunde.split(" ")[0]}` : "WhatsApp Nachricht teilen"}
-                  </a>
+                  <SendButton guest={c.kunde} phone={phone} text={text} />
                 ) : (
                   <span className="text-xs text-vanilla/50">{ideasQ.isLoading ? "Text wird geladen…" : "Für heute steht noch kein Text da."}</span>
                 )}

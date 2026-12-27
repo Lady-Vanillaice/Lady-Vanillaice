@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useContactWay } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink } from "@/lib/customer-contact";
 import { rerollLongtermTaskIdea, saveLongtermTaskIdea } from "@/lib/longterm.functions";
 import { formatTaskDate } from "@/lib/longterm-tasks";
 import { whatsappNumber } from "@/lib/preparation";
 
-/** Text einer Aufgabe (Langzeit) oder Nachricht (Vorbereitung) lesen, ändern, neu würfeln, per WhatsApp schicken. */
+/** Text einer Aufgabe (Langzeit) oder Nachricht (Vorbereitung) lesen, ändern, neu würfeln, per WhatsApp oder SMS schicken. */
 export function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll, phone }: { kunde: string; date: string; initial: string; onDone: () => void; label?: string; reroll?: boolean; phone?: string }) {
   const qc = useQueryClient();
   const saveFn = useServerFn(saveLongtermTaskIdea);
   const [text, setText] = useState(initial);
   const isPrep = kunde.startsWith("vorbereitung:");
   const waNumber = whatsappNumber(phone);
+  const way = useContactWay({ phone: waNumber });
   // Texte kommen erst nach dem Öffnen vom Server: leeres Feld dann nachfüllen.
   useEffect(() => { setText((current) => (current.trim() ? current : initial)); }, [initial]);
   const rerollFn = useServerFn(rerollLongtermTaskIdea);
@@ -51,12 +54,10 @@ export function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll
         )}
         {text.trim() && (
           <a
-            href={`https://wa.me/${waNumber}?text=${encodeURIComponent(text.trim())}`}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...messageLink(way, waNumber, text.trim())}
             className="border border-emerald-400/50 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10"
           >
-            {waNumber ? `WhatsApp an ${(label ?? kunde).split(" ")[0]}` : isPrep ? "WhatsApp Nachricht teilen" : "WhatsApp Aufgabe teilen"}
+            {waNumber ? `${messageApp(way)} an ${(label ?? kunde).split(" ")[0]}` : isPrep ? "WhatsApp Nachricht teilen" : "WhatsApp Aufgabe teilen"}
           </a>
         )}
         {reroll && !waNumber && (

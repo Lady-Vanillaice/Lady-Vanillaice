@@ -3,11 +3,23 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Copy, Mail, MessageCircle, Phone, RotateCcw, Send, Trash2, Video } from "lucide-react";
 import { useState } from "react";
 import { CamPaidForm } from "@/components/admin/cam-paid-form";
-import { programWhatsappLink } from "@/lib/program-requests";
+import { useContactWay } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink } from "@/lib/customer-contact";
+import { whatsappNumber } from "@/lib/preparation";
 import { deleteCamInterest, listCamInterest, setCamInterestStatus } from "@/lib/cam-interest.functions";
 
 const dateLabel = (value: string) =>
   new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date(value));
+
+/** Antwort in WhatsApp oder der Nachrichten-App, je nachdem, worüber er schreibt. */
+function ReplyButton({ phone, name, onClick }: { phone: string; name: string; onClick: () => void }) {
+  const way = useContactWay({ phone });
+  return (
+    <a {...messageLink(way, whatsappNumber(phone), `Hallo ${name},\n\ndanke für deine Anfrage zur Cam-Session.\n\n`)} onClick={onClick} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
+      <MessageCircle size={13} /> Per {messageApp(way)} antworten
+    </a>
+  );
+}
 
 /** Admin-Liste der Cam-Interessenten (Anmeldungen über /cam). */
 export function CamInterestAdmin() {
@@ -96,15 +108,11 @@ export function CamInterestAdmin() {
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           {entry.phone && (
-            <a
-              href={programWhatsappLink(entry.phone, `Hallo ${entry.name},\n\ndanke für deine Anfrage zur Cam-Session.\n\n`)}
-              target="_blank"
-              rel="noopener noreferrer"
+            <ReplyButton
+              phone={entry.phone}
+              name={entry.name}
               onClick={() => { if (entry.status === "waiting") statusMut.mutate({ id: entry.id, status: "contacted" }); }}
-              className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]"
-            >
-              <MessageCircle size={13} /> Per WhatsApp antworten
-            </a>
+            />
           )}
           <button type="button" onClick={() => setPayingId(entry.id)} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">Bezahlt – ins Kassenbuch</button>
         </div>

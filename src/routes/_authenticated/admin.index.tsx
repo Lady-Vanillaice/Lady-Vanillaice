@@ -1,5 +1,7 @@
 import { useCustomerLanguage } from "@/components/admin/customer-language-field";
-import { whatsappLink, whatsappNumber } from "@/lib/countdown-share";
+import { useContactWay } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink } from "@/lib/customer-contact";
+import { whatsappNumber } from "@/lib/countdown-share";
 import { reviewText } from "@/lib/customer-texts";
 import { TodayFocus } from "@/components/admin/TodayFocus";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -112,7 +114,8 @@ type WhatsAppFollowupBooking = {
 
 function ReviewWhatsAppLink({ bookingId, phone }: { bookingId: string; phone: string }) {
   const lang = useCustomerLanguage({ bookingId }).data?.lang ?? "de";
-  return <a href={whatsappLink(whatsappNumber(phone), reviewText(lang))} target="_blank" rel="noreferrer" className="btn-gold !py-2 !px-3 !text-[0.65rem]"><MessageSquare size={13}/> WhatsApp öffnen</a>;
+  const way = useContactWay({ bookingId });
+  return <a {...messageLink(way, whatsappNumber(phone), reviewText(lang))} className="btn-gold !py-2 !px-3 !text-[0.65rem]"><MessageSquare size={13}/> {messageApp(way)} öffnen</a>;
 }
 
 function PostSessionWhatsApp() {
@@ -151,8 +154,8 @@ function PostSessionWhatsApp() {
   };
   return (
     <section className="mb-8 border border-green-500/40 bg-card p-4 sm:p-5">
-      <h2 className="font-display text-xl text-champagne mb-2">WhatsApp · Erfahrungsbericht anfragen</h2>
-      <p className="text-xs text-vanilla/60 mb-4">Nach Sessionende direkt bereit. WhatsApp öffnet den fertigen Text; bitte dort noch auf Senden tippen.</p>
+      <h2 className="font-display text-xl text-champagne mb-2">Erfahrungsbericht anfragen</h2>
+      <p className="text-xs text-vanilla/60 mb-4">Nach Sessionende direkt bereit. Der Knopf öffnet den fertigen Text; bitte dort noch auf Senden tippen.</p>
       <div className="space-y-3">
         {ready.map(b => (
           <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-champagne/15 pt-3">

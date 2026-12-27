@@ -100,7 +100,7 @@ function LongtermTaskDates({ client, todayKey }: { client: LongtermClient; today
       <div className="text-vanilla/60">
         Aufgaben: {plan.done} von {plan.total} erledigt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
       </div>
-      <div className="mt-1 text-[0.65rem] text-vanilla/45">Die Aufgaben stehen schon automatisch drin. Tag antippen: lesen, ändern, „Neue Aufgabe“ oder per WhatsApp schicken.</div>
+      <div className="mt-1 text-[0.65rem] text-vanilla/45">Die Aufgaben stehen schon automatisch drin. Tag antippen: lesen, ändern, „Neue Aufgabe“ oder direkt schicken.</div>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {plan.dates.map((d) => {
           const has = Boolean(ideaFor(d));

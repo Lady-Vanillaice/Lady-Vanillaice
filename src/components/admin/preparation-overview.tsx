@@ -69,7 +69,7 @@ export function PreparationOverview() {
               {c.paket} · {prepMessagesLabel(prepPackage(c.paket).perWeek)}{c.preis ? ` · ${c.preis} €` : ""}
             </div>
             <div className={`w-full text-xs ${c.sessionKey <= todayKey ? "text-amber-200" : "text-vanilla/60"}`}>
-              Session am {fmt(c.sessionKey)}{c.phone ? ` · WhatsApp ${c.phone}` : ""}
+              Session am {fmt(c.sessionKey)}{c.phone ? ` · Handy ${c.phone}` : ""}
             </div>
             <PreparationDates client={c} todayKey={todayKey} />
           </div>
@@ -96,7 +96,7 @@ function PreparationDates({ client, todayKey }: { client: PrepClient; todayKey: 
       <summary className="cursor-pointer text-vanilla/60 hover:text-champagne">
         Nachrichten: {done} von {dates.length} geschickt{next ? ` · nächste ${next === todayKey ? "heute" : formatTaskDate(next)}` : ""}
       </summary>
-      <div className="mt-1 text-[0.65rem] text-vanilla/45">Die Texte stehen schon automatisch drin, passend zu seinen Vorlieben und Tabus. Lesen, ändern, „Neue Nachricht“ oder direkt per WhatsApp schicken.</div>
+      <div className="mt-1 text-[0.65rem] text-vanilla/45">Die Texte stehen schon automatisch drin, passend zu seinen Vorlieben und Tabus. Lesen, ändern, „Neue Nachricht“ oder direkt schicken.</div>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {dates.map((d) => (
           <button

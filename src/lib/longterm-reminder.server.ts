@@ -272,15 +272,19 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
   const ideas = await ensureAutoTaskIdeas(supabaseAdmin).catch(() => readTaskIdeas(supabaseAdmin).catch(() => ({} as Record<string, string>)));
   const phones = await loadLongtermPhones(supabaseAdmin).catch(() => ({} as Record<string, string>));
   const { whatsappNumber } = await import("./preparation");
-  /** Öffnet WhatsApp direkt mit dem fertigen Text. */
-  const waLink = (phone: string | null | undefined, text: string) =>
-    text.trim() ? `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(text.trim())}` : "";
-  const longtermDue = [...latest.values()]
+  const { contactWay } = await import("./customer-contact.server");
+  /** Öffnet WhatsApp direkt mit dem fertigen Text. SMS-Links sperren viele Mail-Apps, da führt der Knopf in den Admin. */
+  const waLink = async (phone: string | null | undefined, text: string, adminPath: string) => {
+    if (!text.trim()) return {};
+    if ((await contactWay(supabaseAdmin, { phone })) === "sms") return { waLink: `https://www.lady-vanillaice.com${adminPath}`, sms: true };
+    return { waLink: `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(text.trim())}` };
+  };
+  const longtermDue: Array<{ kunde: string; paket: string; idee: string; waLink?: string; sms?: boolean }> = await Promise.all([...latest.values()]
     .filter((c) => planLongtermTasks(c, today).dates.includes(today))
-    .map((c) => {
+    .map(async (c) => {
       const idee = ideas[ideaKey(c.kunde, today)] ?? "";
-      return { kunde: c.kunde, paket: c.paket, idee, waLink: waLink(phones[`__phone__|${c.kunde.trim().toLowerCase()}`], idee) };
-    });
+      return { kunde: c.kunde, paket: c.paket, idee, ...(await waLink(phones[`__phone__|${c.kunde.trim().toLowerCase()}`], idee, "/admin/langzeit")) };
+    }));
   const prepDue: typeof longtermDue = [];
 
   // Vorbereitung (Zusatz zur Session): Nachrichten-Tage bis zum Termin.
@@ -301,7 +305,7 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
         kunde: c.kunde,
         paket: `Vorbereitung ${c.paket} (${prepMessagesLabel(prepPackage(c.paket).perWeek)}) · Session am ${sd}.${sm}.${sy}`,
         idee,
-        waLink: waLink(c.phone || prepIdeas[`__phone__|${prepIdeaKunde(c.bookingId).toLowerCase()}`], idee),
+        ...(await waLink(c.phone || prepIdeas[`__phone__|${prepIdeaKunde(c.bookingId).toLowerCase()}`], idee, "/admin/vorbereitung")),
       });
     }
   } catch (prepError) {
@@ -328,9 +332,9 @@ export async function sendLongtermTaskReminders(supabaseAdmin: any) {
     url: "/admin/langzeit",
     tag: markerSlug,
   });
-  // Eigene Mitteilung: Antippen öffnet den fertigen Text mit WhatsApp-Knopf.
+  // Eigene Mitteilung: Antippen öffnet den fertigen Text mit Knopf zum Schicken.
   if (prepDue.length) await sendAdminPush({
-    title: "Heute Vorbereitung per WhatsApp schicken",
+    title: "Heute Vorbereitung schicken",
     body: `${prepDue.map((c) => c.kunde).join(", ")} · Text ist fertig, hier antippen`,
     url: "/admin/vorbereitung",
     tag: `preparation-task:${today}`,

@@ -4,7 +4,7 @@ import type { TemplateEntry } from './registry'
 
 interface Props {
   dateLabel?: string
-  clients?: Array<{ kunde: string; paket: string; idee?: string; waLink?: string }>
+  clients?: Array<{ kunde: string; paket: string; idee?: string; waLink?: string; sms?: boolean }>
 }
 
 const Email = ({ dateLabel, clients = [] }: Props) => (
@@ -24,7 +24,7 @@ const Email = ({ dateLabel, clients = [] }: Props) => (
               <strong style={label}>{c.kunde}</strong> · {c.paket}
               {c.idee ? <><br /><span style={{ whiteSpace: 'pre-wrap', color: '#5a4630' }}>{c.idee}</span></> : null}
             </Text>
-            {c.waLink ? <Button href={c.waLink} style={waButton}>WhatsApp an {c.kunde.split(' ')[0]}</Button> : null}
+            {c.waLink ? <Button href={c.waLink} style={waButton}>{c.sms ? 'Nachricht (SMS)' : 'WhatsApp'} an {c.kunde.split(' ')[0]}</Button> : null}
             </React.Fragment>
           ))}
         </Section>

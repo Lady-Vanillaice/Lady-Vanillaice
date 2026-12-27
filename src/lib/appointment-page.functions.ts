@@ -162,6 +162,8 @@ async function adminView(db: any, bookingId: string) {
   const share = await import("./countdown-share");
   const { customerLanguage } = await import("./customer-language.server");
   const lang = (await customerLanguage(db, booking.guest_email)) ?? "de";
+  const { contactWay } = await import("./customer-contact.server");
+  const way = await contactWay(db, { phone: booking.guest_phone, message: booking.message, email: booking.guest_email });
   const url = pages.appointmentUrl(page.token);
   const fixedUpcoming = share.isFixedUpcoming(booking);
   return {
@@ -173,6 +175,7 @@ async function adminView(db: any, bookingId: string) {
     linkSent: pages.linkSent(page, view.start),
     shareText: share.countdownWhatsappText(view.guestName, view.start, fixedUpcoming, url, lang),
     lang,
+    way,
     phase: view.phase,
     start: view.start,
     confirmed: view.confirmed,

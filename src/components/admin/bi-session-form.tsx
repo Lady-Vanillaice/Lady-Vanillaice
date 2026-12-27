@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Users } from "lucide-react";
 import { DEFAULT_STUDIOS, type StudioOption } from "@/lib/studio.functions";
 import type { CustomerRow } from "@/lib/customers.functions";
+import { ContactChoice } from "@/components/admin/customer-contact-field";
+import type { ContactWay } from "@/lib/customer-contact";
 import { LanguageChoice } from "@/components/admin/customer-language-field";
 import type { CustomerLanguage } from "@/lib/customer-language";
 
@@ -10,6 +12,7 @@ export type BiSessionGuest = {
   guest_contact: string | null;
   guest_email: string | null;
   language: CustomerLanguage | null;
+  contact_way: ContactWay | null;
   total_amount: number;
   deposit_amount: number;
   deposit_method: string | null;
@@ -45,6 +48,7 @@ type GuestDraft = {
   contact: string;
   email: string;
   language: CustomerLanguage | null;
+  contact_way: ContactWay | null;
   price: string;
   deposit: string;
   depositMethod: string;
@@ -56,7 +60,7 @@ type GuestDraft = {
 
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
 const emptyGuest = (): GuestDraft => ({
-  name: "", contact: "", email: "", language: null, price: "", deposit: "", depositMethod: "Überweisung",
+  name: "", contact: "", email: "", language: null, contact_way: null, price: "", deposit: "", depositMethod: "Überweisung",
   depositDate: today(), exemption: "", onsiteMethod: "Bar", note: "",
 });
 
@@ -135,6 +139,7 @@ export function BiSessionForm({
       contact: customer.note?.phone || customer.phones[0] || "",
       email: customer.email && !customer.email.endsWith("@intern.local") ? customer.email : "",
       language: null,
+      contact_way: null,
     });
   };
 
@@ -162,6 +167,7 @@ export function BiSessionForm({
         guest_contact: g.contact.trim() || null,
         guest_email: email || null,
         language: g.language,
+        contact_way: g.contact_way,
         total_amount: price,
         deposit_amount: deposit,
         deposit_method: g.exemption ? null : g.depositMethod,
@@ -254,7 +260,10 @@ export function BiSessionForm({
                 <input type="email" value={g.email} onChange={(e) => update(i, { email: e.target.value })} className="input-luxe !py-2" />
               </div>
             </div>
-            <LanguageChoice email={g.email} value={g.language} onChange={(language) => update(i, { language })} />
+            <div className="grid sm:grid-cols-2 gap-3">
+              <LanguageChoice email={g.email} value={g.language} onChange={(language) => update(i, { language })} />
+              <ContactChoice email={g.email} phone={g.contact} value={g.contact_way} onChange={(contact_way) => update(i, { contact_way })} />
+            </div>
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
                 <label className="eyebrow block mb-1">Preis für diesen Kunden (€)</label>

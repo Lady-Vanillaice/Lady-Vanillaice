@@ -20,16 +20,6 @@ export function roundTo5(value: number) {
   return Math.max(0, Math.round(value / 5) * 5);
 }
 
-/** WhatsApp-Link mit vorausgefülltem Text (Nummer in internationales Format). */
-export function whatsappLink(phone: string, text: string) {
-  let digits = phone.replace(/[^\d+]/g, "");
-  if (digits.startsWith("+")) digits = digits.slice(1);
-  else if (digits.startsWith("00")) digits = digits.slice(2);
-  else if (digits.startsWith("0")) digits = "49" + digits.slice(1);
-  digits = digits.replace(/\D/g, "");
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-}
-
 export function wornItemsOfferMessage(name: string, price: number, text: string, lang: CustomerLanguage = "de") {
   const en = lang === "en";
   return [

@@ -1,6 +1,5 @@
 /** Anfragen für Keyholding und Langzeiterziehung – gemeinsame Helfer für Seite und Admin. */
 import { KEYHOLDING_PACKAGES, KEYHOLDING_STUDIO, keyholdingEndDate } from "./keyholding";
-import { whatsappNumber } from "./preparation";
 import { firstName } from "./countdown-share";
 import type { CustomerLanguage } from "./customer-language";
 
@@ -55,5 +54,3 @@ export function programReplyText(kind: ProgramKind, name: string, packageName: s
   return `Hallo ${firstName(name)},\n\ndanke für deine Anfrage ${topic}${details}.\n\n`;
 }
 
-export const programWhatsappLink = (phone: string, text: string) =>
-  `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(text)}`;

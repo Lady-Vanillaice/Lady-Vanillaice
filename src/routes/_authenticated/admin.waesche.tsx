@@ -6,8 +6,11 @@ import { ArrowLeft, Mail, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { listWornItemsRequests, sendWornItemsOffer, setWornItemsStatus } from "@/lib/worn-items.functions";
+import { useContactWay } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink } from "@/lib/customer-contact";
+import { whatsappNumber } from "@/lib/countdown-share";
 import { useCustomerLanguage } from "@/components/admin/customer-language-field";
-import { WORN_ITEMS_STUDIO, roundTo5, whatsappLink, wornItemsOfferMessage } from "@/lib/worn-items";
+import { WORN_ITEMS_STUDIO, roundTo5, wornItemsOfferMessage } from "@/lib/worn-items";
 
 export const Route = createFileRoute("/_authenticated/admin/waesche")({
   head: () => ({
@@ -91,7 +94,7 @@ function RequestCard({ request: r }: { request: Req }) {
       {r.offerPrice != null && (
         <div className="mt-3 border-t border-champagne/15 pt-2 text-xs text-vanilla/70">
           <span className="text-champagne">Dein Angebot: {r.offerPrice} €</span>
-          {r.offeredAt && <> · geschickt am {dateLabel(r.offeredAt)} per {r.offeredVia === "email" ? "E-Mail" : "WhatsApp"}</>}
+          {r.offeredAt && <> · geschickt am {dateLabel(r.offeredAt)} per {r.offeredVia === "email" ? "E-Mail" : "Nachricht"}</>}
           {r.offerText && <div className="mt-1 whitespace-pre-wrap text-vanilla/55">{r.offerText}</div>}
         </div>
       )}
@@ -133,6 +136,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
   const qc = useQueryClient();
   const offerFn = useServerFn(sendWornItemsOffer);
   const lang = useCustomerLanguage({ email: r.email }).data?.lang ?? "de";
+  const way = useContactWay({ email: r.email, phone: r.whatsapp });
   const [price, setPrice] = useState(r.offerPrice != null ? String(r.offerPrice) : "");
   const [text, setText] = useState(r.offerText ?? "");
   const amount = parseEuro(price);
@@ -143,7 +147,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
       if (!text.trim()) throw new Error("Bitte schreib, was machbar ist und was nicht.");
       let win: Window | null = null;
       // Fenster sofort öffnen (sonst blockiert das Handy den Link nach dem Speichern).
-      if (via === "whatsapp") win = window.open("about:blank", "_blank");
+      if (via === "whatsapp" && way === "whatsapp") win = window.open("about:blank", "_blank");
       try {
         await offerFn({ data: { id: r.id, price: rounded, text: text.trim(), via } });
       } catch (error) {
@@ -151,7 +155,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
         throw error;
       }
       if (via === "whatsapp" && r.whatsapp) {
-        const url = whatsappLink(r.whatsapp, wornItemsOfferMessage(r.name, rounded, text, lang));
+        const url = messageLink(way, whatsappNumber(r.whatsapp), wornItemsOfferMessage(r.name, rounded, text, lang)).href;
         if (win) win.location.href = url; else window.location.href = url;
       }
     },
@@ -173,7 +177,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
       <div className="flex flex-wrap items-center gap-2">
         {r.whatsapp && (
           <button type="button" disabled={mut.isPending} onClick={() => mut.mutate("whatsapp")} className="btn-outline-gold !py-1.5 !px-3 !text-[0.6rem] disabled:opacity-40">
-            <MessageCircle size={12} /> Per WhatsApp schicken
+            <MessageCircle size={12} /> Per {messageApp(way)} schicken
           </button>
         )}
         {r.email && (
@@ -184,7 +188,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
         <button type="button" onClick={onDone} className="text-[0.6rem] uppercase tracking-[0.14em] text-vanilla/50 hover:text-vanilla">Abbrechen</button>
       </div>
       <div className="text-[0.65rem] text-vanilla/45">
-        WhatsApp öffnet sich mit dem fertigen Text – du musst nur noch auf Senden tippen. Die E-Mail geht direkt raus.
+        {messageApp(way)} öffnet sich mit dem fertigen Text – du musst nur noch auf Senden tippen. Die E-Mail geht direkt raus.
       </div>
       {mut.isPending && <div className="text-xs text-vanilla/60">Speichert…</div>}
       {mut.error && <div className="text-xs text-bordeaux">{(mut.error as Error).message}</div>}

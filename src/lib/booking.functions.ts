@@ -1400,6 +1400,7 @@ const manualBookingInput = z.object({
   guest_contact: z.string().trim().max(200).optional().nullable(),
   guest_email: z.string().trim().email().max(200).optional().nullable(),
   language: z.enum(["de", "en"]).optional().nullable(),
+  contact_way: z.enum(["whatsapp", "sms"]).optional().nullable(),
   calendar_day_type: z.enum(["single", "duo"]).optional(),
   calendar_duo_partner: z.string().trim().max(120).optional().nullable(),
   source: z.string().trim().max(60).optional().nullable(),
@@ -1563,6 +1564,12 @@ export const createManualBooking = createServerFn({ method: "POST" })
       const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
       const { saveCustomerLanguage } = await import("./customer-language.server");
       await saveCustomerLanguage(db as any, profileEmail, data.language);
+    }
+    if (data.contact_way) {
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      const { saveContactWay } = await import("./customer-contact.server");
+      // Nur für die Knöpfe im Admin: Der Termin soll daran nicht scheitern.
+      await saveContactWay(db as any, { phone: data.guest_contact, email: profileEmail }, data.contact_way).catch((e) => console.error(e));
     }
     const rememberProfile = () =>
       data.booking_type === "custom_content"

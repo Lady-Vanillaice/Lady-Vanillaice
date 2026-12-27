@@ -29,8 +29,10 @@ import {
   previewPersonalMessage,
   retryEmail,
 } from "@/lib/booking.functions";
+import { ContactWayField, useContactWay } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink } from "@/lib/customer-contact";
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
-import { firstName, whatsappLink, whatsappNumber } from "@/lib/countdown-share";
+import { firstName, whatsappNumber } from "@/lib/countdown-share";
 import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, reviewText } from "@/lib/customer-texts";
 import { AppointmentBadges, AppointmentPanel, SentEmailItem, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
@@ -130,6 +132,7 @@ function BookingDetailPage() {
   const studiosQ = useQuery({ queryKey: ["admin-studios"], queryFn: () => listStudiosFn() });
   const studioOptions = studiosQ.data ?? DEFAULT_STUDIOS;
   const customerLang = useCustomerLanguage({ bookingId: id }).data?.lang ?? "de";
+  const contactWay = useContactWay({ bookingId: id });
 
   const [note, setNote] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
@@ -844,8 +847,8 @@ const depositDateMut = useMutation({
                 {(phoneDigits || hasEmail) && (
                   <div className="grid grid-cols-3 gap-2 pt-1">
                     {phoneDigits ? (
-                      <a href={`https://wa.me/${phoneDigits}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 border border-green-500/50 py-2 text-[0.62rem] uppercase tracking-[0.14em] text-green-300 hover:bg-green-500/10">
-                        <MessageSquare size={13} /> WhatsApp
+                      <a {...messageLink(contactWay, whatsappNumber(booking.guest_phone) || phoneDigits)} className="inline-flex items-center justify-center gap-1.5 border border-green-500/50 py-2 text-[0.62rem] uppercase tracking-[0.14em] text-green-300 hover:bg-green-500/10">
+                        <MessageSquare size={13} /> {messageApp(contactWay)}
                       </a>
                     ) : <span />}
                     {phoneDigits ? (
@@ -1062,21 +1065,17 @@ const depositDateMut = useMutation({
                     <Phone size={12} /> {booking.guest_phone}
                   </a>
                   <a
-                    href={whatsappLink(whatsappNumber(booking.guest_phone), contactText(booking.guest_name, customerLang))}
-                    target="_blank"
-                    rel="noreferrer"
+                    {...messageLink(contactWay, whatsappNumber(booking.guest_phone), contactText(booking.guest_name, customerLang))}
                     className="text-sm text-green-300 hover:underline inline-flex items-center gap-2"
                   >
-                    <MessageSquare size={12} /> WhatsApp öffnen
+                    <MessageSquare size={12} /> {messageApp(contactWay)} öffnen
                   </a>
                   {booking.status === "confirmed" && booking.requested_start && (
                     <a
-                      href={whatsappLink(whatsappNumber(booking.guest_phone), reviewText(customerLang))}
-                      target="_blank"
-                      rel="noreferrer"
+                      {...messageLink(contactWay, whatsappNumber(booking.guest_phone), reviewText(customerLang))}
                       className="mt-2 inline-flex items-center gap-2 border border-green-500/50 px-3 py-2 text-sm text-green-300 hover:bg-green-500/10"
                     >
-                      <MessageSquare size={14} /> Erfahrungsbericht per WhatsApp anfragen
+                      <MessageSquare size={14} /> Erfahrungsbericht per {messageApp(contactWay)} anfragen
                     </a>
                   )}
                 </div>
@@ -1204,7 +1203,7 @@ const depositDateMut = useMutation({
           </>)}
 
           {activeTab === "communication" && (<>
-          <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6"><CustomerLanguageField bookingId={id} /></div>
+          <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6 grid gap-4 md:grid-cols-2"><CustomerLanguageField bookingId={id} /><ContactWayField bookingId={id} /></div>
           <AppointmentPanel bookingId={id} guestName={booking.guest_name} />
           <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
           {/* PERSÖNLICHE NACHRICHT — separat versendbar */}
