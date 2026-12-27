@@ -1,6 +1,7 @@
 export const APPOINTMENT_FILTERS = {
   alle: { label: "Alle", empty: "Keine Termine vorhanden." },
   neu: { label: "Neu", empty: "Keine neuen Anfragen." },
+  neuer_termin: { label: "Neuer Termin", empty: "Niemand wartet auf einen neuen Termin." },
   umplanen: { label: "Umplanen", empty: "Keine Termine zum Umplanen." },
   storniert: { label: "Storniert", empty: "Keine stornierten Termine." },
   wartend: { label: "Anzahlung offen", empty: "Keine offenen Anzahlungen." },
@@ -18,10 +19,16 @@ type InboxBooking = {
   deposit_exemption_reason?: string | null;
 };
 
+/** Bisheriger Termin ist frei, ein Ersatztermin fehlt noch: eigener Bereich, zählt nicht als „Offen“. */
+export function needsNewAppointment(booking: { status: string }) {
+  return booking.status === "open";
+}
+
 export function matchesAppointmentFilter(booking: InboxBooking, filter: AppointmentFilter) {
   if (filter === "alle") return booking.status !== "confirmed";
   switch (filter) {
     case "neu": return booking.status === "pending";
+    case "neuer_termin": return needsNewAppointment(booking);
     case "umplanen": return booking.status === "rescheduling";
     case "storniert": return booking.status === "cancelled";
     case "wartend": return booking.status === "waiting_deposit";

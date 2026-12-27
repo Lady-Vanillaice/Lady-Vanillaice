@@ -11,7 +11,7 @@ import { updateBookingOnsitePayment } from "@/lib/rest-payment.functions";
 import { offerCountdown } from "@/components/admin/countdown-offer";
 import { PageHeader } from "@/components/site/PageHeader";
 import { BookingCard, type Booking, type Slot } from "@/components/admin/admin-shared";
-import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, statusBucket, type AppointmentFilter, type StatusTab } from "@/lib/appointment-inbox";
+import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, needsNewAppointment, statusBucket, type AppointmentFilter, type StatusTab } from "@/lib/appointment-inbox";
 import { ArrowLeft, Plus, X, CheckCircle2 } from "lucide-react";
 
 const TAB_META: Record<StatusTab, { label: string; empty: string }> = {
@@ -111,7 +111,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
     queryFn: async (): Promise<Booking[]> => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id, slot_id, guest_name, guest_email, guest_phone, duration, duration_minutes, requested_start, message, status, admin_note, anzahlung_paid, deposit_exemption_reason, completed_at, cash_received_at, fully_paid, created_at")
+        .select("id, slot_id, guest_name, guest_email, guest_phone, duration, duration_minutes, requested_start, studio_override, message, status, admin_note, anzahlung_paid, deposit_exemption_reason, completed_at, cash_received_at, fully_paid, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Booking[];
@@ -187,7 +187,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
   const searched = kindFiltered.filter((b) => matchesAppointmentSearch(b, search));
   const isActionableInboxBooking = (booking: Booking) => {
     const bucket = statusBucket(booking);
-    return booking.status !== "confirmed" && (bucket === "offen" || bucket === "wartend");
+    return booking.status !== "confirmed" && !needsNewAppointment(booking) && (bucket === "offen" || bucket === "wartend");
   };
   const inboxCounts = Object.fromEntries(
     (Object.keys(APPOINTMENT_FILTERS) as AppointmentFilter[]).map((filter) => [
@@ -246,7 +246,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
                   </button>
                 ))}
               </div>
-              <p className="mb-6 text-xs text-vanilla/55">„Offen“ zeigt nur Anfragen, Umplanungen und offene Anzahlungen, die noch bearbeitet werden müssen. Stornierte, abgelehnte und ältere Fälle bleiben über ihre Statusfilter erreichbar.</p>
+              <p className="mb-6 text-xs text-vanilla/55">„Offen“ zeigt nur Anfragen, Umplanungen und offene Anzahlungen, die noch bearbeitet werden müssen. Wer einen Ersatztermin braucht, steht unter „Neuer Termin“. Stornierte, abgelehnte und ältere Fälle bleiben über ihre Statusfilter erreichbar. Ist der Tag vorbei und keine Anzahlung da, wird die Anfrage automatisch abgelehnt (ohne Mail). Tippe auf eine Karte, um alles zu sehen.</p>
             </>
           )}
           {!isInbox && <div className="mb-6 flex flex-wrap gap-2">

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { statusBucket, type StatusBooking } from "@/lib/appointment-inbox";
+import { needsNewAppointment, statusBucket, type StatusBooking } from "@/lib/appointment-inbox";
 import { listCamInterest } from "@/lib/cam-interest.functions";
 import { listAdminChats } from "@/lib/chat.functions";
 import { listPhotoshootRequests } from "@/lib/photoshooting.functions";
@@ -47,10 +47,12 @@ export function useOpenRequests() {
 
   const openBookings = (bookingsQ.data ?? []).filter((b) => statusBucket(b) === "offen");
   const custom = openBookings.filter((b) => b.duration === "Custom Content").length;
+  // Wie auf der Seite „Termin-Anfragen“: „Neuer Termin“ zählt nicht als offen.
+  const termine = openBookings.filter((b) => b.duration !== "Custom Content" && !needsNewAppointment(b)).length;
   const openPrograms = (programQ.data ?? []).filter((r) => r.status === "open");
   const counts = {
     chat: (chatsQ.data ?? []).filter((c) => c.unread > 0).length,
-    termine: openBookings.length - custom,
+    termine,
     custom,
     cam: (camQ.data ?? []).filter((e) => e.status === "waiting").length,
     vorbereitung: (prepQ.data ?? []).filter((r) => r.status === "open").length,
