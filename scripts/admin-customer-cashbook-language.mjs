@@ -20,19 +20,7 @@ apply(
   "editable customer name server function",
 );
 
-const bookingAdmin = "src/routes/_authenticated/admin.buchung.$id.tsx";
-apply(bookingAdmin, `  updateBookingNote,\n  updateBookingSchedule,`, `  updateBookingNote,\n  updateBookingGuestName,\n  updateBookingSchedule,`, "name updater import");
-apply(bookingAdmin, `  const saveNote = useServerFn(updateBookingNote);\n  const saveSchedule = useServerFn(updateBookingSchedule);`, `  const saveNote = useServerFn(updateBookingNote);\n  const saveGuestName = useServerFn(updateBookingGuestName);\n  const saveSchedule = useServerFn(updateBookingSchedule);`, "name updater binding");
-apply(bookingAdmin, `  const [note, setNote] = useState("");\n  const [noteSaved, setNoteSaved] = useState(false);`, `  const [note, setNote] = useState("");\n  const [noteSaved, setNoteSaved] = useState(false);\n  const [guestName, setGuestName] = useState("");\n  const [guestNameSaved, setGuestNameSaved] = useState(false);`, "name state");
-apply(bookingAdmin, `      const b = detailQ.data.booking as {\n  admin_note: string | null;`, `      const b = detailQ.data.booking as {\n  guest_name: string;\n  admin_note: string | null;`, "name detail type");
-apply(bookingAdmin, `      setNote(b.admin_note ?? "");\n      setConfirmationNote(b.confirmation_note ?? "");`, `      setGuestName(b.guest_name ?? "");\n      setNote(b.admin_note ?? "");\n      setConfirmationNote(b.confirmation_note ?? "");`, "name initialization");
-apply(bookingAdmin, `  const noteMut = useMutation({`, `  const guestNameMut = useMutation({\n    mutationFn: () => saveGuestName({ data: { id, guest_name: guestName.trim() } }),\n    onSuccess: () => {\n      setGuestNameSaved(true);\n      setTimeout(() => setGuestNameSaved(false), 2500);\n      qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });\n      qc.invalidateQueries({ queryKey: ["admin-bookings"] });\n      qc.invalidateQueries({ queryKey: ["cashbook"] });\n      router.invalidate();\n    },\n  });\n\n  const noteMut = useMutation({`, "name mutation");
-apply(
-  bookingAdmin,
-  `              <div className="text-vanilla font-medium mb-1">\n                {booking.guest_name}\n              </div>\n              <a`,
-  `              <div className="space-y-2 mb-3">\n                <label className="block text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45">Kundenname / vollständiger Name</label>\n                <div className="flex gap-2">\n                  <input value={guestName} onChange={(event) => setGuestName(event.target.value)} maxLength={120} className="luxe-input flex-1" placeholder="Name oder Pseudonym" />\n                  <button type="button" onClick={() => guestNameMut.mutate()} disabled={!guestName.trim() || guestNameMut.isPending} className="btn-outline-gold !py-2 !px-3 !text-[0.6rem] disabled:opacity-40">\n                    {guestNameMut.isPending ? "Speichere…" : guestNameSaved ? "✓" : "Speichern"}\n                  </button>\n                </div>\n                {guestNameMut.error instanceof Error && <p className="text-xs text-bordeaux">{guestNameMut.error.message}</p>}\n              </div>\n              <a`,
-  "editable customer name UI",
-);
+// Die Seite admin.buchung.$id.tsx enthält diese Änderungen seit 27.12.2026 direkt im Quelltext.
 
 const cashbook = "src/routes/_authenticated/admin.kassenbuch.tsx";
 apply(

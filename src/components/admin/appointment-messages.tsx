@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, ChevronDown, Copy, ExternalLink, Mail, MessageSquare, Send, X } from "lucide-react";
+import { CalendarCheck, Check, ChevronDown, Copy, ExternalLink, Mail, MailCheck, MessageSquare, Send, X } from "lucide-react";
 import { getAdminAppointment, saveAppointmentExtraTasks, sendAdminAppointmentChat } from "@/lib/appointment-page.functions";
+import { FoldCard } from "@/components/admin/fold-card";
 import { useMarkCountdownSent } from "@/components/admin/countdown-todo";
 import { previewEmail } from "@/lib/booking.functions";
 import { messageApp, messageLink } from "@/lib/customer-contact";
@@ -28,7 +29,7 @@ export function AppointmentBadges({ bookingId, onOpen }: { bookingId: string; on
     <>
       {data.confirmed && <span className="px-2 py-1 bg-green-700/30 text-green-200">Kunde kommt ✓</span>}
       {data.unread > 0 && (
-        <button type="button" onClick={onOpen} className="px-2 py-1 bg-bordeaux text-vanilla uppercase tracking-[0.14em]">
+        <button type="button" onClick={onOpen} className="px-2 py-1 bg-bordeaux text-vanilla">
           {data.unread} neue Nachricht{data.unread === 1 ? "" : "en"}
         </button>
       )}
@@ -77,17 +78,43 @@ export function AppointmentPanel({ bookingId, guestName }: { bookingId: string; 
     if (data?.chatId && data.unread > 0) markRead({ data: { id: data.chatId } }).then(refresh).catch(() => {});
   }, [messageCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isLoading) return <div className="bg-card border border-champagne/15 p-5 mb-6 text-sm text-vanilla/60">Termin-Seite wird geladen…</div>;
-  if (q.error) return <div className="bg-card border border-champagne/15 p-5 mb-6 text-sm text-red-300">{(q.error as Error).message}</div>;
-  if (!data) return <div className="bg-card border border-champagne/15 p-5 mb-6 text-sm text-vanilla/60">Sobald ein Termin eingetragen ist, gibt es hier den Link für den Kunden.</div>;
+  if (q.isLoading) return <div className="bg-card border border-champagne/15 p-4 mb-3 text-sm text-vanilla/60">Termin-Seite wird geladen…</div>;
+  if (q.error) return <div className="bg-card border border-champagne/15 p-4 mb-3 text-sm text-red-300">{(q.error as Error).message}</div>;
+  if (!data) return <div className="bg-card border border-champagne/15 p-4 mb-3 text-sm text-vanilla/60">Sobald ein Termin eingetragen ist, gibt es hier den Link für den Kunden.</div>;
 
   const extras = data.extraTasks;
+  const needsLink = !data.hasEmail && data.fixedUpcoming && !data.linkSent;
+  const done = data.tasks.filter((task) => task.done).length;
+  const pageInfo = needsLink ? "Link noch nicht geschickt"
+    : [data.tasks.length ? `${done} von ${data.tasks.length} erledigt` : "", data.confirmed ? "er hat zugesagt" : ""].filter(Boolean).join(" · ") || "Link, Countdown und Aufgaben";
 
   return (
     <>
-      <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6">
-        <h2 className="font-display text-xl text-vanilla">Termin-Seite für den Kunden</h2>
-        <p className="mt-1 text-sm text-vanilla/60">Mit Countdown, Ort und Aufgaben. {data.hasEmail ? "Der Link steht automatisch in deinen E-Mails an ihn." : "Er hat keine E-Mail hinterlegt, schick ihm den Link selbst."}</p>
+      <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-3">
+        <h2 className="font-display text-xl text-vanilla">Chat mit {guestName}</h2>
+        {messageCount === 0 ? (
+          <p className="mt-1 text-sm text-vanilla/60">Noch keine Nachrichten.</p>
+        ) : (
+          <div ref={listRef} className="mt-3 max-h-96 space-y-2 overflow-y-auto">
+            {data.messages.map((m) => (
+              <div key={m.id} className={`flex ${m.from === "admin" ? "justify-end" : "justify-start"}`}>
+                <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 text-sm text-vanilla ${m.from === "admin" ? "bg-champagne/15" : "border border-champagne/20 bg-background"}`}>
+                  {m.text}
+                  <div className="mt-1 text-[0.7rem] text-vanilla/50">{m.from === "admin" ? "Du · " : ""}{when(m.at)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim() && !chatMut.isPending) chatMut.mutate(); }}>
+          <textarea aria-label="Chat-Nachricht" className="input-luxe w-full resize-none !text-base" rows={2} maxLength={4000} placeholder="Nachricht schreiben…" value={text} onChange={(e) => { setText(e.target.value); setInfo(null); }} />
+          <button type="submit" aria-label="Senden" disabled={chatMut.isPending || !text.trim()} className="btn-gold !px-4 !py-3.5 disabled:opacity-40"><Send size={18} /></button>
+        </form>
+        {info && <p role="status" className="mt-2 text-sm text-champagne">{info}</p>}
+        {chatMut.error && <p role="alert" className="mt-2 text-sm text-red-300">{(chatMut.error as Error).message}</p>}
+      </div>
+      <FoldCard icon={CalendarCheck} title="Termin-Seite für den Kunden" info={pageInfo} tone={needsLink ? "warn" : data.confirmed ? "good" : "normal"} defaultOpen={needsLink}>
+        <p className="text-sm text-vanilla/60">Mit Countdown, Ort und Aufgaben. {data.hasEmail ? "Der Link steht automatisch in deinen E-Mails an ihn." : "Er hat keine E-Mail hinterlegt, schick ihm den Link selbst."}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
           <button type="button" onClick={() => navigator.clipboard?.writeText(data.url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); })} className="flex items-center justify-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10">
             {copied ? <Check size={14} className="shrink-0" /> : <Copy size={14} className="shrink-0" />} {copied ? "Kopiert" : "Kopieren"}
@@ -131,31 +158,7 @@ export function AppointmentPanel({ bookingId, guestName }: { bookingId: string; 
           </form>
         )}
         {tasksMut.error && <p role="alert" className="mt-2 text-sm text-red-300">{(tasksMut.error as Error).message}</p>}
-      </div>
-
-      <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6">
-        <h2 className="font-display text-xl text-vanilla">Chat mit {guestName}</h2>
-        {messageCount === 0 ? (
-          <p className="mt-1 text-sm text-vanilla/60">Noch keine Nachrichten. Er kann dir auf seiner Termin-Seite schreiben, oder du fängst an.</p>
-        ) : (
-          <div ref={listRef} className="mt-3 max-h-96 space-y-2 overflow-y-auto">
-            {data.messages.map((m) => (
-              <div key={m.id} className={`flex ${m.from === "admin" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 text-sm text-vanilla ${m.from === "admin" ? "bg-champagne/15" : "border border-champagne/20 bg-background"}`}>
-                  {m.text}
-                  <div className="mt-1 text-[0.7rem] text-vanilla/50">{m.from === "admin" ? "Du · " : ""}{when(m.at)}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim() && !chatMut.isPending) chatMut.mutate(); }}>
-          <textarea aria-label="Chat-Nachricht" className="input-luxe w-full resize-none !text-base" rows={2} maxLength={4000} placeholder="Nachricht schreiben…" value={text} onChange={(e) => { setText(e.target.value); setInfo(null); }} />
-          <button type="submit" aria-label="Senden" disabled={chatMut.isPending || !text.trim()} className="btn-gold !px-4 !py-3.5 disabled:opacity-40"><Send size={18} /></button>
-        </form>
-        {info && <p role="status" className="mt-2 text-sm text-champagne">{info}</p>}
-        {chatMut.error && <p role="alert" className="mt-2 text-sm text-red-300">{(chatMut.error as Error).message}</p>}
-      </div>
+      </FoldCard>
     </>
   );
 }
@@ -230,14 +233,19 @@ export function SentEmailItem({ email, onRetry, retrying }: { email: SentEmail; 
 export function SentEmailList({ emails, onRetry, retrying }: { emails: SentEmail[]; onRetry: (id: string) => void; retrying: boolean }) {
   const [all, setAll] = useState(false);
   const list = emails.filter((e) => e.template_name !== "booking-notification");
+  const failed = list.filter((e) => !["sent", "pending"].includes(e.status)).length;
   return (
-    <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6">
-      <h2 className="font-display text-xl text-vanilla">Verschickte E-Mails</h2>
-      <p className="mt-1 mb-3 text-sm text-vanilla/60">{list.length ? "Antippen, um den Text zu lesen, den er bekommen hat." : "An diesen Kunden ging noch keine E-Mail raus."}</p>
+    <FoldCard
+      icon={MailCheck}
+      title="Verschickte E-Mails"
+      info={failed ? `${failed} nicht angekommen` : list.length ? `${list.length} verschickt, zuletzt ${when(list[0].created_at)}` : "Noch keine"}
+      tone={failed ? "warn" : "normal"}
+    >
+      <p className="mb-3 text-sm text-vanilla/60">{list.length ? "Antippen, um den Text zu lesen, den er bekommen hat." : "An diesen Kunden ging noch keine E-Mail raus."}</p>
       <div className="space-y-2">
         {(all ? list : list.slice(0, 5)).map((e) => <SentEmailItem key={e.id} email={e} onRetry={onRetry} retrying={retrying} />)}
       </div>
       {!all && list.length > 5 && <button type="button" onClick={() => setAll(true)} className="mt-3 text-sm text-champagne underline underline-offset-4">Alle {list.length} anzeigen</button>}
-    </div>
+    </FoldCard>
   );
 }

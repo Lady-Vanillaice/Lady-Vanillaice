@@ -23,8 +23,7 @@ export function PrivateBookingLocation({ bookingId, children, studioPending = fa
     setDraft({ ...location, [field]: value });
   };
   return (
-    <section className="bg-card border border-champagne/15 p-6 mb-6" aria-labelledby="private-location-title">
-      <h2 id="private-location-title" className="text-base text-champagne mb-2">Terminort für diese Buchung</h2>
+    <section aria-label="Terminort für diese Buchung">
       {query.isPending ? <p role="status">Private Angaben werden geladen…</p> : query.isError ? (
         <div role="alert"><p>Die privaten Angaben konnten nicht geladen werden.</p><button type="button" onClick={() => query.refetch()} className="btn-outline-gold mt-2">Erneut versuchen</button></div>
       ) : (
