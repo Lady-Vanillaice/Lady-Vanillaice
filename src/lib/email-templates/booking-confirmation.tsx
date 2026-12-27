@@ -61,7 +61,7 @@ const Email = ({ lang, guestName, wishDate, duration, message, chatUrl }: Props)
           <Heading as="h2" style={h2}>{t(lang, 'Absagebedingungen', 'Cancellation terms')}</Heading>
           <Section style={card}>
             <Text style={row}>{t(lang, '♦️ Bis 48 Stunden vor Termin: Anzahlung bleibt erhalten und kann einmalig angerechnet werden.', '♦️ Up to 48 hours before the appointment: your deposit is kept and can be credited once.')}</Text>
-            <Text style={row}>{t(lang, '♦️ Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten: Anzahlung verfällt.', '♦️ Cancellation less than 48 hours before, no-show or a delay of 20 minutes or more: the deposit is forfeited.')}</Text>
+            <Text style={row}>{t(lang, '♦️ Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten: Der gesamte vereinbarte Tribut ist zu zahlen. Deine Anzahlung wird darauf angerechnet.', '♦️ Cancellation less than 48 hours before, no-show or a delay of 20 minutes or more: the full agreed tribute is payable. Your deposit is credited towards it.')}</Text>
             <Text style={row}>{t(lang, '♦️ Eine Rückerstattung ist ausgeschlossen.', '♦️ Refunds are not possible.')}</Text>
           </Section>
 
