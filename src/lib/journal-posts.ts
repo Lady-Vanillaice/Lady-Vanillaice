@@ -13,6 +13,8 @@ export type JournalPost = {
     | { type: "ul"; items: string[] }
     | { type: "ol"; items: string[] }
     | { type: "quote"; text: string }
+    // Zeigt immer die gerade freien Duo-Termine aus dem Kalender.
+    | { type: "duo-termine" }
     | { type: "dl"; items: { term: string; definition: string }[] }
   >;
 };

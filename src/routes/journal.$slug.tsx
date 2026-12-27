@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { PageHeader } from "../components/site/PageHeader";
 import { getPostBySlug, getSortedPosts, type JournalPost } from "../lib/journal-posts";
 import { useTr, useLang } from "@/i18n";
+import { DuoTermineList } from "@/components/site/duo-termine";
 import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
 import { useState } from "react";
 import { ImageDown } from "lucide-react";
@@ -115,6 +116,8 @@ function renderBlock(block: JournalPost["content"][number], i: number) {
           „{block.text}"
         </blockquote>
       );
+    case "duo-termine":
+      return <DuoTermineList key={i} inBlog />;
     case "dl":
       return (
         <dl key={i} className="mt-6 space-y-5">

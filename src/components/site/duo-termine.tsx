@@ -103,7 +103,8 @@ export function useDuoTermine() {
   return { ...q, termine: duoTermineFrom(q.data as PublicDay[] | undefined) };
 }
 
-export function DuoTermineList() {
+/** inBlog: im Blogbeitrag gibt es kein Formular darunter, deshalb Link zur Duo-Seite. */
+export function DuoTermineList({ inBlog = false }: { inBlog?: boolean } = {}) {
   const tr = useTr();
   const { lang } = useLang();
   const { termine, isLoading } = useDuoTermine();
@@ -127,7 +128,7 @@ export function DuoTermineList() {
     }).format(new Date(`${dayKey}T12:00:00.000Z`));
 
   return (
-    <div id="duo-termine" className="scroll-mt-28 mb-14">
+    <div id="duo-termine" className={inBlog ? "scroll-mt-28 mt-8" : "scroll-mt-28 mb-14"}>
       <div className="flex items-center gap-3 mb-4 text-champagne">
         <CalendarDays size={20} strokeWidth={1.2} />
         <h2 className="eyebrow">{tr("Aktuelle Duo-Termine", "Upcoming duo dates")}</h2>
@@ -137,7 +138,10 @@ export function DuoTermineList() {
         <p className="text-sm text-vanilla/50">{tr("Lade Termine…", "Loading dates…")}</p>
       ) : ordered.length === 0 ? (
         <p className="border border-dashed border-champagne/25 p-5 text-sm text-vanilla/60 leading-relaxed">
-          {tr(
+          {inBlog ? tr(
+            <>Gerade ist kein Duo-Termin frei. Auf der <a href="/duo-sessions" className="text-champagne hover:underline">Duo-Seite</a> kannst du dein Interesse hinterlegen, dann melde ich mich, sobald ein neuer Termin freigeschaltet ist.</>,
+            <>No duo date is available right now. Register your interest on the <a href="/duo-sessions" className="text-champagne hover:underline">duo page</a> and I'll get in touch as soon as a new date opens up.</>,
+          ) : tr(
             "Gerade ist kein Duo-Termin frei. Hinterlege unten dein Interesse — ich melde mich, sobald ein neuer Duo-Termin freigeschaltet ist.",
             "No duo date is available right now. Register your interest below — I'll get in touch as soon as a new duo date opens up.",
           )}
