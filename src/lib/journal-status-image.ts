@@ -133,7 +133,8 @@ export const createJournalStatusImage = createClientOnlyFn(async (post: JournalP
   const excerptCount = drawLines(ctx, excerptLines, width / 2, y, 47);
   y += excerptCount * 47 + 76;
 
-  const quoteBlock = post.content.find((block) => block.type === "quote");
+  // Letztes Zitat = Schlusssatz des Beitrags
+  const quoteBlock = [...post.content].reverse().find((block) => block.type === "quote");
   const quote = quoteBlock?.type === "quote" ? quoteBlock.text : null;
   if (quote) {
     const quoteLines = wrapText(ctx, `„${quote}“`, 720, 4);
