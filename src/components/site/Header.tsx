@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Crown, Menu, X } from "lucide-react";
+import { ChevronDown, Crown, Menu, X } from "lucide-react";
 import { LanguageSwitcher, useT, useTr } from "@/i18n";
 
 function Monogram() {
@@ -19,6 +19,7 @@ function Monogram() {
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const t = useT();
   const tr = useTr();
 
@@ -30,28 +31,56 @@ export function Header() {
     { to: "/online", label: t<string>("nav.online") },
   ] as const;
 
-  const mobileNav = [
-    { to: "/", label: t<string>("nav.home") },
+  // Aufklappmenü: das Wichtigste steht immer da, der Rest liegt in Gruppen.
+  const mainNav = [
     { to: "/ueber-mich", label: t<string>("nav.about") },
-    { to: "/leistungen", label: t<string>("nav.services") },
     { to: "/preise", label: t<string>("nav.prices") },
     { to: "/kalender", label: t<string>("nav.calendar") },
-    { to: "/online", label: t<string>("nav.online") },
-    { to: "/cam", label: tr("Cam-Sessions", "Cam sessions") },
-    { to: "/langzeiterziehung", label: tr("Langzeiterziehung", "Long-term training") },
-    { to: "/keyholding", label: "Keyholding" },
-    { to: "/vorbereitung", label: tr("Vorbereitung", "Preparation") },
-    { to: "/duo-sessions", label: t<string>("nav.duo") },
-    { to: "/content-dreh", label: t<string>("nav.contentDreh") },
-    { to: "/custom", label: t<string>("nav.custom") },
-    { to: "/fotoshooting", label: t<string>("nav.photoshoot") },
-    { to: "/getragene-waesche", label: tr("Getragene Wäsche", "Worn lingerie") },
-    { to: "/geschenke-wuensche", label: tr("Geschenke & Wünsche", "Gifts & Wishes") },
-    { to: "/erfahrungsberichte", label: t<string>("nav.reviews") },
+    { to: "/leistungen", label: t<string>("nav.services") },
+    { to: "/geschenke-wuensche", label: tr("Geschenke", "Gifts") },
     { to: "/journal", label: t<string>("nav.journal") },
-    { to: "/buchung", label: t<string>("nav.booking") },
+    { to: "/faq", label: t<string>("nav.faq") },
     { to: "/kontakt", label: t<string>("nav.contact") },
   ] as const;
+
+  const navGroups = [
+    {
+      id: "session",
+      label: "Session",
+      items: [
+        { to: "/vorbereitung", label: tr("Vorbereitung", "Preparation") },
+        { to: "/duo-sessions", label: "Duo" },
+        { to: "/erfahrungsberichte", label: t<string>("nav.reviews") },
+      ],
+    },
+    {
+      id: "online",
+      label: "Online",
+      items: [
+        { to: "/online", label: "Online" },
+        { to: "/cam", label: tr("Cam-Sessions", "Cam sessions") },
+        { to: "/keyholding", label: "Keyholding" },
+        { to: "/langzeiterziehung", label: tr("Langzeiterziehung", "Long-term training") },
+        { to: "/custom", label: t<string>("nav.custom") },
+        { to: "/content-dreh", label: tr("Content Dreh", "Content shoot") },
+        { to: "/fotoshooting", label: t<string>("nav.photoshoot") },
+      ],
+    },
+    {
+      id: "extras",
+      label: "Extras",
+      items: [
+        { to: "/getragene-waesche", label: tr("Getragene Wäsche", "Worn lingerie") },
+      ],
+    },
+  ] as const;
+
+  // Solange das Menü offen ist, wird der Chat-Knopf ausgeblendet (ChatWidget),
+  // damit er keinen Menüpunkt verdeckt.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-menu-open", open);
+    return () => document.documentElement.removeAttribute("data-menu-open");
+  }, [open]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -59,6 +88,11 @@ export function Header() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  const toggleMenu = () => {
+    setOpenGroup(null);
+    setOpen((v) => !v);
+  };
 
   return (
     <header
@@ -86,7 +120,7 @@ export function Header() {
           <button
             aria-label={t<string>("nav.openMenu")}
             aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
+            onClick={toggleMenu}
             className="text-vanilla p-2 hover:text-champagne transition"
           >
             {open ? <X size={22} /> : <Menu size={22} />}
@@ -97,7 +131,7 @@ export function Header() {
           <LanguageSwitcher />
           <button
             aria-label={t<string>("nav.openMenu")}
-            onClick={() => setOpen((v) => !v)}
+            onClick={toggleMenu}
             className="text-vanilla p-2 hover:text-champagne transition"
           >
             {open ? <X size={22} /> : <Menu size={22} />}
@@ -106,20 +140,55 @@ export function Header() {
       </div>
 
       {open && (
-        <div className="bg-[#111113] backdrop-blur-md border-t border-champagne/30 max-h-[calc(100vh-80px)] overflow-y-auto">
-          <nav className="container-luxe flex flex-col py-3">
-            {mobileNav.map((item) => (
+        <div className="bg-[#111113] backdrop-blur-md border-t border-champagne/30 max-h-[calc(100dvh-80px)] overflow-y-auto">
+          <nav className="container-luxe flex flex-col pt-3 pb-4">
+            {mainNav.map((item) => (
               <Link
-                key={`${item.to}${"hash" in item ? item.hash : ""}`}
+                key={item.to}
                 to={item.to}
-                hash={"hash" in item ? item.hash : undefined}
                 onClick={() => setOpen(false)}
-                className={`py-3.5 text-sm uppercase tracking-[0.2em] border-b border-champagne/15 ${item.to === "/kontakt" ? "text-champagne font-semibold" : "text-vanilla hover:text-champagne"}`}
+                className="py-3 text-sm uppercase tracking-[0.2em] border-b border-champagne/15 text-vanilla hover:text-champagne"
                 activeProps={{ className: "text-champagne" }}
               >
                 {item.label}
               </Link>
             ))}
+            {navGroups.map((group) => {
+              const expanded = openGroup === group.id;
+              return (
+                <div key={group.id} className="border-b border-champagne/15">
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={`menu-${group.id}`}
+                    onClick={() => setOpenGroup(expanded ? null : group.id)}
+                    className={`flex w-full items-center justify-between py-3 text-left text-sm uppercase tracking-[0.2em] hover:text-champagne ${expanded ? "text-champagne" : "text-vanilla"}`}
+                  >
+                    {group.label}
+                    <ChevronDown
+                      size={18}
+                      strokeWidth={1.5}
+                      className={`text-champagne transition-transform ${expanded ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {expanded && (
+                    <div id={`menu-${group.id}`} className="mb-3 ml-1 flex flex-col border-l border-champagne/40 pl-5">
+                      {group.items.map((item) => (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => setOpen(false)}
+                          className="py-2 text-[0.95rem] text-vanilla/85 hover:text-champagne"
+                          activeProps={{ className: "text-champagne" }}
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
         </div>
       )}

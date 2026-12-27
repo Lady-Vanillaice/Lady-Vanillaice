@@ -145,7 +145,7 @@ export function ChatWidget() {
   return (
     <>
       {!open && (
-        <div className="fixed bottom-5 right-5 z-40">
+        <div className="fixed bottom-5 right-5 z-40 [[data-menu-open]_&]:hidden">
           <button
             type="button"
             onClick={() => setOpen(true)}
