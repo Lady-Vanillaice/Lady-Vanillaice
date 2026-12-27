@@ -68,12 +68,15 @@ const hub = `function AdminHubPage() { /* Weitere Admin-Bereiche */
   })).filter(group => group.cards.length > 0);
 
   return <>
-    {/* Beginnt direkt mit dem Tagesüberblick; Schnell-Knöpfe, „Zur Website“ und „Abmelden“ stehen in AdminBottomNav unter „Mehr“. */}
+    {/* Beginnt direkt mit dem Tagesüberblick; Schnell-Knöpfe und „Abmelden“ stehen in AdminBottomNav unter „Mehr“. */}
     <section className="pt-28 pb-8 sm:pb-12"><div className="container-luxe max-w-6xl">
       <section className="mb-10">
-        <div className="mb-4">
-          <div className="eyebrow">Heute wichtig</div>
-          <h1 className="font-display text-2xl sm:text-3xl gold-text mt-1">Dein Tagesüberblick</h1>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="eyebrow">Heute wichtig</div>
+            <h1 className="font-display text-2xl sm:text-3xl gold-text mt-1">Dein Tagesüberblick</h1>
+          </div>
+          <HomepageButton />
         </div>
         <TodayFocus />
         <DashboardOverview />

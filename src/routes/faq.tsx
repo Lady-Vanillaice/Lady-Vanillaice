@@ -66,8 +66,8 @@ const extraFaqs: ExtraFaq[] = [
   },
   {
     category: "session",
-    de: { q: "Wie bereite ich mich vor und was bringe ich mit?", a: "Komm pünktlich und gepflegt. Leg den restlichen Betrag schon vorher in bar in einen Umschlag, denn Kartenzahlung ist vor Ort nicht möglich. Nach dem Vorgespräch hast du Zeit zum Duschen. Ob du für deine Wünsche etwas Eigenes mitbringen sollst, sage ich dir vorab." },
-    en: { q: "How do I prepare and what should I bring?", a: "Arrive on time and well groomed. Put the remaining amount in cash in an envelope beforehand, as card payment is not possible on site. After the preliminary talk you have time to shower. I will tell you in advance if you should bring anything of your own for your wishes." },
+    de: { q: "Wie bereite ich mich vor und was bringe ich mit?", a: "Komm pünktlich und gepflegt. Leg den restlichen Betrag schon vorher in bar in einen Umschlag, denn Kartenzahlung ist vor Ort nicht möglich. Wenn du dir Anal-Spiele wünschst, mach bitte vorab zu Hause eine Analdusche. Nach dem Vorgespräch hast du Zeit zum Duschen. Ob du für deine Wünsche etwas Eigenes mitbringen sollst, sage ich dir vorab." },
+    en: { q: "How do I prepare and what should I bring?", a: "Arrive on time and well groomed. Put the remaining amount in cash in an envelope beforehand, as card payment is not possible on site. If you would like anal play, please do an anal douche at home beforehand. After the preliminary talk you have time to shower. I will tell you in advance if you should bring anything of your own for your wishes." },
   },
   {
     category: "session",

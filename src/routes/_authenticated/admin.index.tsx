@@ -4,6 +4,7 @@ import { messageApp, messageLink } from "@/lib/customer-contact";
 import { whatsappNumber } from "@/lib/countdown-share";
 import { reviewText } from "@/lib/customer-texts";
 import { TodayFocus } from "@/components/admin/TodayFocus";
+import { HomepageButton } from "@/components/admin/homepage-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
