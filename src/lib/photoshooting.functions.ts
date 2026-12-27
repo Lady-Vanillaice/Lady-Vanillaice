@@ -67,6 +67,7 @@ export const submitPhotoshootRequest = createServerFn({ method: "POST" })
       console.error("Push fehlgeschlagen", err);
     }
 
+    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(supabaseAdmin as any, { name: data.name, email: data.email, topic: "Fotoshooting", details: data.shoot_type, adminPath: "/admin/fotoshooting" }); }
     return { success: true };
   });
 

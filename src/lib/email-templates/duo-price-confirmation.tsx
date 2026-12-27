@@ -11,6 +11,7 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import { ChatBox } from "./chat-box";
 import type { TemplateEntry } from "./registry";
 
 interface Props {
@@ -20,9 +21,11 @@ interface Props {
   message?: string;
   acceptUrl?: string;
   declineUrl?: string;
+  /** Persönlicher Chat-Link */
+  chatUrl?: string;
 }
 
-const Email = ({ guestName, wishDate, duration, message, acceptUrl, declineUrl }: Props) => (
+const Email = ({ guestName, wishDate, duration, message, acceptUrl, declineUrl, chatUrl }: Props) => (
   <Html lang="de" dir="ltr">
     <Head />
     <Preview>Deine unverbindliche Duo-Anfrage ist eingegangen.</Preview>
@@ -52,6 +55,7 @@ const Email = ({ guestName, wishDate, duration, message, acceptUrl, declineUrl }
             <Button href={declineUrl} style={declineButton}>Ich bin damit nicht einverstanden</Button>
           </Section>
         ) : null}
+        <ChatBox url={chatUrl} />
         <Hr style={hr} />
         <Heading as="h2" style={h2}>Deine Angaben</Heading>
         <Section style={card}>
@@ -76,6 +80,7 @@ export const template = {
     message: "Ich freue mich auf eine Duo-Session.",
     acceptUrl: "https://www.lady-vanillaice.com",
     declineUrl: "https://www.lady-vanillaice.com",
+    chatUrl: "https://www.lady-vanillaice.com/termin/0123456789abcdef01234567#chat",
   },
 } satisfies TemplateEntry;
 

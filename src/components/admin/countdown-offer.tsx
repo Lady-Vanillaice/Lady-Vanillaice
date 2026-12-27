@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, MessageSquare } from "lucide-react";
+import { useMarkCountdownSent } from "@/components/admin/countdown-todo";
 import { getAdminAppointment } from "@/lib/appointment-page.functions";
 import { whatsappLink } from "@/lib/countdown-share";
 
@@ -18,6 +19,7 @@ export function CountdownOfferHost() {
   const load = useServerFn(getAdminAppointment);
   const [ids, setIds] = useState<string[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
+  const mark = useMarkCountdownSent();
   useEffect(() => {
     const open = (event: Event) => { setCopied(null); setIds((event as CustomEvent<string[]>).detail); };
     window.addEventListener(EVENT, open);
@@ -37,7 +39,7 @@ export function CountdownOfferHost() {
     })),
   });
   // Kunden mit E-Mail haben den Link schon automatisch bekommen.
-  const guests = results.flatMap((q, i) => (q.data && q.data.fixedUpcoming && !q.data.hasEmail ? [{ id: ids[i]!, ...q.data }] : []));
+  const guests = results.flatMap((q, i) => (q.data && q.data.fixedUpcoming && !q.data.hasEmail && !q.data.linkSent ? [{ id: ids[i]!, ...q.data }] : []));
   if (!guests.length) return null;
   const close = () => setIds([]);
   return (
@@ -58,9 +60,13 @@ export function CountdownOfferHost() {
                 {copied === guest.id ? <Check size={15} className="shrink-0" /> : <Copy size={15} className="shrink-0" />} {copied === guest.id ? "Kopiert" : "Kopieren"}
               </button>
             </div>
+            <button type="button" disabled={mark.isPending} onClick={() => mark.mutate({ id: guest.id, sent: true }, { onSuccess: () => setIds((list) => list.filter((id) => id !== guest.id)) })} className="mt-2 flex w-full items-center justify-center gap-1.5 border border-champagne/40 px-2 py-3 text-sm text-champagne hover:bg-champagne/10 disabled:opacity-40">
+              <Check size={15} className="shrink-0" /> Ist geschickt
+            </button>
           </div>
         ))}
-        <button type="button" onClick={close} className="mt-4 w-full py-2.5 text-sm text-vanilla/70 underline underline-offset-4">Schließen</button>
+        {mark.error && <p role="alert" className="mt-2 text-sm text-red-300">{(mark.error as Error).message}</p>}
+        <button type="button" onClick={close} className="mt-4 w-full py-2.5 text-sm text-vanilla/70 underline underline-offset-4">Später (steht dann auf der Startseite)</button>
       </div>
     </div>
   );

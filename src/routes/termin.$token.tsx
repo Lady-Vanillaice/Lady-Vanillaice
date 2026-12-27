@@ -87,7 +87,7 @@ function AppointmentPage() {
             {view.phase === "reserved" && tr("Dein Termin ist vorgemerkt. Fest gebucht ist er, sobald deine Anzahlung da ist.", "Your appointment is on hold. It is booked as soon as your deposit has arrived.")}
             {view.phase === "past" && tr("Danke für deinen Besuch und dein Vertrauen.", "Thank you for your visit and your trust.")}
             {view.phase === "cancelled" && tr("Dieser Termin findet nicht statt. Wenn du Fragen hast, schreib mir hier.", "This appointment is not taking place. If you have questions, write to me here.")}
-            {view.phase === "open" && tr("Wir stimmen deinen Termin gerade noch ab. Sobald er feststeht, siehst du ihn hier.", "We are still arranging your appointment. You'll see it here once it is set.")}
+            {view.phase === "open" && tr("Deine Anfrage ist bei mir. Hier im Chat klären wir alles Weitere. Sobald ein Termin feststeht, siehst du ihn auch hier.", "I have received your request. We'll sort out everything else here in the chat. Once an appointment is set, you'll see it here too.")}
           </p>
         </header>
 

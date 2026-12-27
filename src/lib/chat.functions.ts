@@ -74,6 +74,7 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
     const now = new Date();
 
     let chat = data.id ? await readChat(bucket, data.id) : null;
+    const hadEmail = Boolean(chat?.email);
     if (data.website) {
       // Bot: so tun, als hätte es geklappt.
       return { id: data.id ?? newChatId(), name: data.name ?? "", hasEmail: false, profileRequested: false, messages: [] };
@@ -96,6 +97,11 @@ export const sendVisitorMessage = createServerFn({ method: "POST" })
     }
 
     await appendVisitorMessage(bucket, chat, data.text, en);
+    // Neue E-Mail-Adresse: sofort den persönlichen Chat-Link schicken.
+    if (chat.email && !hadEmail) {
+      const { sendChatWelcomeMail } = await import("./request-chat.server");
+      await sendChatWelcomeMail(chat);
+    }
     return visitorView(chat);
   });
 
@@ -124,10 +130,15 @@ export const sendVisitorProfile = createServerFn({ method: "POST" })
     const chat = bucket ? await readChat(bucket, data.id) : null;
     if (!bucket || !chat) throw new Error(en ? "Chat not found." : "Chat nicht gefunden.");
     if (chat.profile?.status !== "requested") return visitorView(chat);
+    const hadEmail = Boolean(chat.email);
     if (data.email?.trim() && !chat.email) chat.email = data.email.trim();
     applyProfileAnswers(chat, data);
     // Im Chatverlauf und in der Push-Nachricht steht nur, DASS geantwortet wurde.
     await appendVisitorMessage(bucket, chat, en ? "✓ I've answered your questions." : "✓ Ich habe deine Fragen beantwortet.", en);
+    if (chat.email && !hadEmail) {
+      const { sendChatWelcomeMail } = await import("./request-chat.server");
+      await sendChatWelcomeMail(chat);
+    }
     return visitorView(chat);
   });
 

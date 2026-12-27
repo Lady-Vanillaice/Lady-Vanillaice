@@ -155,6 +155,12 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         } catch (taskError) {
           console.error("Longterm task reminder failed", taskError);
         }
+        try {
+          const { sendCountdownTodoPush } = await import("@/lib/countdown-todo.server");
+          await sendCountdownTodoPush(supabaseAdmin);
+        } catch (countdownError) {
+          console.error("Countdown todo push failed", countdownError);
+        }
         let partnerSingles = 0;
         try {
           const { syncPartnerCalendar } = await import("@/lib/partner-sync.server");

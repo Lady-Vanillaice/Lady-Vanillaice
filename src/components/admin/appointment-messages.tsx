@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, ChevronDown, Copy, ExternalLink, Mail, MessageSquare, Send, X } from "lucide-react";
 import { getAdminAppointment, saveAppointmentExtraTasks, sendAdminAppointmentChat } from "@/lib/appointment-page.functions";
+import { useMarkCountdownSent } from "@/components/admin/countdown-todo";
 import { previewEmail } from "@/lib/booking.functions";
 import { whatsappLink } from "@/lib/countdown-share";
 import { markAdminChatRead } from "@/lib/chat.functions";
@@ -44,6 +45,7 @@ export function AppointmentPanel({ bookingId, guestName }: { bookingId: string; 
   const saveTasks = useServerFn(saveAppointmentExtraTasks);
   const sendChat = useServerFn(sendAdminAppointmentChat);
   const markRead = useServerFn(markAdminChatRead);
+  const markSent = useMarkCountdownSent();
   const [copied, setCopied] = useState(false);
   const [newTask, setNewTask] = useState("");
   const [text, setText] = useState("");
@@ -97,6 +99,12 @@ export function AppointmentPanel({ bookingId, guestName }: { bookingId: string; 
             <ExternalLink size={14} className="shrink-0" /> Ansehen
           </a>
         </div>
+        {!data.hasEmail && data.fixedUpcoming && (
+          <button type="button" disabled={markSent.isPending} onClick={() => markSent.mutate({ id: bookingId, sent: !data.linkSent })} className={`mt-2 flex w-full items-center justify-center gap-1.5 border px-2 py-2.5 text-sm disabled:opacity-40 ${data.linkSent ? "border-green-500/50 text-green-300" : "border-champagne/40 text-champagne hover:bg-champagne/10"}`}>
+            <Check size={14} className="shrink-0" /> {data.linkSent ? "Link ist geschickt (antippen zum Zurücknehmen)" : "Als geschickt abhaken"}
+          </button>
+        )}
+        {markSent.error && <p role="alert" className="mt-2 text-sm text-red-300">{(markSent.error as Error).message}</p>}
 
         {data.tasks.length > 0 && (
           <ul className="mt-4 space-y-2 border-t border-champagne/15 pt-4 text-sm">
@@ -162,6 +170,7 @@ const EMAIL_LABEL: Record<string, string> = {
   "personal-message": "Persönliche Nachricht",
   "contentdreh-reply": "Antwort zum Content-Dreh",
   "appointment-countdown": "Termin fix: Countdown-Link",
+  "chat-welcome": "Chat-Link für den Gast",
   "chat-reply": "Hinweis auf deine Chat-Antwort",
   "duo-price-confirmation": "Duo-Anfrage erhalten",
   "worn-items-offer": "Preisvorschlag Wäsche",

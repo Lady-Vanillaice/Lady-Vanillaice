@@ -195,7 +195,7 @@ export function ChatWidget() {
             {messages.length > 0 && !messages.some((m) => m.from === "admin") && (
               <p className="text-[0.7rem] text-vanilla/50 pt-1">
                 {chat?.hasEmail
-                  ? tr("Danke! Sobald ich antworte, bekommst du eine E-Mail.", "Thank you! You'll get an e-mail as soon as I reply.")
+                  ? tr("Danke! Den Link zu diesem Chat habe ich dir gerade per E-Mail geschickt. Sobald ich antworte, bekommst du auch eine E-Mail.", "Thank you! I've just e-mailed you the link to this chat. You'll also get an e-mail as soon as I reply.")
                   : tr("Danke! Schau später einfach wieder hier rein – meine Antwort erscheint in diesem Chat.", "Thank you! Just check back here later – my reply will appear in this chat.")}
               </p>
             )}
@@ -207,6 +207,9 @@ export function ChatWidget() {
                 <input className="input-luxe w-full !text-sm" placeholder={tr("Pseudonym *", "Pseudonym *")} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="nickname" />
                 <input className="input-luxe w-full !text-sm" type="email" placeholder={tr("E-Mail (optional)", "E-mail (optional)")} value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} autoComplete="email" />
               </div>
+            )}
+            {!chatId && (
+              <p className="text-[0.7rem] text-vanilla/60">{tr("Mit E-Mail bekommst du sofort deinen persönlichen Chat-Link zugeschickt.", "With your e-mail you'll get your personal chat link right away.")}</p>
             )}
             {/* Honeypot gegen Bots – für Menschen unsichtbar */}
             <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" name="website" />

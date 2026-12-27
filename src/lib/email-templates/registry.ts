@@ -16,6 +16,7 @@ import { template as wornItemsRequestTemplate } from './worn-items-request'
 import { template as wornItemsOfferTemplate } from './worn-items-offer'
 import { template as programRequestTemplate } from './program-request'
 import { template as chatReplyTemplate } from './chat-reply'
+import { template as chatWelcomeTemplate } from './chat-welcome'
 import { template as appointmentCountdownTemplate } from './appointment-countdown'
 import { template as adminLoginCodeTemplate } from './admin-login-code'
 
@@ -45,6 +46,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'worn-items-offer': wornItemsOfferTemplate,
   'program-request': programRequestTemplate,
   'chat-reply': chatReplyTemplate,
+  'chat-welcome': chatWelcomeTemplate,
   'appointment-countdown': appointmentCountdownTemplate,
   'admin-login-code': adminLoginCodeTemplate,
   'duo-price-confirmation': duoPriceConfirmationTemplate,

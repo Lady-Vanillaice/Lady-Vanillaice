@@ -43,7 +43,7 @@ function AdminChatPage() {
       <PageHeader
         eyebrow="Admin"
         title={<>Chat-<em className="font-script gold-text not-italic">Nachrichten</em></>}
-        intro="Hier landen alle Nachrichten aus dem Chat auf deiner Homepage. Nur du siehst sie. Antworte direkt hier – der Gast sieht die Antwort im Chat (und bekommt eine E-Mail, wenn er eine angegeben hat)."
+        intro="Hier landen alle Nachrichten aus dem Chat auf deiner Homepage. Wer eine Anfrage mit E-Mail schickt, bekommt seinen Chat-Link automatisch. Nur du siehst sie. Antworte direkt hier – der Gast sieht die Antwort im Chat (und bekommt eine E-Mail, wenn er eine angegeben hat)."
       />
       <section className="py-10 sm:py-14">
         <div className="container-luxe max-w-5xl">
@@ -73,7 +73,7 @@ function AdminChatPage() {
                         }`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium text-vanilla truncate">{c.name}{c.appointment && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Termin</span>}{c.profile?.status === "answered" && !c.customer && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Angaben da</span>}{c.customer && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Kunde</span>}</span>
+                          <span className="font-medium text-vanilla truncate">{c.name}{c.appointment && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Termin</span>}{c.request && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">{c.request.topic}</span>}{c.profile?.status === "answered" && !c.customer && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Angaben da</span>}{c.customer && <span className="ml-1.5 text-[0.6rem] font-normal text-champagne">Kunde</span>}</span>
                           <span className="text-[0.65rem] text-vanilla/45 shrink-0">{when(c.updated_at)}</span>
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-2">
@@ -197,6 +197,7 @@ function ChatDetail({ chat, onBack }: { chat: ChatRow; onBack: () => void }) {
             {chat.email ? <a href={`mailto:${chat.email}`} className="hover:text-champagne inline-flex items-center gap-1"><Mail size={11} /> {chat.email}</a> : <span>keine E-Mail angegeben</span>}
             <span>seit {when(chat.created_at)}</span>
             {chat.appointment && <Link to="/admin/buchung/$id" params={{ id: chat.appointment.bookingId }} className="text-champagne hover:underline">Zur Buchung</Link>}
+            {chat.request && <a href={chat.request.path} className="text-champagne hover:underline">Zur Anfrage: {chat.request.topic}</a>}
             {chat.lang === "en" && <span>Englisch</span>}
           </div>
         </div>

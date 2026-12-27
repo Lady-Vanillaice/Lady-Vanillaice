@@ -91,6 +91,12 @@ async function notifyAdmin(entry: CamInterestEntry) {
   }
 }
 
+async function startCamChat(entry: CamInterestEntry) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { startRequestChat } = await import("./request-chat.server");
+  await startRequestChat(supabaseAdmin as any, { name: entry.name, email: entry.email, topic: "Cam-Session", adminPath: "/admin/cam" });
+}
+
 export const joinCamInterest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => joinSchema.parse(input))
   .handler(async ({ data }) => {
@@ -102,6 +108,7 @@ export const joinCamInterest = createServerFn({ method: "POST" })
     const digits = (value: string | null | undefined) => (value ?? "").replace(/\D/g, "");
     const existing = entries.find((entry) => digits(entry.phone) === digits(phone));
     if (existing) {
+      const newEmail = Boolean(email) && email !== existing.email;
       // Erneute Anmeldung: wieder als „wartet“ markieren und Angaben aktualisieren.
       existing.name = data.name.trim();
       existing.email = email || existing.email;
@@ -110,6 +117,7 @@ export const joinCamInterest = createServerFn({ method: "POST" })
       existing.status = "waiting";
       await saveEntries(entries);
       await notifyAdmin(existing);
+      if (newEmail) await startCamChat(existing);
       return { ok: true, alreadyRegistered: true };
     }
     if (entries.length >= MAX_ENTRIES) throw new Error("Die Liste ist gerade voll. Bitte melde dich über Kontakt.");
@@ -125,6 +133,7 @@ export const joinCamInterest = createServerFn({ method: "POST" })
     };
     await saveEntries([...entries, entry]);
     await notifyAdmin(entry);
+    await startCamChat(entry);
     return { ok: true, alreadyRegistered: false };
   });
 

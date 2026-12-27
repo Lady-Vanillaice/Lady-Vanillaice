@@ -160,6 +160,7 @@ async function adminView(db: any, bookingId: string) {
     hasEmail: Boolean(share.realEmail(booking.guest_email)),
     phone: share.whatsappNumber(booking.guest_phone, booking.message),
     fixedUpcoming,
+    linkSent: pages.linkSent(page, view.start),
     shareText: share.countdownWhatsappText(view.guestName, view.start, fixedUpcoming, url),
     phase: view.phase,
     start: view.start,
@@ -178,6 +179,30 @@ export const getAdminAppointment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => adminView(await adminDb(context), data.id));
+
+/** Fixe Termine ohne E-Mail, bei denen der Countdown-Link noch per WhatsApp raus muss. */
+export const getCountdownTodos = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context);
+    const { listCountdownTodos } = await import("./countdown-todo.server");
+    return listCountdownTodos(db);
+  });
+
+/** Haken „ist geschickt“ (oder zurücknehmen). Nach dem Umplanen zählt er nicht mehr. */
+export const markCountdownSent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), sent: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const pages = await import("./appointment-page.server");
+    const booking = await pages.loadAppointmentBooking(db, data.id);
+    if (!booking) throw new Error("Buchung nicht gefunden.");
+    const page = await pages.ensureAppointmentPage(db, data.id);
+    page.linkSentStart = data.sent ? pages.bookingStart(booking) : null;
+    await pages.saveAppointmentPage(db, page);
+    return { ok: true };
+  });
 
 export const saveAppointmentExtraTasks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
