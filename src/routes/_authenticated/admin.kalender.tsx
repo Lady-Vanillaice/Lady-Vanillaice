@@ -26,6 +26,7 @@ import {
 import { useState } from "react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { JumpCalendar, scrollToId } from "@/components/admin/JumpCalendar";
+import { PartnerSinglesForDay } from "@/components/admin/partner-singles";
 import { DuoOverview } from "@/components/admin/duo-overview";
 import { PartnerSyncCard } from "@/components/admin/partner-sync-card";
 import {
@@ -418,6 +419,7 @@ function AdminKalenderPage() {
                 id={`kalender-tag-${group.dayKey}`}
                 className="scroll-mt-24 border border-champagne/15 bg-card"
               >
+                <PartnerSinglesForDay dayKey={group.dayKey} className="p-3 pb-0" />
                 <header className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-end sm:justify-between ${openDays.has(group.dayKey) ? "border-b border-champagne/15" : ""}`}>
                   <button
                     type="button"

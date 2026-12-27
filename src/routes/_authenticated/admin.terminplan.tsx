@@ -1,4 +1,5 @@
 import { isAwaitingConfirmation } from "@/lib/partner-sync";
+import { PartnerSinglesForDay, PartnerSinglesOtherDays } from "@/components/admin/partner-singles";
 import { PrepBanner } from "@/components/admin/prep-banner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { parseSessionType } from "@/lib/session-type";
@@ -207,6 +208,8 @@ function TerminplanPage() {
             </p>
           )}
 
+          <PartnerSinglesOtherDays shownDays={groups.map((g) => g.dayKey)} />
+
           <div className="space-y-8">
             {groups.map((g) => (
               <div key={g.dayKey} id={`terminplan-tag-${g.dayKey}`} className="scroll-mt-24">
@@ -224,6 +227,7 @@ function TerminplanPage() {
                     <DayPlanDownloadButton day={g.day} items={g.items} withProfiles />
                   </div>
                 </div>
+                <PartnerSinglesForDay dayKey={g.dayKey} className="mb-2" />
                 <div className="space-y-2">
                   {g.items.map((e) => (
                     <EntryCard key={e.id} e={e} closure={closures.get(e.id)} />

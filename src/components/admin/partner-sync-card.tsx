@@ -38,7 +38,7 @@ export function PartnerSyncCard() {
       <div>
         <span className="eyebrow block text-champagne">Verbunden mit Jolie Berrie</span>
         <p className="mt-1">
-          Bestätigt Jolie einen Termin an eurem Duo-Tag, steht er nach spätestens 10 Minuten in deinem Terminplan. Du bekommst eine Nachricht, trägst deinen Betrag ein und bestätigst ihn.
+          Bestätigt Jolie einen Duo-Termin mit dir, steht er kurz danach in deinem Terminplan. Du bekommst eine Nachricht, trägst deinen Betrag ein und bestätigst ihn. Hat Jolie an eurem Tag einen eigenen Termin, siehst du die Uhrzeit im Terminplan, im Kalender und auf dem Handy.
         </p>
         <p className="mt-1 text-xs text-vanilla/50">
           {time ? `Zuletzt abgeglichen: ${time} Uhr` : "Noch nicht abgeglichen"}
@@ -50,7 +50,7 @@ export function PartnerSyncCard() {
         )}
         {sync.data && !sync.data.lastError && (
           <p className="mt-1 text-xs text-emerald-300/80">
-            {sync.data.imported > 0 ? `${sync.data.imported} neue Termine eingetragen` : "Alles aktuell, nichts Neues"}
+            {sync.data.singles > 0 ? `Abgeglichen. Eigene Termine von Jolie an euren Tagen: ${sync.data.singles}` : "Alles aktuell, Jolie hat keine eigenen Termine an euren Tagen"}
           </p>
         )}
       </div>

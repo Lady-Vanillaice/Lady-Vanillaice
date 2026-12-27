@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Users } from "lucide-react";
+import { PartnerSinglesForDay } from "@/components/admin/partner-singles";
 import { supabase } from "@/integrations/supabase/client";
 import type { Slot } from "@/components/admin/admin-shared";
 
@@ -202,6 +203,7 @@ export function DuoOverview({
                   );
                 })}
               </ul>
+              <PartnerSinglesForDay dayKey={day.dayKey} className="mt-2" />
               {hasOpen && (
                 <button
                   type="button"

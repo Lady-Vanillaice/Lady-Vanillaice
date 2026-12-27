@@ -5,6 +5,7 @@ import { AMOUNT_HINT, AUTO_MESSAGE, AUTO_NOTE, checkAppointmentTime, insertAppoi
 import type { PartnerAppointmentInput } from "./partner-api.schema";
 import { bestName, bookingPhone, findKnownCustomer, isInternalMail, loadCrm, onlyNew, type KnownCustomer } from "./partner-crm";
 import { collectCustomerInfo } from "./partner-customer-info";
+import { forgetPartnerSingle, rememberPartnerSingle } from "./partner-singles.server";
 import { splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
 import { rememberCustomerProfile, rememberProfileAfterRename } from "./remember-customer-profile";
 import { parseSessionType, setSessionTypeInNote } from "./session-type";
@@ -130,6 +131,20 @@ export async function receivePartnerAppointment(db: any, input: PartnerAppointme
     linked = (ownRows as BookingRow[] | null)?.[0] ?? null;
     if (!linked) return { ergebnis: "unbekannt" as const };
   }
+
+  if (input.art === "single") {
+    // Jolies eigener Termin: nur die Uhrzeit merken, Kundendaten werden nicht gespeichert.
+    await rememberPartnerSingle(db, input);
+    if (linked && linked.status === "confirmed") {
+      await sendAdminPush({
+        title: "Jolie macht aus eurem Duo einen Single-Termin",
+        body: `${linked.guest_name} · ${when(startMs)}. Bitte prüfen und bei dir ändern.`,
+        url: `/admin/buchung/${linked.id}`, tag: `partner-api-${input.id}`,
+      });
+    }
+    return { ergebnis: "single_gemerkt" as const };
+  }
+  await forgetPartnerSingle(db, input.id);
   const url = linked ? `/admin/buchung/${linked.id}` : "/admin/terminplan";
 
   if (input.status === "abgesagt") {

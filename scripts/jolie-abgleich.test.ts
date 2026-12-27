@@ -3,6 +3,8 @@
 import { isAwaitingConfirmation } from "../src/lib/partner-sync";
 import { confirmPartnerBooking, listPartnerAppointments, receivePartnerAppointment } from "../src/lib/partner-api.server";
 import { partnerAppointmentSchema } from "../src/lib/partner-api.schema";
+import { listOwnSinglesForPartner, loadPartnerSingles } from "../src/lib/partner-singles.server";
+import { syncPartnerCalendar } from "../src/lib/partner-sync.server";
 import { partnerGuide } from "../src/lib/partner-guide";
 
 type Row = Record<string, any>;
@@ -17,7 +19,16 @@ const COLUMNS: Record<string, string[]> = {
 };
 const like = (pattern: string) =>
   new RegExp(`^${pattern.replace(/\\([%_\\])|([%_])|([.*+?^${}()|[\]])/g, (_m, esc, wild, special) => esc ? `\\${esc === "\\" ? "\\" : esc}`.replace(/\\([%_])/, "$1") : wild === "%" ? "[^]*" : wild === "_" ? "[^]" : `\\${special}`)}$`);
+const files: Record<string, string> = {};
 const db: any = {
+  storage: {
+    getBucket: async () => ({ data: { public: false }, error: null }),
+    from: () => ({
+      download: async (file: string) => files[file] === undefined
+        ? { data: null, error: { message: "Object not found" } } : { data: { text: async () => files[file] }, error: null },
+      upload: async (file: string, body: string) => { files[file] = body; return { error: null }; },
+    }),
+  },
   from(table: string) {
     if (!COLUMNS[table]) throw new Error(`Unbekannte Tabelle ${table}`);
     const filters: Array<(row: Row) => boolean> = [];
@@ -210,6 +221,47 @@ const tests: Record<string, () => Promise<Array<[string, boolean]>>> = {
       ["Bestätigung und Beträge gehen nicht zu Jolie", !/Bestätigung|450|"(bar|anzahlung)"/.test(JSON.stringify(item))],
     ];
   },
+  "Single-Termine gegenseitig sehen, nur Uhrzeiten": async () => {
+    const realFetch = globalThis.fetch;
+    let booked: Row[] = [];
+    globalThis.fetch = (async () => Response.json({ termine: [{ datum: DAY, raum: "Studio" }], gebucht: { [DAY]: booked } })) as typeof fetch;
+    const pushes: Row[] = ((globalThis as any).__jolieTestPush = []);
+    const clear = () => { for (const file of Object.keys(files)) delete files[file]; pushes.length = 0; };
+    const later = () => { const s = JSON.parse(files["partner-sync-jolie.json"]!); for (const e of Object.values<Row>(s.seen)) e.sinceMs = 0; files["partner-sync-jolie.json"] = JSON.stringify(s); };
+    const open = slot({ id: "s2", starts_at: `${DAY}T09:00:00Z`, ends_at: `${DAY}T17:00:00Z`, status: "open", duo_partner: "OPTIONAL_DUO::Jolie Berrie" });
+    try {
+      clear(); reset({ slots: [slot(), open], bookings: [booking()] });
+      booked = [{ von: 13, bis: 14 }, { von: 19, bis: 21 }];
+      await syncPartnerCalendar(db);
+      const waits = pushes.length === 0;
+      later(); await syncPartnerCalendar(db); await syncPartnerCalendar(db);
+      const singles = await loadPartnerSingles(db);
+      const once = pushes.length === 1 && tables.bookings!.length === 1 && tables.availability_slots!.length === 2;
+      const guess = singles.length === 1 && singles[0]!.startMs === Date.parse(`${DAY}T12:00:00Z`) && !singles[0]!.sicher && singles[0]!.frei;
+      const result = await send({ id: "s-1", art: "single", uhrzeit: "13:00", dauer_minuten: 60, name: "GEHEIM", tabus: "GEHEIM" });
+      const sure = await loadPartnerSingles(db);
+      const secret = !JSON.stringify([files, tables]).includes("GEHEIM") && tables.bookings!.length === 1;
+      tables.bookings!.push(booking({ id: "b2", slot_id: null, guest_name: "Eigener Gast", requested_start: `${DAY}T12:30:00Z`, duration_minutes: 60, admin_note: "Session-Art: Single" }));
+      const taken = (await loadPartnerSingles(db))[0]?.frei === false;
+      const mine = await listOwnSinglesForPartner(db);
+      const shared = await listPartnerAppointments(db);
+      await send({ id: "s-1", art: "single", status: "abgesagt" });
+      booked = []; await syncPartnerCalendar(db);
+      const gone = (await loadPartnerSingles(db)).length === 0;
+      clear(); reset({ slots: [slot({ is_duo: false, duo_partner: null })] });
+      await send({ id: "s-2", art: "single" });
+      const otherDay = (await loadPartnerSingles(db)).length === 0;
+      return [
+        ["Kommt vielleicht noch als Duo: erst abwarten", waits], ["Eine Nachricht, kein Termin angelegt", once],
+        ["Eigener Termin erkannt, Duo nicht doppelt", guess],
+        ["Als Single gemeldet", result.ergebnis === "single_gemerkt" && sure.length === 1 && sure[0]!.sicher],
+        ["Keine Kundendaten von Singles gespeichert", secret], ["Eigener Termin zur selben Zeit erkannt", taken],
+        ["Jolie sieht nur die Uhrzeit", JSON.stringify(mine) === JSON.stringify([{ datum: DAY, uhrzeit: "13:30", dauer_minuten: 60 }])],
+        ["Single steht nicht bei den Duo-Terminen", shared.length === 1 && shared[0]!.id === "b1"],
+        ["Abgesagter Single verschwindet", gone], ["Andere Tage bleiben privat", otherDay],
+      ];
+    } finally { globalThis.fetch = realFetch; clear(); }
+  },
   "Belegte Zeit, Verschiebung und Absage ändern nichts": async () => {
     const outcome = async (more: Row) => {
       reset({ slots: [slot(more)] });
@@ -233,7 +285,7 @@ const tests: Record<string, () => Promise<Array<[string, boolean]>>> = {
     reset({ slots: [slot()], bookings: [booking()] });
     const guide = partnerGuide("TEST");
     const fields = Object.keys((await listPartnerAppointments(db))[0] ?? { fehlt: 1 }).map((field) => [field, guide.includes(`"${field}"`)] as [string, boolean]);
-    return [...fields, ["Name ist immer dabei", guide.includes("Der Name muss immer dabei sein") && guide.includes('"name_fehlt"')], ["Kundenkartei und Bestätigung", guide.includes("KUNDENKARTEI") && guide.includes("Noch zu bestätigen")]];
+    return [...fields, ["Single-Zeiten", guide.includes('"art": "single"') && guide.includes('"single_zeiten"')], ["Name ist immer dabei", guide.includes("Der Name muss immer dabei sein") && guide.includes('"name_fehlt"')], ["Kundenkartei und Bestätigung", guide.includes("KUNDENKARTEI") && guide.includes("Noch zu bestätigen")]];
   },
 };
 

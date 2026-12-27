@@ -21,10 +21,11 @@ export const Route = createFileRoute("/api/public/partner-termine")({
           if (!(await authorized(request))) return json({ ok: false, fehler: "Schlüssel ungültig" }, 401);
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { listPartnerAppointments } = await import("@/lib/partner-api.server");
-          const termine = await listPartnerAppointments(supabaseAdmin);
+          const { listOwnSinglesForPartner } = await import("@/lib/partner-singles.server");
+          const [termine, single_zeiten] = await Promise.all([listPartnerAppointments(supabaseAdmin), listOwnSinglesForPartner(supabaseAdmin)]);
           // Nur die Anzahl ins Protokoll, nie Kundendaten.
-          console.log(`[partner-termine] GET ok, ${termine.length} Termine, ${termine.filter((t) => t.safeword).length} mit Safeword, ${termine.filter((t) => t.tabus).length} mit Tabus, ${termine.filter((t) => t.name).length} mit Name`);
-          return json({ ok: true, termine });
+          console.log(`[partner-termine] GET ok, ${termine.length} Termine, ${termine.filter((t) => t.safeword).length} mit Safeword, ${termine.filter((t) => t.tabus).length} mit Tabus, ${termine.filter((t) => t.name).length} mit Name, ${single_zeiten.length} Single-Zeiten`);
+          return json({ ok: true, termine, single_zeiten });
         } catch (error) {
           console.error("[partner-termine] GET", error instanceof Error ? error.message : "Fehler");
           return json({ ok: false, fehler: "Interner Fehler" }, 500);

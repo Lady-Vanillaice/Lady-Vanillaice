@@ -25,8 +25,17 @@ export const runPartnerSync = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const db = await adminDb(context);
     const { syncPartnerCalendar } = await import("./partner-sync.server");
-    const { imported, state } = await syncPartnerCalendar(db);
-    return { imported, lastOk: state.lastOk, lastError: state.lastError };
+    const { singles, state } = await syncPartnerCalendar(db);
+    return { singles, lastOk: state.lastOk, lastError: state.lastError };
+  });
+
+/** Jolies eigene Termine an gemeinsamen Tagen, nur Uhrzeiten. */
+export const listPartnerSingles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context);
+    const { loadPartnerSingles } = await import("./partner-singles.server");
+    return loadPartnerSingles(db);
   });
 
 /** Termin von Jolie bestätigen: Name, eigener Betrag und Anzahlung. */

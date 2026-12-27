@@ -1,8 +1,8 @@
 // Abgleich mit dem Kalender von Jolie Berrie (jolie-berrie.de).
-// Bestätigt Jolie an einem gemeinsamen Duo-Tag einen Termin, wird er hier
-// automatisch als Duo-Termin eingetragen und die Chefin bekommt eine Push.
-// Jolies Seite zeigt öffentlich nur Zeiten. Die Kundendaten schickt Jolies Admin
-// geschützt an /api/public/partner-termine (siehe partner-api.server.ts).
+// Duo-Termine schickt Jolies Admin mit allen Kundendaten geschützt an
+// /api/public/partner-termine (siehe partner-api.server.ts).
+// Ihre Seite zeigt öffentlich nur gebuchte Zeiten, ohne Single oder Duo. Passt zu einer
+// solchen Zeit hier kein Duo, gilt sie als Jolies eigener Termin (partner-singles.server.ts).
 import {
   AUTO_NAME, CONFIRM_LINE, PARTNER_KEYWORD, PARTNER_NAME, berlinDay, parsePartnerCalendar,
   type PartnerAppointment,
@@ -14,11 +14,17 @@ const BUCKET = "private-calendar-notes";
 const FILE = "partner-sync-jolie.json";
 const OPTIONAL_DUO_PREFIX = "OPTIONAL_DUO::";
 
-type SeenEntry = { startMs: number; bookingId: string | null; goneNotified?: boolean };
+type SeenEntry = {
+  startMs: number; bookingId: string | null; goneNotified?: boolean;
+  /** Seit wann bekannt, ob ein Duo dazu gehört und ob ein eigener Termin schon gemeldet ist. */
+  sinceMs?: number; duo?: boolean; singleNotified?: boolean;
+};
 export type PartnerSyncState = {
   lastOk: string | null;
   lastError: string | null;
   seen: Record<string, SeenEntry>;
+  /** Gebuchte Zeiten aus Jolies Kalender an gemeinsamen Tagen, Single und Duo gemischt. */
+  booked?: PartnerAppointment[];
 };
 
 const missing = (error: { statusCode?: string | number; code?: string; message?: string } | null) =>
@@ -39,31 +45,37 @@ async function derivedKey(label: string): Promise<string> {
 
 export async function loadPartnerSyncState(db: any): Promise<PartnerSyncState> {
   const empty: PartnerSyncState = { lastOk: null, lastError: null, seen: {} };
-  const { data, error } = await db.storage.from(BUCKET).download(FILE);
+  const parsed = await readPrivateJson<Partial<PartnerSyncState>>(db, FILE, {});
+  return { ...empty, ...parsed, seen: parsed.seen ?? {} };
+}
+
+export async function readPrivateJson<T>(db: any, file: string, empty: T): Promise<T> {
+  const { data, error } = await db.storage.from(BUCKET).download(file);
   if (missing(error)) return empty;
   // Nicht mit leerem Stand weitermachen: sonst kämen gelöschte Termine zurück.
   if (error || !data) throw new Error("Der Abgleich-Stand konnte nicht geladen werden.");
-  const parsed = JSON.parse(await data.text());
-  return { ...empty, ...parsed, seen: parsed?.seen ?? {} };
+  return (JSON.parse(await data.text()) as T) ?? empty;
 }
 
-async function savePartnerSyncState(db: any, state: PartnerSyncState) {
+const savePartnerSyncState = (db: any, state: PartnerSyncState) => writePrivateJson(db, FILE, state);
+
+export async function writePrivateJson(db: any, file: string, value: unknown) {
   const bucket = await db.storage.getBucket(BUCKET);
   if (missing(bucket.error)) await db.storage.createBucket(BUCKET, { public: false });
   else if (bucket.error || bucket.data?.public !== false) throw new Error("Der private Speicher ist nicht verfügbar.");
-  const { error } = await db.storage.from(BUCKET).upload(FILE, JSON.stringify(state), {
+  const { error } = await db.storage.from(BUCKET).upload(file, JSON.stringify(value), {
     contentType: "application/json", upsert: true, cacheControl: "0",
   });
   if (error) throw new Error("Der Abgleich-Stand konnte nicht gespeichert werden.");
 }
 
-async function fetchPartnerCalendar(): Promise<PartnerAppointment[]> {
+async function fetchPartnerCalendar(jointDays: Set<string>): Promise<PartnerAppointment[]> {
   const response = await fetch(`${SOURCE_URL}?v=${Date.now()}`, {
     signal: AbortSignal.timeout(8000),
     headers: { accept: "application/json" },
   });
   if (!response.ok) throw new Error(`Jolies Seite antwortet nicht (${response.status}).`);
-  const parsed = parsePartnerCalendar(await response.json(), Date.now());
+  const parsed = parsePartnerCalendar(await response.json(), Date.now(), jointDays);
   if (!parsed) throw new Error("Jolies Kalender hat ein unbekanntes Format.");
   return parsed;
 }
@@ -217,60 +229,53 @@ export async function checkAppointmentTime(
   };
 }
 
-export async function syncPartnerCalendar(db: any): Promise<{ imported: number; state: PartnerSyncState }> {
+/** Jolies Seite schickt Duo-Termine oft erst kurz nach dem Eintrag im öffentlichen Kalender. */
+const WAIT_FOR_DUO_MS = 15 * 60_000;
+
+export async function syncPartnerCalendar(db: any): Promise<{ singles: number; state: PartnerSyncState }> {
+  const { loadJointCalendar, loadPartnerSingles } = await import("./partner-singles.server");
+  const joint = await loadJointCalendar(db);
   const state = await loadPartnerSyncState(db);
-  let items: PartnerAppointment[];
   try {
-    items = await fetchPartnerCalendar();
+    state.booked = await fetchPartnerCalendar(joint.days);
   } catch (error) {
     state.lastError = error instanceof Error ? error.message : "Unbekannter Fehler";
     await savePartnerSyncState(db, state);
-    return { imported: 0, state };
+    return { singles: 0, state };
   }
+  state.lastOk = new Date().toISOString();
+  state.lastError = null;
+  for (const item of state.booked) {
+    const entry = (state.seen[item.key] ??= { startMs: item.startMs, bookingId: null, sinceMs: Date.now() });
+    delete entry.goneNotified;
+    entry.duo = joint.duos.some((duo) => duo.startMs < item.endMs && item.startMs < duo.endMs);
+  }
+  await savePartnerSyncState(db, state);
 
   const { sendAdminPush } = await import("./push-notifications.server");
-  const { loadHiddenDuoNames } = await import("./hidden-duo-names.server");
-  const hidden = await loadHiddenDuoNames();
-  let imported = 0;
-
-  for (const item of items) {
-    const known = state.seen[item.key];
-    if (known) {
-      delete known.goneNotified;
-      continue;
-    }
-    const { open, same, free } = await checkAppointmentTime(db, item, hidden);
-    let bookingId: string | null = null;
-    // Steht der Termin schon im Terminplan, ist nichts zu tun.
-    if (!same) {
-      if (free) {
-        bookingId = await insertAppointment(db, item, open);
-        imported += 1;
-        await sendAdminPush({
-          title: "Neuer Duo-Termin von Jolie: bitte bestätigen",
-          body: `${when(item.startMs)} ist reserviert, der Name fehlt noch. Bitte Name und deinen Betrag eintragen und bestätigen.`,
-          url: `/admin/buchung/${bookingId}`,
-          tag: `partner-${item.key}`,
-        });
-      } else {
-        await sendAdminPush({
-          title: "Jolie hat einen Duo-Termin",
-          body: `${when(item.startMs)} passt nicht zu deinem Kalender (dort steht schon etwas anderes). Bitte prüfen.`,
-          url: "/admin/terminplan",
-          tag: `partner-${item.key}`,
-        });
-      }
-    }
-    state.seen[item.key] = { startMs: item.startMs, bookingId };
+  const singles = await loadPartnerSingles(db, joint);
+  for (const single of singles) {
+    const known = Object.values(state.seen).filter((entry) => entry.startMs === single.startMs);
+    if (known.some((entry) => entry.singleNotified)) continue;
+    if (!single.sicher && !known.some((entry) => Date.now() - (entry.sinceMs ?? 0) >= WAIT_FOR_DUO_MS)) continue;
+    const entry = known[0] ?? (state.seen[`single|${single.startMs}`] = { startMs: single.startMs, bookingId: null });
+    entry.singleNotified = true;
     await savePartnerSyncState(db, state);
+    const end = new Date(single.endMs).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+    await sendAdminPush({
+      title: single.sicher ? "Jolie hat einen Single-Termin" : "Jolie hat einen eigenen Termin",
+      body: `${when(single.startMs)} bis ${end}. ${single.frei ? "Du kannst dir in dieser Zeit selbst einen Single-Termin eintragen." : "Du hast in dieser Zeit selbst einen Termin."}${single.sicher ? "" : " Falls es doch ein Duo mit dir ist, frag bitte kurz bei Jolie nach."}`,
+      url: "/admin/terminplan",
+      tag: `partner-single-${single.startMs}`,
+    });
   }
 
-  // Bei Jolie verschwunden: nie automatisch löschen, nur Bescheid geben.
-  const current = new Set(items.map((item) => item.key));
+  // Duo-Termin bei Jolie verschwunden: nie automatisch löschen, nur Bescheid geben.
+  const current = new Set(state.booked.map((item) => item.key));
   for (const [key, entry] of Object.entries(state.seen)) {
     if (entry.startMs < Date.now() - 24 * 3600_000) {
       delete state.seen[key];
-    } else if (!current.has(key) && !entry.goneNotified && entry.startMs > Date.now()) {
+    } else if (!current.has(key) && !entry.goneNotified && entry.startMs > Date.now() && (entry.duo || entry.bookingId)) {
       entry.goneNotified = true;
       await sendAdminPush({
         title: "Duo-Termin bei Jolie geändert",
@@ -280,9 +285,6 @@ export async function syncPartnerCalendar(db: any): Promise<{ imported: number; 
       });
     }
   }
-
-  state.lastOk = new Date().toISOString();
-  state.lastError = null;
   await savePartnerSyncState(db, state);
-  return { imported, state };
+  return { singles: singles.length, state };
 }

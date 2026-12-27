@@ -20,6 +20,7 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
 {
   "id": "eigene feste ID der Anfrage (Buchstaben, Zahlen, - und _, höchstens 64 Zeichen)",
   "status": "bestaetigt",
+  "art": "duo",
   "datum": "2027-01-28",
   "uhrzeit": "19:00",
   "dauer_minuten": 120,
@@ -40,15 +41,17 @@ Wenn Jolie im Admin auf „Bestätigen“ tippt und der Tag eine Duo-Session mit
 - Kennt Jolies Kartei den Namen auch nicht, Jolie im Admin einen Hinweis zeigen, dass der Name fehlt, und nach dem Eintragen dieselbe id noch einmal senden. Dasselbe gilt, wenn die Antwort "name_fehlt": true enthält.
 - Alle schon bestätigten kommenden Duo-Termine mit Lady Vanillaice einmal nachträglich senden, damit auch dort Name und Angaben ankommen.
 - Betrag und Anzahlung nicht mitschicken, die trägt jede selbst ein. Interne Vermerke auch nicht.
+- Hat Jolie an einem gemeinsamen Duo-Tag einen eigenen Single-Termin (nur sie allein), auch den senden, aber mit "art": "single" und nur mit id, status, datum, uhrzeit und dauer_minuten. Keine Kundendaten. Lady Vanillaice sieht dann nur die Uhrzeit und weiß, dass sie sich dort selbst einen Single-Termin eintragen kann. Schon bestätigte kommende Single-Termine an gemeinsamen Tagen einmal nachsenden.
 - Bei Absage oder Verschiebung dieselbe id noch einmal senden, bei Absage mit "status": "abgesagt".
-- Antwort: {"ok": true, "ergebnis": "..."}. Mögliche Werte: eingetragen, aktualisiert, konflikt (dort steht bei Lady Vanillaice schon etwas anderes), verschiebung_gemeldet, absage_gemeldet, bereits_abgesagt, vergangen, unbekannt. Bei „konflikt“ Jolie im Admin einen Hinweis zeigen.
+- Antwort: {"ok": true, "ergebnis": "..."}. Mögliche Werte: eingetragen, aktualisiert, konflikt (dort steht bei Lady Vanillaice schon etwas anderes), verschiebung_gemeldet, absage_gemeldet, bereits_abgesagt, vergangen, unbekannt, single_gemerkt. Bei „konflikt“ Jolie im Admin einen Hinweis zeigen.
 - Klappt das Senden nicht, später noch einmal versuchen. Doppelt senden mit derselben id ist kein Problem.
 - Im Anfrageformular ein eigenes Häkchen einbauen, das nur bei Duo-Sessions mit Lady Vanilla Ice erscheint, nicht vorab angekreuzt und Pflicht ist: „Ich bin damit einverstanden, dass meine Angaben zu dieser Duo-Session (Name, Kontakt, Vorlieben, Tabus, Safeword und Hinweise zur Gesundheit) auch an Lady Vanilla Ice gehen, damit wir uns beide vorbereiten können. Das kann ich jederzeit widerrufen.“ Die Datenschutzerklärung entsprechend ergänzen.
 - Falls das Anfrageformular noch kein Feld für Safeword und E-Mail hat, beide als freiwillige Felder ergänzen.
 
 2) LADY VANILLAICE → JOLIE
 Alle 10 Minuten per Cronjob (Hostinger) dieselbe Adresse per GET abrufen. Antwort:
-{"ok": true, "termine": [{"id", "jolie_id", "datum", "uhrzeit", "dauer_minuten", "ort", "name", "email", "whatsapp", "vorlieben", "tabus", "safeword", "gesundheit", "wuensche", "nachricht"}]}
+{"ok": true, "termine": [{"id", "jolie_id", "datum", "uhrzeit", "dauer_minuten", "ort", "name", "email", "whatsapp", "vorlieben", "tabus", "safeword", "gesundheit", "wuensche", "nachricht"}], "single_zeiten": [{"datum", "uhrzeit", "dauer_minuten"}]}
+- single_zeiten sind eigene Single-Termine von Lady Vanillaice an gemeinsamen Duo-Tagen. In Jolies Admin-Kalender am passenden Tag anzeigen, zum Beispiel „Lady Vanillaice: Single-Termin 13:00–14:00 Uhr, du kannst dir hier selbst einen Single-Termin eintragen“. Die Zeit bei Jolie nicht als belegt sperren, keinen Termin daraus machen, nicht öffentlich zeigen. Bei jedem Abruf die Liste durch die neue ersetzen.
 - Termine mit jolie_id gehören zu dem Termin mit dieser id bei Jolie. Keinen neuen anlegen, nur fehlende Angaben ergänzen.
 - Alle anderen als Duo-Termin „Noch zu bestätigen“ in Jolies Terminen eintragen (siehe Punkt 4) und die id merken, damit nichts doppelt entsteht. Gibt es zur selben Zeit schon denselben Termin, keinen zweiten anlegen.
 - Nie überschreiben: Was bei Jolie schon eingetragen ist, bleibt genau so stehen. Leere Felder ergänzen. Steht bei Vorlieben, Tabus oder Gesundheit schon ein anderer Text, den neuen darunter anfügen, falls er noch nicht enthalten ist. Ist die Zeit bei Jolie mit etwas anderem belegt, nichts ändern und Jolie einen Hinweis zeigen.

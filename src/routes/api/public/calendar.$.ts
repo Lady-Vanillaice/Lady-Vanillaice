@@ -170,6 +170,28 @@ export const Route = createFileRoute("/api/public/calendar/$")({
           lines.push("END:VEVENT");
         }
 
+        // Jolies eigene Termine an gemeinsamen Tagen, damit die Chefin sieht, wann sie frei für einen Single ist.
+        if (variant === "all" || variant === "duo") {
+          try {
+            const { loadPartnerSingles } = await import("@/lib/partner-singles.server");
+            for (const item of await loadPartnerSingles(supabaseAdmin)) {
+              lines.push("BEGIN:VEVENT");
+              lines.push(`UID:jolie-single-${item.startMs}@lady-vanillaice.com`);
+              lines.push(`DTSTAMP:${fmt(new Date())}`);
+              lines.push(`DTSTART:${fmt(new Date(item.startMs))}`);
+              lines.push(`DTEND:${fmt(new Date(item.endMs))}`);
+              lines.push(fold(`SUMMARY:${esc(`Jolie: ${item.sicher ? "Single-Termin" : "eigener Termin"}${item.frei ? " · du bist frei" : ""}`)}`));
+              lines.push(fold(`DESCRIPTION:${esc(`${item.frei ? "Du kannst dir in dieser Zeit selbst einen Single-Termin eintragen." : "Du hast in dieser Zeit selbst einen Termin."}${item.sicher ? "" : "\nVermutlich Single, Jolies Seite hat die Art nicht mitgeschickt."}`)}`));
+              lines.push("STATUS:CONFIRMED");
+              lines.push("TRANSP:TRANSPARENT");
+              lines.push("END:VEVENT");
+            }
+          } catch (error) {
+            // Die eigenen Termine müssen immer laden.
+            console.error("[calendar-feed] Jolies Termine", error instanceof Error ? error.message : error);
+          }
+        }
+
         lines.push("END:VCALENDAR");
         const body = lines.join("\r\n") + "\r\n";
 

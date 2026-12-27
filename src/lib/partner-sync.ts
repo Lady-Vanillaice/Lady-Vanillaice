@@ -12,6 +12,8 @@ export const AUTO_NAME = "Kunde von Jolie";
 export const CONFIRM_LINE = "Jolie-Bestätigung: offen";
 export const isAwaitingConfirmation = (note?: string | null) => (note ?? "").split("\n").some((line) => line.trim() === CONFIRM_LINE);
 
+/** Eigener Termin von Jolie an einem gemeinsamen Tag. frei = die Chefin hat dann selbst nichts. */
+export type PartnerSingle = { dayKey: string; startMs: number; endMs: number; sicher: boolean; frei: boolean };
 export type PartnerAppointment = { key: string; dayKey: string; startMs: number; endMs: number };
 
 /** Berliner Tag + Stunden (z. B. 19.5 = 19:30, 25 = 01:00 am Folgetag) → Zeitpunkt. */
@@ -38,19 +40,20 @@ export function berlinDay(ms: number): string {
 }
 
 /**
- * Liest aus Jolies öffentlichen Kalenderdaten die bestätigten Termine an Tagen,
- * die dort als Duo-Tag mit Lady Vanilla Ice stehen. Nur „gebucht“ zählt:
+ * Liest aus Jolies öffentlichen Kalenderdaten die bestätigten Termine an gemeinsamen
+ * Tagen (dort als Duo-Tag mit Lady Vanilla Ice oder hier als Duo-Tag mit Jolie).
+ * Ob Single oder Duo, steht dort nicht. Nur „gebucht“ zählt:
  * „belegt“ und „kalender“ sind Sperrzeiten, keine bestätigten Kundentermine.
  * Gibt null zurück, wenn die Daten nicht wie erwartet aussehen.
  */
-export function parsePartnerCalendar(raw: unknown, nowMs: number): PartnerAppointment[] | null {
+export function parsePartnerCalendar(raw: unknown, nowMs: number, jointDays: Iterable<string> = []): PartnerAppointment[] | null {
   const site = raw as { termine?: unknown; gebucht?: unknown } | null;
   if (!site || typeof site !== "object" || !Array.isArray(site.termine) || site.termine.length === 0) return null;
   // PHP schreibt ein leeres Objekt als leere Liste.
   const booked = Array.isArray(site.gebucht) && site.gebucht.length === 0 ? {} : site.gebucht;
   if (!booked || typeof booked !== "object" || Array.isArray(booked)) return null;
 
-  const duoDays = new Set<string>();
+  const duoDays = new Set<string>(jointDays);
   for (const day of site.termine as Array<{ datum?: unknown; raum?: unknown }>) {
     if (typeof day?.datum !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day.datum)) continue;
     if (typeof day.raum === "string" && /vanill?a/i.test(day.raum)) duoDays.add(day.datum);
