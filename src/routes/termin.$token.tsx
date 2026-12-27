@@ -266,6 +266,14 @@ function Details({ view, en, tr }: { view: View; en: boolean; tr: Tr }) {
           </div>
         </div>
       )}
+      {place?.arrival && (
+        <div className="border-t border-champagne/15 pt-3 text-sm">
+          <p className="text-champagne">{tr("So findest du zu mir", "How to find me")}</p>
+          {(en ? place.arrival.en : place.arrival.de).map((line) => (
+            <p key={line} className="mt-2 leading-relaxed text-vanilla/75">{line}</p>
+          ))}
+        </div>
+      )}
       {isStudio60 && (
         <details className="border-t border-champagne/15 pt-3 text-sm">
           <summary className="cursor-pointer text-champagne">{tr("So findest du den Eingang", "How to find the entrance")}</summary>

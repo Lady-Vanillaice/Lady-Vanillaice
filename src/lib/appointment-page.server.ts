@@ -174,7 +174,7 @@ export async function buildAppointmentView(db: SupabaseClient, page: Appointment
           : depositOpen ? "reserved" : "fixed";
 
   // Ort und Adresse erst, wenn der Termin wirklich fest ist.
-  let place: { name: string | null; address: string | null; private: boolean } | null = null;
+  let place: { name: string | null; address: string | null; private: boolean; arrival: { de: string[]; en: string[] } | null } | null = null;
   if (phase === "fixed") {
     let isPrivate = false;
     try {
@@ -187,11 +187,12 @@ export async function buildAppointmentView(db: SupabaseClient, page: Appointment
       isPrivate = true;
     }
     place = isPrivate
-      ? { name: null, address: null, private: true }
+      ? { name: null, address: null, private: true, arrival: null }
       : {
           name: booking.studio_override?.trim() || realLocation(booking.slot?.location)?.trim() || null,
           address: booking.studio_address_override?.trim() || booking.slot?.location_address?.trim() || null,
           private: false,
+          arrival: (await import("./arrival.server")).arrivalForPlace(booking),
         };
   }
 

@@ -3,6 +3,7 @@ import { Body, Container, Head, Heading, Hr, Html, Preview, Section, Text } from
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
+import { ArrivalInfo } from './arrival-info'
 
 interface Props {
   lang?: EmailLang
@@ -12,10 +13,11 @@ interface Props {
   duration?: string
   studio?: string
   studioAddress?: string
+  arrival?: { de: string[]; en: string[] }
   session?: string
 }
 
-const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, session, appointmentUrl }: Props) => (
+const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, session, appointmentUrl, arrival }: Props) => (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>{t(lang, 'Erinnerung an deinen Termin morgen bei Lady Vanilla Ice.', 'Reminder of your appointment tomorrow with Lady Vanilla Ice.')}</Preview>
@@ -33,6 +35,7 @@ const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, ses
           {studioAddress ? <Text style={row}><strong style={label}>{t(lang, 'Adresse', 'Address')}:</strong> {studioAddress}</Text> : null}
           {session ? <Text style={row}><strong style={label}>Session:</strong> {session}</Text> : null}
         </Section>
+        <ArrivalInfo arrival={arrival} lang={lang} />
         <AppointmentLink url={appointmentUrl} lang={lang} />
         <Text style={p}>{t(lang, 'Bitte sei pünktlich, aber nicht zu früh. Falls sich bei deiner Anreise etwas ändert, gib mir bitte kurz Bescheid.', 'Please be on time, but not too early. If anything changes with your journey, please let me know.')}</Text>
         <Text style={signature}>— Lady Vanilla Ice</Text>

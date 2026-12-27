@@ -633,7 +633,7 @@ const depositDateMut = useMutation({
   }
   if (!detailQ.data) return null;
 
-  const { booking, emails, photoUrl, photoPath, customerSpecialRules } = detailQ.data;
+  const { booking, arrival, emails, photoUrl, photoPath, customerSpecialRules } = detailQ.data;
   const customerProfile = (detailQ.data as { customerProfile?: { email: string; name: string | null; vorlieben: string | null; tabus: string | null; gesundheit: string | null; safeword: string | null; wuensche: string | null; adminNote: string | null; matchedBy: string } | null }).customerProfile ?? null;
  const slot = booking.availability_slots as
   | {
@@ -688,13 +688,15 @@ const depositDateMut = useMutation({
       : "noch nicht eingetragen";
     const resolvedStudio = studioName.trim() || realLocation(slot?.location)?.trim() || "noch nicht eingetragen";
     const resolvedAddress = studioAddress.trim();
+    // Anfahrt kommt vom Server (nur bei festem Termin); bei geändertem Ort nicht mehr passend.
+    const directions = /royal\s*empire/i.test(resolvedStudio) ? arrival : null;
     if (customerLang === "en") {
       setConfirmationNote(fixedAppointmentTextEn({
         name: booking.guest_name, date: dateValue, time: timeValue, minutes: durationValue,
         studio: studioName.trim() || realLocation(slot?.location)?.trim() || "", address: resolvedAddress,
         duoPartner: isDuoBooking ? duoPartner.trim() : null,
         deposit: depositValue, depositMethod: anzahlungMethod, depositPaidDate: anzahlungPaidDate, noDeposit: Boolean(depositExemptionReason),
-        rest: cashValue, restPaidDate: barPaidDate,
+        rest: cashValue, restPaidDate: barPaidDate, directions: directions?.en.join(" ") ?? null,
       }));
       return;
     }
@@ -723,7 +725,7 @@ const depositDateMut = useMutation({
       "Hier erhältst du alle wichtigen Informationen zu Adresse und Anfahrt. Bitte plane ausreichend Zeit für deinen Weg ein und klingele pünktlich zur vereinbarten Uhrzeit.",
       isStudio60
         ? "Beim Studio 60 kannst du direkt vor Ort parken. Gehe bitte nicht die Treppen am Eingang hinauf, sondern einmal um das Haus herum. Nimm dort die Treppe nach oben und klingele bei „Studio 60“. Gehe anschließend bis ganz nach oben ins oberste Stockwerk und klingele dort noch einmal. Ich erwarte dich dort."
-        : null,
+        : directions?.de.join(" ") ?? null,
       "",
       "Ablauf vor Ort",
       "Nach deiner Ankunft führen wir zuerst ein Vorgespräch. Danach kannst du duschen. Anschließend begleite ich dich zum Zimmer und die eigentliche Session beginnt. Zum Abschluss nehmen wir uns Zeit für ein Nachgespräch.",

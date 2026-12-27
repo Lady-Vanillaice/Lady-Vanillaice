@@ -13,6 +13,7 @@ import {
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
+import { ArrivalInfo } from './arrival-info'
 
 const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 
@@ -24,6 +25,7 @@ interface Props {
   duration?: string
   studio?: string
   studioAddress?: string
+  arrival?: { de: string[]; en: string[] }
   totalAmount?: string
   depositAmount?: string
   restAmount?: string
@@ -37,7 +39,7 @@ interface Props {
   depositPartnerPayment?: string
 }
 
-const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl }: Props) => (
+const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl, arrival }: Props) => (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>
@@ -129,6 +131,7 @@ const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, tot
           ) : null}
         </Section>
 
+        <ArrivalInfo arrival={arrival} lang={lang} />
         <AppointmentLink url={appointmentUrl} lang={lang} />
 
         <Hr style={hr} />

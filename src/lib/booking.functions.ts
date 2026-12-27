@@ -277,6 +277,13 @@ async function loadAppointmentUrl(bookingId: string) {
   return appointmentUrlFor(supabaseAdmin as any, bookingId);
 }
 
+/** Anfahrt (z. B. Royal Suite) für Bestätigungs-Mails, nur bei festem Termin. */
+async function loadArrival(bookingId: string, note?: string | null, justPaid = false) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { arrivalForMail } = await import("./arrival.server");
+  return arrivalForMail(supabaseAdmin as any, bookingId, note, justPaid);
+}
+
 const DECLINE_REASON_TEXTS = {
   services_not_offered:
     "Diese Leistungen biete ich nicht an — bitte suche dir hierfür eine andere Domina.",
@@ -462,6 +469,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
             restAmount,
             priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
             appointmentUrl: await loadAppointmentUrl(booking.id),
+            arrival: depositPending ? undefined : await loadArrival(booking.id, data.confirmation_note),
             confirmationNote: data.confirmation_note?.trim() ? data.confirmation_note.trim() : undefined,
             depositPending,
             depositPaid: !isReservation && depositPaid,
@@ -1321,6 +1329,7 @@ export const markDepositPaid = createServerFn({ method: "POST" })
           restAmount,
           priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
           appointmentUrl: await loadAppointmentUrl(booking.id),
+          arrival: await loadArrival(booking.id, booking.confirmation_note, true),
           confirmationNote: booking.confirmation_note?.trim() ? booking.confirmation_note.trim() : undefined,
           depositPending: false,
           depositPaid: true,
@@ -1980,7 +1989,12 @@ export const getBookingDetail = createServerFn({ method: "GET" })
       photoUrl = signed?.signedUrl ?? null;
     }
 
-    return { booking, emails: dedupedEmails, photoUrl, photoPath, customerSpecialRules, customerProfile };
+    // Anfahrt für die Textvorlage „Termin fixiert“, nur bei festem Termin.
+    const { arrivalForBooking } = await import("./arrival.server");
+    const detailSlot = booking.availability_slots as any;
+    const arrival = await arrivalForBooking(supabaseAdmin as any, { ...booking, slot: Array.isArray(detailSlot) ? detailSlot[0] ?? null : detailSlot });
+
+    return { booking, arrival, emails: dedupedEmails, photoUrl, photoPath, customerSpecialRules, customerProfile };
   });
 
 

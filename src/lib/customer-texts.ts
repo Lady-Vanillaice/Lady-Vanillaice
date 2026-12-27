@@ -57,7 +57,7 @@ const PAYMENT: Record<string, string> = { "überweisung": "bank transfer", bar: 
 /** Englische Fassung von „Termin fixiert · Zahlung, Adresse & Anfahrt“. */
 export function fixedAppointmentTextEn(a: {
   name: string; date: string; time: string; minutes: number; studio: string; address: string; duoPartner: string | null;
-  deposit: number; depositMethod: string; depositPaidDate: string; noDeposit: boolean; rest: number; restPaidDate: string;
+  deposit: number; depositMethod: string; depositPaidDate: string; noDeposit: boolean; rest: number; restPaidDate: string; directions: string | null;
 }) {
   const method = a.depositMethod.trim();
   return [
@@ -80,7 +80,7 @@ export function fixedAppointmentTextEn(a: {
     "Here you will find all the important information about the address and how to get there. Please allow enough time for your journey and ring the bell punctually at the agreed time.",
     /studio\s*60/i.test(a.studio)
       ? "You can park directly at Studio 60. Please do not take the stairs at the entrance, but walk around the building. Take the stairs up there and ring the bell marked “Studio 60”. Then go all the way up to the top floor and ring the bell there once more. I will be waiting for you there."
-      : null,
+      : a.directions,
     "",
     "What happens on site",
     "After you arrive, we will first have a preliminary talk. Then you can take a shower. After that I will take you to the room and the actual session begins. At the end we will take time for a talk afterwards.",

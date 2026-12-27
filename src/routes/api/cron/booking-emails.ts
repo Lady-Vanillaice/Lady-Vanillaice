@@ -50,6 +50,7 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         const rangeEnd = new Date(now + 4 * 24 * HOUR).toISOString();
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { appointmentUrlFor } = await import("@/lib/appointment-page.server");
+        const { arrivalForBooking } = await import("@/lib/arrival.server");
         const { enqueueTransactionalEmail } = await import("@/lib/email/enqueue.server");
 
         try {
@@ -69,7 +70,7 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
 
         const { data: bookings, error } = await supabaseAdmin
           .from("bookings")
-          .select("id, guest_name, guest_email, duration, duration_minutes, requested_start, status, admin_note, studio_override, studio_address_override, availability_slots(location, location_address, is_duo, is_content_shoot, duo_partner)")
+          .select("id, guest_name, guest_email, duration, duration_minutes, requested_start, status, admin_note, anzahlung, anzahlung_paid, deposit_exemption_reason, studio_override, studio_address_override, availability_slots(location, location_address, is_duo, is_content_shoot, duo_partner)")
           .eq("status", "confirmed")
           .not("guest_email", "is", null)
           .not("requested_start", "is", null)
@@ -124,7 +125,11 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
             const result = await enqueueTransactionalEmail({
               templateName: "booking-reminder",
               recipientEmail: booking.guest_email,
-              templateData: { ...common, appointmentUrl: await appointmentUrlFor(supabaseAdmin as any, booking.id) },
+              templateData: {
+                ...common,
+                appointmentUrl: await appointmentUrlFor(supabaseAdmin as any, booking.id),
+                arrival: (await arrivalForBooking(supabaseAdmin as any, { ...booking, slot })) ?? undefined,
+              },
               idempotencyKey: `booking-reminder-24h-${booking.id}`,
               metadata: { booking_id: booking.id, automation: "24h-reminder" },
             });

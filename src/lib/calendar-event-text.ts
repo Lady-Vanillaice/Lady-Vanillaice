@@ -235,6 +235,7 @@ const STANDARD_MAIL_LINES = [
   /^Adresse & Anfahrt$/,
   /^Hier erhältst du alle wichtigen Informationen zu Adresse und Anfahrt\./,
   /^Beim Studio 60 kannst du direkt vor Ort parken\./,
+  /^Parken kannst du drinnen am Parkplatz\./,
   /^Ablauf vor Ort$/,
   /^Nach deiner Ankunft führen wir zuerst ein Vorgespräch\./,
   /^Ich freue mich auf unseren Termin\.(?: Bitte sei pünktlich.*)?$/,
