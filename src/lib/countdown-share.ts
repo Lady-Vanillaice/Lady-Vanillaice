@@ -14,6 +14,10 @@ export function isFixedUpcoming(booking: any, now = Date.now()): boolean {
   return !(Number(booking.anzahlung ?? 0) > 0 && !booking.anzahlung_paid && !booking.deposit_exemption_reason);
 }
 
+/** Automatisch von Jolie übernommene Termine: Um diese Kunden kümmert sich Jolie. */
+export const isFromJolie = (booking: any): boolean =>
+  /Automatisch (?:aus|von) Jolies Kalender|^Jolie-Termin-ID:/m.test(`${booking?.message ?? ""}\n${booking?.admin_note ?? ""}`);
+
 /** Nummer für wa.me: aus dem Telefonfeld, sonst aus „Kontakt: …“ in der Buchung. */
 export function whatsappNumber(phone: string | null | undefined, message?: string | null): string {
   for (const raw of [phone, message?.match(/^Kontakt:\s*(.+)$/m)?.[1]]) {
