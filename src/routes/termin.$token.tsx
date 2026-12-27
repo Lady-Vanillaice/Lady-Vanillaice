@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Calendar, Check, Clock, Crown, MapPin, Send } from "lucide-react";
+import { Calendar, Check, Clock, Crown, Gift, MapPin, Send } from "lucide-react";
 import { useLang } from "@/i18n";
 import { toEnglish } from "@/lib/email/localize";
 import { getAppointmentPage, sendAppointmentChat, updateAppointmentTask } from "@/lib/appointment-page.functions";
@@ -120,6 +120,8 @@ function AppointmentPage() {
             {act.error && <p role="alert" className="mt-3 text-sm text-red-300">{errorText(act.error, tr)}</p>}
           </div>
         )}
+
+        {active && <GiftHint tr={tr} />}
 
         <AppointmentChat token={token} view={view} en={en} tr={tr} />
         <p className="text-center text-xs text-vanilla/50">
@@ -358,6 +360,20 @@ function TaskRow({ task, view, en, tr, busy, onAction }: { task: Task; view: Vie
         </div>
       )}
     </li>
+  );
+}
+
+/** Freiwilliger Hinweis auf die Wunschliste. Bewusst keine Aufgabe und ohne Häkchen. */
+function GiftHint({ tr }: { tr: Tr }) {
+  return (
+    <div className="border border-champagne/25 bg-card px-4 py-6 text-center sm:px-5">
+      <Gift size={26} strokeWidth={1.3} aria-hidden="true" className="mx-auto text-champagne" />
+      <h2 className="mt-3 font-display text-2xl text-vanilla">{tr("Du willst deiner Herrin eine Freude machen?", "Would you like to please your Mistress?")}</h2>
+      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-vanilla/70">
+        {tr("Hier findest du Geschenke, über die ich mich besonders freue. Ganz freiwillig.", "Here you'll find gifts I especially enjoy. Entirely up to you.")}
+      </p>
+      <Link to="/geschenke-wuensche" className="btn-outline-gold mt-5">{tr("Zu den Geschenken", "See the gifts")}</Link>
+    </div>
   );
 }
 
