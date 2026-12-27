@@ -27,6 +27,8 @@ export type AppointmentPage = {
   /** Eigene Zusatz-Aufgaben für diesen Kunden */
   extraTasks: { id: string; text: string }[];
   chatId: string | null;
+  /** Kunde ohne E-Mail: Startzeit, für die der Countdown-Link per WhatsApp verschickt wurde. */
+  linkSentStart?: string | null;
 };
 
 const isMissing = (error: any) =>
@@ -141,6 +143,10 @@ export async function appointmentUrlFor(db: SupabaseClient, bookingId: string): 
     return undefined;
   }
 }
+
+/** Wurde der Countdown-Link für die aktuelle Startzeit schon von Hand geschickt? */
+export const linkSent = (page: AppointmentPage, start: string | null) =>
+  Boolean(start && page.linkSentStart && new Date(page.linkSentStart).getTime() === new Date(start).getTime());
 
 export type AppointmentTask = {
   id: string;
