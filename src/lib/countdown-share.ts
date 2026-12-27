@@ -29,13 +29,23 @@ export function whatsappNumber(phone: string | null | undefined, message?: strin
   return "";
 }
 
+/** Anrede nur mit Vornamen (Wunsch 27.12.2026). Paare wie „Anna & Tom“ und Pseudonyme aus einem Wort bleiben. */
+export function firstName(name: string | null | undefined): string {
+  const full = String(name ?? "").trim().replace(/\s+/g, " ");
+  if (/\s(?:&|\+|und|and)\s/i.test(full)) return full;
+  const [last, first] = full.split(/\s*,\s*/);
+  const plain = (first || last || "").replace(/^(?:(?:herr|frau|dr\.?|prof\.?)\s+)+/i, "");
+  return plain.split(" ")[0] || full;
+}
+
 export function countdownWhatsappText(name: string, start: string | null, fixed: boolean, url: string): string {
+  const hello = `Hallo ${firstName(name)}`.trim();
   const when = start
     ? new Date(start).toLocaleString("de-DE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }) + " Uhr"
     : null;
-  if (!fixed) return `Hallo ${name}, hier ist deine Termin-Seite mit Countdown und allem, was du noch erledigen musst: ${url}`;
+  if (!fixed) return `${hello}, hier ist deine Termin-Seite mit Countdown und allem, was du noch erledigen musst: ${url}`;
   return [
-    `Hallo ${name},`,
+    `${hello},`,
     `dein Termin steht fest${when ? `: ${when}` : ""}. ⏳ Ab jetzt läuft dein Countdown, und du darfst dich schon auf mich freuen.`,
     `Hier siehst du, wie lange du noch warten musst und was du bis dahin erledigen sollst:\n${url}`,
     "Lady Vanilla Ice",

@@ -6,7 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appointmentUrlFor, bookingStart, loadAppointmentBooking } from "./appointment-page.server";
-import { isFixedUpcoming, realEmail } from "./countdown-share";
+import { firstName, isFixedUpcoming, realEmail } from "./countdown-share";
 
 export async function isBookingFixed(db: SupabaseClient, bookingId: string): Promise<boolean> {
   try {
@@ -36,7 +36,7 @@ export async function sendCountdownMail(db: SupabaseClient, bookingId: string): 
       templateName: "appointment-countdown",
       recipientEmail: email,
       templateData: {
-        guestName: booking.guest_name ?? undefined,
+        guestName: firstName(booking.guest_name) || undefined,
         wishDate: new Date(start).toLocaleString("de-DE", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Berlin" }) + " Uhr",
         duration: booking.duration ?? undefined,
         appointmentUrl,

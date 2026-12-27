@@ -1270,6 +1270,7 @@ export const markDepositPaid = createServerFn({ method: "POST" })
     // Send final confirmation email with rest-amount hint.
     try {
       const { enqueueTransactionalEmail } = await import("@/lib/email/enqueue.server");
+      const { firstName } = await import("./countdown-share");
 
       const slot = booking.availability_slots as { starts_at?: string } | null;
       const startIso = (booking as { requested_start?: string | null }).requested_start ?? slot?.starts_at ?? null;
@@ -1308,7 +1309,7 @@ export const markDepositPaid = createServerFn({ method: "POST" })
         templateName: "booking-confirmed",
         recipientEmail: booking.guest_email,
         templateData: {
-          guestName: booking.guest_name ?? undefined,
+          guestName: firstName(booking.guest_name) || undefined,
           wishDate,
           duration: booking.duration ?? undefined,
           totalAmount,
