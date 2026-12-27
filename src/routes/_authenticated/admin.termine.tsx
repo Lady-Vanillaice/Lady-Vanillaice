@@ -9,10 +9,10 @@ import { updateBookingStatus, deleteBooking } from "@/lib/booking.functions";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { updateBookingOnsitePayment } from "@/lib/rest-payment.functions";
 import { offerCountdown } from "@/components/admin/countdown-offer";
-import { PageHeader } from "@/components/site/PageHeader";
+import { AdminSubpage } from "@/components/admin/AdminSubpage";
 import { BookingCard, type Booking, type Slot } from "@/components/admin/admin-shared";
-import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, needsNewAppointment, sortByNextAppointment, statusBucket, type AppointmentFilter, type StatusTab } from "@/lib/appointment-inbox";
-import { ArrowLeft, Plus, X, CheckCircle2 } from "lucide-react";
+import { INBOX_TABS, inboxTab, matchesAppointmentSearch, sortByNextAppointment, statusBucket, type InboxTab, type StatusTab } from "@/lib/appointment-inbox";
+import { Plus, X, CheckCircle2 } from "lucide-react";
 
 const TAB_META: Record<StatusTab, { label: string; empty: string }> = {
   offen: { label: "Offen", empty: "Keine offenen Anfragen." },
@@ -31,31 +31,11 @@ function AdminTerminePage() {
 
 export type BookingKind = "standard" | "custom" | "duo" | "contentdreh";
 
-const KIND_META: Record<BookingKind, { accent: string; rest: string; intro: string; empty: string }> = {
-  standard: {
-    accent: "Termin",
-    rest: "Anfragen",
-    intro: "Neue Anfragen, Kunden mit neuem Termin und Stornierungen an einem Ort. Bestätigte Termine findest du im Terminplan. Suche einen Namen oder wähle einen Status.",
-    empty: "Keine Termin-Anfragen.",
-  },
-  custom: {
-    accent: "Custom",
-    rest: "Anfragen",
-    intro: "Anfragen für Custom Content (Bilder, Videos, Outfits).",
-    empty: "Keine Custom-Anfragen.",
-  },
-  duo: {
-    accent: "Duo",
-    rest: "Anfragen",
-    intro: "Anfragen für Duo Sessions.",
-    empty: "Keine Duo-Anfragen.",
-  },
-  contentdreh: {
-    accent: "Content Dreh",
-    rest: "Anfragen",
-    intro: "Anfragen für Content-Dreh-Termine.",
-    empty: "Keine Content-Dreh-Anfragen.",
-  },
+const KIND_TITLE: Record<BookingKind, string> = {
+  standard: "Termin",
+  custom: "Custom",
+  duo: "Duo",
+  contentdreh: "Content-Dreh",
 };
 
 function matchKind(b: Booking, kind: BookingKind): boolean {
@@ -175,7 +155,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
   const [fixing, setFixing] = useState<Booking | null>(null);
 
   const [tab, setTab] = useState<StatusTab>("offen");
-  const [appointmentFilter, setAppointmentFilter] = useState<AppointmentFilter>("alle");
+  const [inbox, setInbox] = useState<InboxTab>("offen");
   const [search, setSearch] = useState("");
   const isInbox = kind === "standard";
   const kindFiltered = (bookingsQ.data ?? []).filter((b) => matchKind(b, kind));
@@ -184,50 +164,31 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
     const bucket = statusBucket(b);
     if (bucket) counts[bucket]++;
   }
-  const searched = kindFiltered.filter((b) => matchesAppointmentSearch(b, search));
-  const isActionableInboxBooking = (booking: Booking) => {
-    const bucket = statusBucket(booking);
-    return booking.status !== "confirmed" && !needsNewAppointment(booking) && (bucket === "offen" || bucket === "wartend");
-  };
-  const inboxCounts = Object.fromEntries(
-    (Object.keys(APPOINTMENT_FILTERS) as AppointmentFilter[]).map((filter) => [
-      filter,
-      filter === "alle"
-        ? searched.filter(isActionableInboxBooking).length
-        : searched.filter((booking) => matchesAppointmentFilter(booking, filter)).length,
-    ]),
-  ) as Record<AppointmentFilter, number>;
-  const filtered = isInbox
-    ? appointmentFilter === "alle"
-      ? searched.filter(isActionableInboxBooking)
-      : searched.filter((booking) => matchesAppointmentFilter(booking, appointmentFilter))
-    : kindFiltered.filter((booking) => statusBucket(booking) === tab);
+  const inboxCounts: Record<InboxTab, number> = { offen: 0, neuer_termin: 0, archiv: 0 };
+  for (const b of kindFiltered) {
+    const area = inboxTab(b);
+    if (area) inboxCounts[area]++;
+  }
+  // Die Suche geht über alle Bereiche, auch über bestätigte Termine.
+  const searching = isInbox && search.trim() !== "";
+  const filtered = searching
+    ? kindFiltered.filter((b) => matchesAppointmentSearch(b, search))
+    : isInbox
+      ? kindFiltered.filter((b) => inboxTab(b) === inbox)
+      : kindFiltered.filter((b) => statusBucket(b) === tab);
   // Gilt für jeden Statusfilter: nächster Termin oben, vergangene darunter.
   const visible = sortByNextAppointment(
     filtered,
     (b) => b.requested_start ?? slotsQ.data?.find((s) => s.id === b.slot_id)?.starts_at,
   );
-  const meta = KIND_META[kind];
 
   return (
     <>
-      <PageHeader
-        eyebrow="Admin"
-        title={
-          <>
-            {meta.accent} <em className="font-script gold-text not-italic">{meta.rest}</em>
-          </>
-        }
-        intro={meta.intro}
-      />
-      <section className="py-16">
-        <div className="container-luxe max-w-3xl">
-          <div className="mb-8">
-            <Link to="/admin" className="btn-outline-gold !py-2 !px-4 !text-[0.65rem]">
-              <ArrowLeft size={12} /> Zum Admin-Bereich
-            </Link>
-          </div>
-
+      <AdminSubpage
+        backTo="/admin"
+        backLabel="Übersicht"
+        title={<>{KIND_TITLE[kind]}-<em className="font-script gold-text not-italic">Anfragen</em></>}
+      >
           {kind === "custom" && (
             <CustomCashbookForm
               onCreate={(v) => customCashbookMut.mutateAsync(v)}
@@ -237,21 +198,20 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
 
           {isInbox && (
             <>
-              <label className="block mb-4">
-                <span className="eyebrow block mb-2">Termin oder Kunde suchen</span>
-                <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-                  className="input-luxe w-full" placeholder="Name, E-Mail oder Telefon …" />
-              </label>
-              <div className="mb-4 flex flex-wrap gap-2" aria-label="Termine nach Status filtern">
-                {(Object.keys(APPOINTMENT_FILTERS) as AppointmentFilter[]).map((filter) => (
-                  <button key={filter} type="button" aria-pressed={appointmentFilter === filter}
-                    onClick={() => setAppointmentFilter(filter)}
-                    className={appointmentFilter === filter ? "btn-gold !py-2 !px-4 !text-[0.65rem]" : "btn-outline-gold !py-2 !px-4 !text-[0.65rem]"}>
-                    {filter === "alle" ? "Offen" : APPOINTMENT_FILTERS[filter].label} ({inboxCounts[filter]})
-                  </button>
-                ))}
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+                aria-label="Termin oder Kunde suchen" className="input-luxe mb-3 w-full" placeholder="Name, E-Mail oder Telefon suchen" />
+              <div className="mb-5 grid grid-cols-3 gap-2" role="group" aria-label="Bereich wählen">
+                {(Object.keys(INBOX_TABS) as InboxTab[]).map((area) => {
+                  const active = !searching && inbox === area;
+                  return (
+                    <button key={area} type="button" aria-pressed={active}
+                      onClick={() => { setInbox(area); setSearch(""); }}
+                      className={`${active ? "btn-gold" : "btn-outline-gold"} min-h-12 !gap-1.5 !px-1 !py-2 !text-xs !normal-case !tracking-normal`}>
+                      {INBOX_TABS[area].label} <span className="opacity-70">{inboxCounts[area]}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <p className="mb-6 text-xs text-vanilla/55">„Offen“ zeigt nur Anfragen und offene Anzahlungen, die noch bearbeitet werden müssen. Wer einen Ersatztermin braucht, steht unter „Neuer Termin“, auch mit schon bezahlter Anzahlung. Stornierte, abgelehnte und ältere Fälle bleiben über ihre Statusfilter erreichbar. Ist der Tag vorbei und keine Anzahlung da, wird die Anfrage automatisch abgelehnt (ohne Mail). Tippe auf eine Karte, um alles zu sehen.</p>
             </>
           )}
           {!isInbox && <div className="mb-6 flex flex-wrap gap-2">
@@ -280,7 +240,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
             {bookingsQ.isLoading && <p className="text-vanilla/50 text-sm">Lade…</p>}
             {!bookingsQ.isLoading && !bookingsQ.isError && filtered.length === 0 && (
               <p className="text-vanilla/50 text-sm border border-dashed border-champagne/20 p-6 text-center">
-                {isInbox ? (search.trim() ? "Keine passenden Termine gefunden. Wähle „Offen“ oder ändere die Suche." : APPOINTMENT_FILTERS[appointmentFilter].empty) : TAB_META[tab].empty}
+                {searching ? "Niemand gefunden." : isInbox ? INBOX_TABS[inbox].empty : TAB_META[tab].empty}
               </p>
             )}
             {visible.map((b) => {
@@ -303,8 +263,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
             })}
           </div>
           {fixing && <FixBookingDialog booking={fixing} pending={statusMut.isPending} onClose={() => setFixing(null)} onSave={(values) => statusMut.mutate({ id: fixing.id, status: "confirmed", ...values }, { onSuccess: () => setFixing(null) })} />}
-        </div>
-      </section>
+      </AdminSubpage>
     </>
   );
 }

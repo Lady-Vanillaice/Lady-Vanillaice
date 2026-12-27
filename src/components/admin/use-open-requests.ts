@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { needsNewAppointment, statusBucket, type StatusBooking } from "@/lib/appointment-inbox";
+import { inboxTab, statusBucket, type StatusBooking } from "@/lib/appointment-inbox";
 import { listCamInterest } from "@/lib/cam-interest.functions";
 import { listAdminChats } from "@/lib/chat.functions";
 import { listPhotoshootRequests } from "@/lib/photoshooting.functions";
@@ -31,7 +31,7 @@ export function useOpenRequests() {
       const { data, error } = await supabase
         .from("bookings")
         .select("id, duration, message, status, requested_start, completed_at, fully_paid, cash_received_at, created_at")
-        .in("status", ["pending", "rescheduling", "open"]);
+        .in("status", ["pending", "waiting_deposit"]);
       if (error) throw error;
       // Die erzeugten Datenbank-Typen kennen noch nicht alle Spalten (wie auf den anderen Admin-Seiten).
       return (data ?? []) as unknown as OpenBooking[];
@@ -45,10 +45,11 @@ export function useOpenRequests() {
   const camQ = useQuery({ queryKey: ["cam-interest"], queryFn: () => camFn(), ...REFRESH });
   const programQ = useQuery({ queryKey: ["program-requests"], queryFn: () => programFn(), ...REFRESH });
 
-  const openBookings = (bookingsQ.data ?? []).filter((b) => statusBucket(b) === "offen");
-  const custom = openBookings.filter((b) => b.duration === "Custom Content").length;
-  // Wie auf der Seite „Termin-Anfragen“: „Neuer Termin“ zählt nicht als offen.
-  const termine = openBookings.filter((b) => b.duration !== "Custom Content" && !needsNewAppointment(b)).length;
+  const bookings = bookingsQ.data ?? [];
+  const isCustom = (b: OpenBooking) => b.duration === "Custom Content";
+  const custom = bookings.filter((b) => isCustom(b) && statusBucket(b) === "offen").length;
+  // Dieselbe Zahl wie beim Knopf „Offen“ auf der Seite „Termin-Anfragen“.
+  const termine = bookings.filter((b) => !isCustom(b) && inboxTab(b) === "offen").length;
   const openPrograms = (programQ.data ?? []).filter((r) => r.status === "open");
   const counts = {
     chat: (chatsQ.data ?? []).filter((c) => c.unread > 0).length,

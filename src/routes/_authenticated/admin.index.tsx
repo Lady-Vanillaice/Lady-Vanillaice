@@ -70,7 +70,7 @@ const HUB_GROUPS: HubGroup[] = [
   ]},
   { label: "Anfragen", hint: "Eingehende Buchungen prüfen und beantworten", cards: [
     { to: "/admin/chat", title: "Chat-Nachrichten", description: "Nachrichten aus dem Homepage-Chat lesen und direkt beantworten.", Icon: MessageSquare },
-    { to: "/admin/termine", title: "Termin-Anfragen", description: "Neu, Neuer Termin und Storniert – mit Namenssuche. Bestätigte Termine stehen im Terminplan.", Icon: Mail },
+    { to: "/admin/termine", title: "Termin-Anfragen", description: "Offen, Neuer Termin und Archiv – mit Namenssuche. Bestätigte Termine stehen im Terminplan.", Icon: Mail },
     { to: "/admin/duo", title: "Duo-Anfragen", description: "Anfragen für Duo Sessions.", Icon: Mail },
     { to: "/admin/contentdreh", title: "Content-Dreh", description: "Anfragen für Content-Dreh-Termine.", Icon: Mail },
     { to: "/admin/custom", title: "Custom", description: "Anfragen für Custom Content (Bilder, Videos).", Icon: Sparkles },
@@ -199,7 +199,7 @@ function AdminHubPage() {
           <Link to="/admin/termine" className="group bg-card border border-champagne/25 p-4 hover:border-champagne/60 transition">
             <Mail size={19} className="text-champagne mb-2" />
             <div className="font-display text-lg text-vanilla group-hover:text-champagne transition">Termin-Anfragen</div>
-            <div className="text-xs text-vanilla/45 mt-1">Neu, Neuer Termin & Storniert</div>
+            <div className="text-xs text-vanilla/45 mt-1">Offen, Neuer Termin & Archiv</div>
           </Link>
           <Link to="/admin/kassenbuch" className="group bg-card border border-champagne/25 p-4 hover:border-champagne/60 transition">
             <Wallet size={19} className="text-champagne mb-2" />

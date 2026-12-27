@@ -1,21 +1,17 @@
-export const APPOINTMENT_FILTERS = {
-  alle: { label: "Alle", empty: "Keine Termine vorhanden." },
-  neu: { label: "Neu", empty: "Keine neuen Anfragen." },
+/** Nur drei Bereiche (Wunsch 27.12.2026). Was genau los ist, zeigt das Schild auf der Karte. */
+export const INBOX_TABS = {
+  offen: { label: "Offen", empty: "Keine offenen Anfragen." },
   neuer_termin: { label: "Neuer Termin", empty: "Niemand wartet auf einen neuen Termin." },
-  storniert: { label: "Storniert", empty: "Keine stornierten Termine." },
-  wartend: { label: "Anzahlung offen", empty: "Keine offenen Anzahlungen." },
-  abgelehnt: { label: "Abgelehnt", empty: "Keine abgelehnten Anfragen." },
+  archiv: { label: "Archiv", empty: "Noch nichts im Archiv." },
 } as const;
 
-export type AppointmentFilter = keyof typeof APPOINTMENT_FILTERS;
+export type InboxTab = keyof typeof INBOX_TABS;
 
 type InboxBooking = {
   status: string;
   guest_name: string;
   guest_email: string;
   guest_phone: string | null;
-  anzahlung_paid?: boolean | null;
-  deposit_exemption_reason?: string | null;
 };
 
 /** Bisheriger Termin ist frei, ein Ersatztermin fehlt noch: eigener Bereich, zählt nicht als „Offen“. */
@@ -24,15 +20,15 @@ export function needsNewAppointment(booking: { status: string }) {
   return booking.status === "open" || booking.status === "rescheduling";
 }
 
-export function matchesAppointmentFilter(booking: InboxBooking, filter: AppointmentFilter) {
-  if (filter === "alle") return booking.status !== "confirmed";
-  switch (filter) {
-    case "neu": return booking.status === "pending";
-    case "neuer_termin": return needsNewAppointment(booking);
-    case "storniert": return booking.status === "cancelled";
-    case "wartend": return booking.status === "waiting_deposit";
-    case "abgelehnt": return booking.status === "declined";
-  }
+/**
+ * Bereich auf der Seite „Termin-Anfragen“ und Zahl in der Leiste unten. Neue Anfragen und offene
+ * Anzahlungen bleiben unter „Offen“, bis sie bestätigt oder abgelehnt sind. Bestätigte: null (Terminplan).
+ */
+export function inboxTab(booking: { status: string }): InboxTab | null {
+  if (needsNewAppointment(booking)) return "neuer_termin";
+  if (booking.status === "pending" || booking.status === "waiting_deposit") return "offen";
+  if (booking.status === "cancelled" || booking.status === "declined") return "archiv";
+  return null;
 }
 
 export function matchesAppointmentSearch(booking: InboxBooking, query: string) {
@@ -57,7 +53,7 @@ export type StatusBooking = {
   created_at: string;
 };
 
-/** Offen, wartend oder geschlossen – gilt für die Anfragen-Listen und die Zahl in der Leiste unten. */
+/** Offen, wartend oder geschlossen – gilt für die Listen Custom, Duo und Content-Dreh. */
 export function statusBucket(b: StatusBooking): StatusTab | null {
   const s = b.status;
   const appointmentIsPast = Boolean(
