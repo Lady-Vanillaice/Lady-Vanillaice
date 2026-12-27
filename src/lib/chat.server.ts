@@ -38,6 +38,8 @@ export type ChatConversation = {
   messages: ChatMessage[];
   /** Gehört der Chat zu einer Termin-Seite, steht hier die Buchung. */
   appointment?: { bookingId: string; token: string } | null;
+  /** Aus einem Anfrage-Formular entstanden: Thema und passende Admin-Seite. */
+  request?: { topic: string; path: string } | null;
   profile?: ChatProfile | null;
   /** Kunde im CRM, der aus diesem Chat angelegt oder ergänzt wurde. */
   customer?: { email: string; name: string; savedAt: string } | null;

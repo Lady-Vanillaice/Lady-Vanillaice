@@ -55,6 +55,14 @@ export const submitDuoBooking = createServerFn({ method: "POST" })
         duration: data.duration ?? "Duo Session",
         message: data.message,
       };
+      // Persönlicher Chat zur Anfrage, der Link steht in der Bestätigung.
+      const { startBookingChat } = await import("@/lib/request-chat.server");
+      const chatUrl = await startBookingChat(supabaseAdmin as any, {
+        bookingId: row.id,
+        name: data.guest_name,
+        email: data.guest_email,
+        summary: ["Duo-Session", guestData.wishDate, guestData.duration].join(" · "),
+      });
       await Promise.all([
         enqueueTransactionalEmail({
           templateName: "duo-price-confirmation",
@@ -63,6 +71,7 @@ export const submitDuoBooking = createServerFn({ method: "POST" })
             ...guestData,
             acceptUrl: responseLinks.acceptUrl,
             declineUrl: responseLinks.declineUrl,
+            chatUrl,
           },
           idempotencyKey: `duo-confirm-${row.id}`,
         }),

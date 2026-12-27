@@ -100,11 +100,19 @@ export const submitContentdrehBooking = createServerFn({ method: "POST" })
         duration: "Content Dreh",
         message: data.message,
       };
+      // Persönlicher Chat zur Anfrage, der Link steht in der Bestätigung.
+      const { startBookingChat } = await import("@/lib/request-chat.server");
+      const chatUrl = await startBookingChat(supabaseAdmin as any, {
+        bookingId: row.id,
+        name: data.guest_name,
+        email: data.guest_email,
+        summary: ["Content-Dreh", guestData.wishDate].join(" · "),
+      });
       await Promise.all([
         enqueueTransactionalEmail({
           templateName: "booking-confirmation",
           recipientEmail: data.guest_email,
-          templateData: guestData,
+          templateData: { ...guestData, chatUrl },
           idempotencyKey: `contentdreh-confirm-${row.id}`,
         }),
         enqueueTransactionalEmail({

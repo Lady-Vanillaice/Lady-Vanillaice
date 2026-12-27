@@ -64,11 +64,19 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
         ].filter(Boolean).join(" · ") || "Custom Content",
         message: combinedMessage,
       };
+      // Persönlicher Chat zur Anfrage, der Link steht in der Bestätigung.
+      const { startBookingChat } = await import("@/lib/request-chat.server");
+      const chatUrl = await startBookingChat(supabaseAdmin as any, {
+        bookingId: row.id,
+        name: data.guest_name,
+        email: data.guest_email,
+        summary: ["Custom Content", guestData.duration].filter((part, i, all) => all.indexOf(part) === i).join(" · "),
+      });
       await Promise.all([
         enqueueTransactionalEmail({
           templateName: "booking-confirmation",
           recipientEmail: data.guest_email,
-          templateData: guestData,
+          templateData: { ...guestData, chatUrl },
           idempotencyKey: `custom-confirm-${row.id}`,
         }),
         enqueueTransactionalEmail({

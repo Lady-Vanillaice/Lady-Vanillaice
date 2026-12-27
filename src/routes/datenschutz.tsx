@@ -68,6 +68,7 @@ function Datenschutz() {
               <li>Gewünschter Termin oder Zeitraum</li>
               <li>Deine Angaben zu Wünschen, Fantasien, Vorlieben und Tabus (per E-Mail oder im Vorgespräch)</li>
               <li>Nachrichten aus dem Chat auf dieser Website (Name, Nachrichtentext und – freiwillig – deine E-Mail-Adresse für einen Hinweis auf meine Antwort). Die Nachrichten werden privat gespeichert und nur ich kann sie lesen. In deinem Browser wird nur ein zufälliger Chat-Code gespeichert, damit du den Chat wiederfindest.</li>
+              <li>Wenn du eine Anfrage mit E-Mail-Adresse schickst, lege ich dazu automatisch einen privaten Chat an und schicke dir den Link per E-Mail. Im Chat stehen dein Name oder Pseudonym und worum es in deiner Anfrage geht.</li>
               <li>Angaben, die du auf meine Bitte im Chat machst (Vorlieben, Tabus, Safeword, gesundheitliche Hinweise, freiwillig deine Telefonnummer): nur mit deiner ausdrücklichen Einwilligung und nur zur Vorbereitung unserer Session. Ein Pseudonym genügt. Ich speichere sie privat in meiner Kundenkartei; du kannst deine Einwilligung jederzeit widerrufen und die Löschung verlangen.</li>
               <li>Deine persönliche Termin-Seite: Zusage, abgehakte Aufgaben und der Chat zu deinem Termin. Die Seite ist nur über deinen geheimen Link erreichbar – gib ihn bitte nicht weiter.</li>
               <li>Technische Daten wie IP-Adresse und Zeitpunkt der Kontaktaufnahme (automatisch bei E-Mail oder Website-Besuch)</li>

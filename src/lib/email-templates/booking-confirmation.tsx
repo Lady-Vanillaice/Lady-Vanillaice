@@ -10,6 +10,7 @@ import {
   Section,
   Text,
 } from '@react-email/components'
+import { ChatBox } from './chat-box'
 import type { TemplateEntry } from './registry'
 
 interface Props {
@@ -17,9 +18,11 @@ interface Props {
   wishDate?: string
   duration?: string
   message?: string
+  /** Persönlicher Chat-Link */
+  chatUrl?: string
 }
 
-const Email = ({ guestName, wishDate, duration, message }: Props) => (
+const Email = ({ guestName, wishDate, duration, message, chatUrl }: Props) => (
     <Html lang="de" dir="ltr">
       <Head />
       <Preview>Deine Terminanfrage ist bei mir eingegangen.</Preview>
@@ -37,6 +40,7 @@ const Email = ({ guestName, wishDate, duration, message }: Props) => (
             Bitte leiste jetzt noch keine Zahlung. Zahlungsinformationen erhältst Du erst,
             wenn ich Deinen Termin persönlich reserviere oder final bestätige.
           </Text>
+          <ChatBox url={chatUrl} />
 
           <Hr style={hr} />
 
@@ -68,11 +72,20 @@ const Email = ({ guestName, wishDate, duration, message }: Props) => (
           <Hr style={hr} />
 
           <Text style={p}>
-            Bei dringenden Fragen erreichst Du mich jederzeit unter{' '}
-            <a href="mailto:Lady-vanillaice@gmx.net" style={link}>
-              Lady-vanillaice@gmx.net
-            </a>{' '}
-            oder WhatsApp:{' '}
+            {chatUrl ? (
+              <>
+                Bitte antworte nicht auf diese E-Mail, sondern schreib mir{' '}
+                <a href={chatUrl} style={link}>im Chat</a>. Wenn es dringend ist, geht auch WhatsApp:{' '}
+              </>
+            ) : (
+              <>
+                Bei dringenden Fragen erreichst Du mich jederzeit unter{' '}
+                <a href="mailto:Lady-vanillaice@gmx.net" style={link}>
+                  Lady-vanillaice@gmx.net
+                </a>{' '}
+                oder WhatsApp:{' '}
+              </>
+            )}
             <a href="https://wa.me/4915170568230" style={link}>
               +4915170568230
             </a>{' '}
@@ -93,6 +106,7 @@ export const template = {
     wishDate: '2026-07-12 20:00',
     duration: '120 Minuten',
     message: 'Würde mich sehr über ein erstes Treffen freuen.',
+    chatUrl: 'https://www.lady-vanillaice.com/termin/0123456789abcdef01234567#chat',
   },
 } satisfies TemplateEntry
 

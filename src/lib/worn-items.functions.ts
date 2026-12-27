@@ -83,6 +83,7 @@ export const submitWornItemsRequest = createServerFn({ method: "POST" })
     } catch (pushError) {
       console.error("Wäsche-Anfrage: Push fehlgeschlagen", pushError);
     }
+    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { name: entry.name, email, topic: "Getragene Wäsche", details: entry.items.join(", "), adminPath: "/admin/waesche" }); }
     return { ok: true };
   });
 

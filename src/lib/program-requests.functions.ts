@@ -77,6 +77,7 @@ export const submitProgramRequest = createServerFn({ method: "POST" })
     } catch (pushError) {
       console.error(`${program.title}-Anfrage: Push fehlgeschlagen`, pushError);
     }
+    { const { startRequestChat } = await import("./request-chat.server"); await startRequestChat(db, { name: entry.name, email, topic: program.title, details: entry.paket, adminPath: program.adminPath }); }
     return { ok: true };
   });
 

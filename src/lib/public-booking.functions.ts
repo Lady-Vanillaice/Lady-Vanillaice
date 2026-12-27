@@ -780,11 +780,19 @@ export const submitBooking = createServerFn({ method: "POST" })
         duration: data.duration_label ?? data.duration ?? "noch offen",
         message: data.message,
       };
+      // Persönlicher Chat zur Anfrage, der Link steht in der Bestätigung.
+      const { startBookingChat } = await import("@/lib/request-chat.server");
+      const chatUrl = await startBookingChat(supabaseAdmin as any, {
+        bookingId: row.id,
+        name: data.guest_name,
+        email: data.guest_email,
+        summary: ["Session", guestData.wishDate, guestData.duration].filter(Boolean).join(" · "),
+      });
       await Promise.all([
         enqueueTransactionalEmail({
           templateName: "booking-confirmation",
           recipientEmail: data.guest_email,
-          templateData: guestData,
+          templateData: { ...guestData, chatUrl },
           idempotencyKey: `booking-confirm-${row.id}`,
         }),
         enqueueTransactionalEmail({

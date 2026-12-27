@@ -162,6 +162,7 @@ const EMAIL_LABEL: Record<string, string> = {
   "personal-message": "Persönliche Nachricht",
   "contentdreh-reply": "Antwort zum Content-Dreh",
   "appointment-countdown": "Termin fix: Countdown-Link",
+  "chat-welcome": "Chat-Link für den Gast",
   "chat-reply": "Hinweis auf deine Chat-Antwort",
   "duo-price-confirmation": "Duo-Anfrage erhalten",
   "worn-items-offer": "Preisvorschlag Wäsche",
