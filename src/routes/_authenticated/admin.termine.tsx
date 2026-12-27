@@ -11,7 +11,7 @@ import { updateBookingOnsitePayment } from "@/lib/rest-payment.functions";
 import { offerCountdown } from "@/components/admin/countdown-offer";
 import { PageHeader } from "@/components/site/PageHeader";
 import { BookingCard, type Booking, type Slot } from "@/components/admin/admin-shared";
-import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, needsNewAppointment, statusBucket, type AppointmentFilter, type StatusTab } from "@/lib/appointment-inbox";
+import { APPOINTMENT_FILTERS, matchesAppointmentFilter, matchesAppointmentSearch, needsNewAppointment, sortByNextAppointment, statusBucket, type AppointmentFilter, type StatusTab } from "@/lib/appointment-inbox";
 import { ArrowLeft, Plus, X, CheckCircle2 } from "lucide-react";
 
 const TAB_META: Record<StatusTab, { label: string; empty: string }> = {
@@ -202,6 +202,11 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
       ? searched.filter(isActionableInboxBooking)
       : searched.filter((booking) => matchesAppointmentFilter(booking, appointmentFilter))
     : kindFiltered.filter((booking) => statusBucket(booking) === tab);
+  // Gilt für jeden Statusfilter: nächster Termin oben, vergangene darunter.
+  const visible = sortByNextAppointment(
+    filtered,
+    (b) => b.requested_start ?? slotsQ.data?.find((s) => s.id === b.slot_id)?.starts_at,
+  );
   const meta = KIND_META[kind];
 
   return (
@@ -278,7 +283,7 @@ export function BookingsList({ kind }: { kind: BookingKind }) {
                 {isInbox ? (search.trim() ? "Keine passenden Termine gefunden. Wähle „Offen“ oder ändere die Suche." : APPOINTMENT_FILTERS[appointmentFilter].empty) : TAB_META[tab].empty}
               </p>
             )}
-            {filtered.map((b) => {
+            {visible.map((b) => {
               const slot = slotsQ.data?.find((s) => s.id === b.slot_id);
               return (
                 <BookingCard

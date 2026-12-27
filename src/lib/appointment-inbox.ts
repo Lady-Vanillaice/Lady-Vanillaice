@@ -79,3 +79,22 @@ export function statusBucket(b: StatusBooking): StatusTab | null {
   if (ageMs > 24 * 60 * 60 * 1000) return "geschlossen";
   return "offen";
 }
+
+/**
+ * Nächster Termin zuerst: ab heute aufsteigend nach Datum und Uhrzeit, danach vergangene Tage
+ * (der jüngste zuerst), ganz unten Anfragen ohne Datum in bisheriger Reihenfolge.
+ */
+export function sortByNextAppointment<T>(items: T[], startOf: (item: T) => string | null | undefined, now = new Date()): T[] {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const rank = (time: number) => (Number.isNaN(time) ? 2 : time >= today.getTime() ? 0 : 1);
+  return items
+    .map((item) => ({ item, time: new Date(startOf(item) ?? "").getTime() }))
+    .sort((a, b) => {
+      const group = rank(a.time);
+      if (group !== rank(b.time)) return group - rank(b.time);
+      if (group === 2) return 0;
+      return group === 0 ? a.time - b.time : b.time - a.time;
+    })
+    .map(({ item }) => item);
+}
