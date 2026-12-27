@@ -82,8 +82,8 @@ export function Header() {
   // Auch beim Zurück-Wischen das Menü schließen, sonst verdeckt es die neue Seite.
   useEffect(() => setOpen(false), [pathname]);
 
-  // Solange das Menü offen ist, sind Seite, Chat-Knopf und „Zum Admin“
-  // ausgeblendet (styles.css, ChatWidget, homepage-link).
+  // Solange das Menü offen ist, sind Seite und Chat-Knopf
+  // ausgeblendet (styles.css, ChatWidget).
   useEffect(() => {
     document.documentElement.toggleAttribute("data-menu-open", open);
     return () => document.documentElement.removeAttribute("data-menu-open");

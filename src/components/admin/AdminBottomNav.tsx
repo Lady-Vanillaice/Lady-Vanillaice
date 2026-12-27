@@ -6,7 +6,6 @@ import {
   BarChart3, BookOpen, Calendar, CalendarClock, CalendarPlus, Camera, ChevronRight, Crown, Download, Globe, Heart, Home, KeyRound, LogOut, Luggage, Mail,
   MessageSquare, MoreHorizontal, Quote, Send, ShieldCheck, Shirt, Sparkles, Users, Video, Wallet, X,
 } from "lucide-react";
-import { rememberAdminVisit } from "@/components/admin/homepage-link";
 import { useOpenRequests } from "@/components/admin/use-open-requests";
 import { supabase } from "@/integrations/supabase/client";
 import { addDaysToKey, berlinDayKey } from "@/lib/berlin-day";
@@ -72,7 +71,6 @@ export function AdminBottomNav() {
   const requests = useOpenRequests();
 
   useEffect(() => setMenu(null), [pathname]);
-  useEffect(rememberAdminVisit, []);
   useEffect(() => {
     if (!menu) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(null); };

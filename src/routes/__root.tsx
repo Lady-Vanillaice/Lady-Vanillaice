@@ -1,4 +1,3 @@
-import { BackToAdminButton } from "@/components/admin/homepage-link";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -170,7 +169,6 @@ function RootComponent() {
         <ChatWidget />
         <CookieConsent />
         <PwaRegistration />
-        <BackToAdminButton />
       </div>
     </QueryClientProvider>
   );
