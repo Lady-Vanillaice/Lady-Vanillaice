@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../components/site/PageHeader";
 import { Plus, Minus } from "lucide-react";
@@ -17,6 +17,95 @@ const faqStructured: { q: string; a: string }[] = [
   { q: "Werden meine Daten gespeichert?", a: "Ich speichere nur, was für die Terminabsprache nötig ist — und auch das nur so lange, wie es wirklich gebraucht wird. Details in der Datenschutzerklärung." },
 ];
 
+type ExtraFaq = {
+  category: "booking" | "session" | "online";
+  de: { q: string; a: string };
+  en: { q: string; a: string };
+  link?: { to: LinkProps["to"]; hash?: string; de: string; en: string };
+};
+
+/** Kurze Zusatzfragen: gelten für die Seite (Deutsch/Englisch) und für die Google-Daten. */
+const extraFaqs: ExtraFaq[] = [
+  {
+    category: "booking",
+    de: { q: "Wo finden die Sessions statt?", a: "Aktuell nur in München und Umgebung. Die genaue Adresse bekommst du erst nach der Bestätigung deines Termins. So bleibt alles diskret, für dich und für mich." },
+    en: { q: "Where do the sessions take place?", a: "Currently only in Munich and the surrounding area. You receive the exact address once your appointment is confirmed. That keeps everything discreet, for you and for me." },
+  },
+  {
+    category: "booking",
+    de: { q: "Welche Dauer passt zu mir?", a: "Du kannst 60, 90 oder 120 Minuten buchen. 60 Minuten passen gut, wenn du einen klaren Wunsch hast. Für das erste Mal wählen viele 90 Minuten, damit genug Zeit für Vorgespräch und Nachklang bleibt. Längere Sessions vereinbaren wir individuell." },
+    en: { q: "Which duration is right for me?", a: "You can book 60, 90 or 120 minutes. 60 minutes work well if you have one clear wish. Many choose 90 minutes for their first time, so there is enough room for the preliminary talk and aftercare. Longer sessions are arranged individually." },
+    link: { to: "/preise", de: "Zu den Preisen", en: "See the rates" },
+  },
+  {
+    category: "booking",
+    de: { q: "Was mache ich, wenn mein Wunschtag ausgebucht ist?", a: "Klick den Tag im Kalender an und setz dich auf die Warteliste. Wird etwas frei, kann ich mich bei dir melden." },
+    en: { q: "What if my preferred day is fully booked?", a: "Click the day in the calendar and join the waitlist. If something opens up, I can get in touch with you." },
+    link: { to: "/kalender", de: "Zum Kalender", en: "Open the calendar" },
+  },
+  {
+    category: "session",
+    de: { q: "Muss ich vorher genau wissen, was ich will?", a: "Nein. Schreib mir, was dich reizt und was für dich tabu ist, auch wenn du dir bei manchem noch unsicher bist. Alles Weitere klären wir im Vorgespräch. Vieles entsteht erst, wenn wir miteinander reden." },
+    en: { q: "Do I need to know exactly what I want?", a: "No. Tell me what excites you and what is off limits, even if you are still unsure about some things. We clarify the rest in the preliminary talk. Much only emerges once we speak." },
+  },
+  {
+    category: "session",
+    de: { q: "Welche Tabus hast du?", a: "Unter anderem Küssen, GV, OV, KV und Intimkontakt bei mir. Meine Tabus sind nicht verhandelbar. Respekt bedeutet, nicht nach Ausnahmen zu fragen." },
+    en: { q: "What are your taboos?", a: "Among others kissing, sexual intercourse, oral sex, scat and intimate contact with me. My taboos are non-negotiable. Respect means not asking for exceptions." },
+    link: { to: "/leistungen", hash: "tabus", de: "Alle Tabus ansehen", en: "See all taboos" },
+  },
+  {
+    category: "session",
+    de: { q: "Gibt es ein Safeword?", a: "Ja. Dein Wunschwort kannst du schon in der Anfrage angeben, und vor der Session gehen wir es noch einmal durch. Klassisch ist die Ampel: Rot heißt Stopp, Gelb heißt Pause, Grün heißt weiter. Deine Grenzen werden respektiert." },
+    en: { q: "Is there a safeword?", a: "Yes. You can name your preferred word in your request, and we go over it again before the session. The classic is the traffic light: red means stop, yellow means pause, green means go on. Your limits are respected." },
+  },
+  {
+    category: "session",
+    de: { q: "Muss ich gesundheitliche Einschränkungen angeben?", a: "Ja, bitte ehrlich und vor der Session. Nur so kann ich Rücksicht nehmen und die Session darauf abstimmen. Was du mir sagst, behandle ich vertraulich." },
+    en: { q: "Do I need to mention health conditions?", a: "Yes, please be honest and tell me before the session. Only then can I take them into account and adapt the session. Whatever you tell me is treated confidentially." },
+  },
+  {
+    category: "session",
+    de: { q: "Wie bereite ich mich vor und was bringe ich mit?", a: "Komm pünktlich und gepflegt. Leg den restlichen Betrag schon vorher in bar in einen Umschlag, denn Kartenzahlung ist vor Ort nicht möglich. Nach dem Vorgespräch hast du Zeit zum Duschen. Ob du für deine Wünsche etwas Eigenes mitbringen sollst, sage ich dir vorab." },
+    en: { q: "How do I prepare and what should I bring?", a: "Arrive on time and well groomed. Put the remaining amount in cash in an envelope beforehand, as card payment is not possible on site. After the preliminary talk you have time to shower. I will tell you in advance if you should bring anything of your own for your wishes." },
+  },
+  {
+    category: "session",
+    de: { q: "Kann ich mir ein Outfit wünschen?", a: "Ja. Nenn mir deinen Wunsch einfach in der Anfrage. Ich sage dir, was möglich ist." },
+    en: { q: "Can I request an outfit?", a: "Yes. Simply mention your wish in your request. I will tell you what is possible." },
+  },
+  {
+    category: "session",
+    de: { q: "Was ist eine Liegezeit?", a: "Eine Zeit, in der du fixiert liegst und nichts mehr tun musst. Du kannst sie bei der Buchung dazunehmen und wählen, ob ich dich dabei beaufsichtige oder nicht. Sie liegt innerhalb deiner gebuchten Dauer. Einen möglichen Aufpreis bestätige ich dir vorher." },
+    en: { q: "What is restraint time?", a: "A period in which you lie restrained and have nothing left to do. You can add it when booking and choose whether it is supervised or unsupervised. It is included within your booked duration. I confirm any surcharge beforehand." },
+    link: { to: "/preise", de: "Zu den Preisen", en: "See the rates" },
+  },
+  {
+    category: "session",
+    de: { q: "Kann ich eine Session mit zwei Dominas buchen?", a: "Ja, wenn eine Kollegin Zeit hat. Freie Duo-Termine sind im Kalender markiert. Du kannst mir auch deinen Wunschzeitraum schicken, dann melde ich mich, sobald etwas Passendes frei wird." },
+    en: { q: "Can I book a session with two dominas?", a: "Yes, whenever a colleague is available. Open duo dates are marked in the calendar. You can also send me your preferred time frame and I will get in touch as soon as something suitable opens up." },
+    link: { to: "/duo-sessions", de: "Zu den Duo Sessions", en: "About duo sessions" },
+  },
+  {
+    category: "session",
+    de: { q: "Darf ich dir etwas schenken?", a: "Sehr gern, aber es wird nie erwartet. Ideen findest du auf meiner Wunschliste. Vielleicht kommt dein Geschenk ja gleich bei deiner nächsten Session zum Einsatz." },
+    en: { q: "May I give you a gift?", a: "Gladly, but it is never expected. You will find ideas on my wish list. Maybe your gift will be put to use at your very next session." },
+    link: { to: "/geschenke-wuensche", de: "Zur Wunschliste", en: "See the wish list" },
+  },
+  {
+    category: "online",
+    de: { q: "Kannst du mich auch führen, wenn ich nicht nach München komme?", a: "Ja. Per Cam-Session, mit der Langzeiterziehung oder mit Chastity Keyholding geht das von überall. Eine Session in München lässt sich damit auch gut verbinden." },
+    en: { q: "Can you guide me if I can't come to Munich?", a: "Yes. Cam sessions, long-term training and chastity keyholding work from anywhere. They also combine well with a session in Munich." },
+    link: { to: "/online-domina", de: "Alle Online-Angebote", en: "All online offers" },
+  },
+  {
+    category: "online",
+    de: { q: "Kann ich bei einem Content-Dreh mitmachen?", a: "Gelegentlich ja, gern auch mit Maske. Du musst volljährig sein, dich ausweisen und einen Vertrag unterschreiben. Die Konditionen besprechen wir vor dem Dreh." },
+    en: { q: "Can I take part in a content shoot?", a: "Occasionally, yes, and a mask is fine. You must be of legal age, provide ID and sign a contract. We discuss the terms before the shoot." },
+    link: { to: "/content-dreh", de: "Zum Content-Dreh", en: "About content shoots" },
+  },
+];
+
 export const Route = createFileRoute("/faq")({
   head: () => ({
     meta: [
@@ -33,7 +122,7 @@ export const Route = createFileRoute("/faq")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "FAQPage",
-          mainEntity: faqStructured.map((item) => ({
+          mainEntity: [...faqStructured, ...extraFaqs.map((item) => item.de)].map((item) => ({
             "@type": "Question",
             name: item.q,
             acceptedAnswer: { "@type": "Answer", text: item.a },
@@ -429,7 +518,28 @@ function FAQ() {
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [openQuestion, setOpenQuestion] = useState<string | null>(null);
   const tr = useTr();
+  const { lang } = useLang();
   const faqs = useFaqs();
+  const extras = (category: string): { q: string; a: ReactNode }[] =>
+    extraFaqs
+      .filter((item) => item.category === category)
+      .map((item) => {
+        const text = lang === "en" ? item.en : item.de;
+        const link = item.link;
+        return {
+          q: text.q,
+          a: link ? (
+            <>
+              <p className="mb-4">{text.a}</p>
+              <Link to={link.to} hash={link.hash} className="text-champagne hover:underline">
+                {lang === "en" ? link.en : link.de}
+              </Link>
+            </>
+          ) : (
+            text.a
+          ),
+        };
+      });
 
   const at = (indexes: number[]) =>
     indexes.flatMap((index) => (faqs[index] ? [faqs[index]] : []));
@@ -476,7 +586,7 @@ function FAQ() {
         <div className="container-luxe max-w-3xl space-y-4">
           {categories.map((category) => {
             const isCategoryOpen = openCategory === category.id;
-            const items = at(category.indexes);
+            const items = [...at(category.indexes), ...extras(category.id)];
 
             return (
               <FAQCategoryPanel
