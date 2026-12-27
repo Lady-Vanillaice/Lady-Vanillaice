@@ -7,7 +7,7 @@ import { hello, t, type EmailLang } from "./email-templates/lang";
 /** Angaben wie für die E-Mail, schon mit localizeGuestData übersetzt. */
 type Data = {
   lang?: EmailLang; guestName?: string; message?: string; appointmentUrl?: string; includeDepositInfo?: boolean;
-  duration?: string; totalAmount?: string; depositAmount?: string; restAmount?: string; priceItems?: Array<{ label: string; amount: string }>;
+  duration?: string; studio?: string; studioAddress?: string; totalAmount?: string; depositAmount?: string; restAmount?: string; priceItems?: Array<{ label: string; amount: string }>;
   depositPartnerName?: string; depositPartnerEmail?: string; depositPartnerAmount?: string; depositPartnerPayment?: string;
 };
 
@@ -37,6 +37,8 @@ export function personalMessageText(d: Data, bold: boolean): string {
     const items = d.priceItems ?? [];
     const rows = [
       d.duration ? `${t(lang, "Dauer", "Duration")}: ${d.duration}` : null,
+      d.studio ? `Studio: ${d.studio}` : null,
+      d.studioAddress ? `${t(lang, "Adresse", "Address")}: ${d.studioAddress}` : null,
       ...(d.totalAmount ? items.map((item) => `${item.label}: ${item.amount}`) : []),
       d.totalAmount ? strong(`${items.length ? t(lang, "Gesamtbetrag", "Total") : t(lang, "Gesamtpreis", "Total price")}: ${d.totalAmount}`) : null,
       d.depositAmount ? `${t(lang, "Anzahlung", "Deposit")}: ${d.depositAmount}` : null,

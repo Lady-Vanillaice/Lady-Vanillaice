@@ -337,7 +337,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
 
     const updatePayload: {
       status: typeof data.status;
-      admin_note: string | null;
+      admin_note?: string | null;
       confirmation_note?: string | null;
       anzahlung?: number;
       bar?: number;
@@ -347,8 +347,9 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
       deposit_exemption_reason?: "regular_customer" | "trust" | "exception" | "colleague_guarantees" | "spontaneous" | null;
     } = {
       status: data.status,
-      admin_note: data.admin_note ?? null,
-      confirmation_note: data.confirmation_note ?? null,
+      // Nur ändern, wenn mitgeschickt. Sonst löscht jeder Statuswechsel die Notizen (samt Ablauf und Aufpreisen).
+      ...(data.admin_note !== undefined ? { admin_note: data.admin_note } : {}),
+      ...(data.confirmation_note !== undefined ? { confirmation_note: data.confirmation_note } : {}),
     };
     if (["confirmed", "waiting_deposit", "cancelled"].includes(data.status)) {
       if (typeof data.anzahlung === "number") updatePayload.anzahlung = data.anzahlung;
@@ -829,21 +830,24 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
     const { customerLanguage } = await import("./customer-language.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const lang = (await customerLanguage(supabaseAdmin as any, booking.guest_email)) ?? "de";
-    const guestData = localizeGuestData({
-      guestName: booking.guest_name ?? undefined,
-      message: data.message,
-      duration: booking.duration ?? undefined,
-      includeDepositInfo: data.includeDepositInfo,
-      ...amounts,
-      priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
-      appointmentUrl: await loadAppointmentUrl(data.id),
-      depositPartnerName: data.depositPartnerName ?? undefined,
-      depositPartnerEmail: data.depositPartnerEmail ?? undefined,
-      depositPartnerAmount: typeof data.depositPartnerAmount === "number"
-        ? fmtEuro(data.depositPartnerAmount)
-        : undefined,
-      depositPartnerPayment: data.depositPartnerPayment ?? undefined,
-    }, lang);
+    const guestData = localizeGuestData(
+      {
+        guestName: booking.guest_name ?? undefined,
+        message: data.message,
+        duration: booking.duration ?? undefined,
+        includeDepositInfo: data.includeDepositInfo,
+        ...amounts,
+        priceItems: await loadPriceItems(context.supabase, data.id, amounts.totalAmount),
+        appointmentUrl: await loadAppointmentUrl(data.id),
+        depositPartnerName: data.depositPartnerName ?? undefined,
+        depositPartnerEmail: data.depositPartnerEmail ?? undefined,
+        depositPartnerAmount: typeof data.depositPartnerAmount === "number"
+          ? fmtEuro(data.depositPartnerAmount)
+          : undefined,
+        depositPartnerPayment: data.depositPartnerPayment ?? undefined,
+      },
+      lang,
+    );
     const html = await render(React.createElement(entry.component, guestData));
     const { personalMessageText } = await import("./personal-message-text");
     const subject =

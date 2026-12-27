@@ -78,8 +78,8 @@ booking = replaceOnce(
 );
 booking = replaceOnce(
   booking,
-  `    if (!booking.guest_email) throw new Error("Keine Email-Adresse hinterlegt.");\n\n    // Persist the note`,
-  `    if (!booking.guest_email) throw new Error("Keine Email-Adresse hinterlegt.");\n    const messageSlot = (Array.isArray(booking.availability_slots) ? booking.availability_slots[0] : booking.availability_slots) as { location?: string | null; location_address?: string | null } | null;\n\n    // Persist the note`,
+  `    if (data.via === "email" && !booking.guest_email) throw new Error("Keine Email-Adresse hinterlegt.");\n\n    // Persist the note`,
+  `    if (data.via === "email" && !booking.guest_email) throw new Error("Keine Email-Adresse hinterlegt.");\n    const messageSlot = (Array.isArray(booking.availability_slots) ? booking.availability_slots[0] : booking.availability_slots) as { location?: string | null; location_address?: string | null } | null;\n\n    // Persist the note`,
   "personal message slot normalization",
 );
 booking = replaceOnce(

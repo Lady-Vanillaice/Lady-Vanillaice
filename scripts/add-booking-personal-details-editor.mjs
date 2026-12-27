@@ -43,57 +43,5 @@ export const updateBookingPersonalDetails = createServerFn({ method: "POST" })
   booking = booking.replace(marker, insert + marker);
   writeFileSync(bookingPath, booking);
 }
-const detailPath = "src/routes/_authenticated/admin.buchung.$id.tsx";
-let detail = readFileSync(detailPath, "utf8");
-if (!detail.includes("updateBookingPersonalDetails,")) detail = detail.replace("  updateBookingNote,\n", "  updateBookingNote,\n  updateBookingPersonalDetails,\n");
-if (!detail.includes("const savePersonalDetails = useServerFn(updateBookingPersonalDetails);")) detail = detail.replace("  const saveNote = useServerFn(updateBookingNote);", "  const saveNote = useServerFn(updateBookingNote);\n  const savePersonalDetails = useServerFn(updateBookingPersonalDetails);");
-if (!detail.includes('const [preferences, setPreferences] = useState("");')) detail = detail.replace('  const [noteSaved, setNoteSaved] = useState(false);', '  const [noteSaved, setNoteSaved] = useState(false);\n  const [preferences, setPreferences] = useState("");\n  const [taboos, setTaboos] = useState("");\n  const [healthNotes, setHealthNotes] = useState("");\n  const [personalDetailsSaved, setPersonalDetailsSaved] = useState(false);');
-if (!detail.includes("function readPersonalSection(")) {
-  const marker = "  useEffect(() => {\n    if (detailQ.data?.booking) {";
-  const helper = `  function readPersonalSection(message: string | null | undefined, heading: string) {
-    if (!message) return "";
-    const match = message.match(new RegExp("(?:^|\\\\n\\\\n)" + heading + ":\\\\n([\\\\s\\\\S]*?)(?=\\\\n\\\\n(?:Vorlieben & Wünsche|Tabus & Grenzen|Gesundheitliche Hinweise|—)|$)"));
-    return match?.[1]?.trim() ?? "";
-  }
-
-`;
-  if (!detail.includes(marker)) throw new Error("detail useEffect marker missing");
-  detail = detail.replace(marker, helper + marker);
-}
-if (!detail.includes("setPreferences(readPersonalSection")) detail = detail.replace('      setNote(b.admin_note ?? "");', '      setNote(b.admin_note ?? "");\n      const personalMessage = (detailQ.data.booking as { message?: string | null }).message;\n      setPreferences(readPersonalSection(personalMessage, "Vorlieben & Wünsche"));\n      setTaboos(readPersonalSection(personalMessage, "Tabus & Grenzen"));\n      setHealthNotes(readPersonalSection(personalMessage, "Gesundheitliche Hinweise"));');
-if (!detail.includes("const personalDetailsMut = useMutation")) {
-  const marker = "  const scheduleMut = useMutation({";
-  const mutation = `  const personalDetailsMut = useMutation({
-    mutationFn: () => savePersonalDetails({ data: { id, preferences: preferences.trim() || null, taboos: taboos.trim() || null, health_notes: healthNotes.trim() || null } }),
-    onSuccess: () => {
-      setPersonalDetailsSaved(true);
-      setTimeout(() => setPersonalDetailsSaved(false), 2500);
-      qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
-      qc.invalidateQueries({ queryKey: ["admin-bookings"] });
-    },
-  });
-
-`;
-  if (!detail.includes(marker)) throw new Error("schedule mutation marker missing");
-  detail = detail.replace(marker, mutation + marker);
-}
-if (!detail.includes("Persönliche Angaben bearbeiten")) {
-  const marker = "          {/* CONTENT-DREH FOTO */}";
-  const card = `          <div className="bg-card border border-champagne/15 p-6 mb-6">
-            <div className="eyebrow mb-1">Persönliche Angaben bearbeiten</div>
-            <p className="text-[0.7rem] text-vanilla/50 mb-4">Vorlieben, Tabus und gesundheitliche Hinweise kannst du auch nach dem Anlegen des Termins ergänzen oder ändern.</p>
-            <div className="space-y-4">
-              <div><label className="eyebrow block mb-1">Vorlieben &amp; Wünsche</label><textarea value={preferences} onChange={(e) => setPreferences(e.target.value)} rows={3} maxLength={2000} className="input-luxe w-full resize-y" placeholder="Vorlieben, Wünsche und besprochene Praktiken" /></div>
-              <div><label className="eyebrow block mb-1">Tabus &amp; Grenzen</label><textarea value={taboos} onChange={(e) => setTaboos(e.target.value)} rows={3} maxLength={2000} className="input-luxe w-full resize-y" placeholder="Tabus, Grenzen und ausgeschlossene Praktiken" /></div>
-              <div><label className="eyebrow block mb-1">Gesundheitliche Hinweise</label><textarea value={healthNotes} onChange={(e) => setHealthNotes(e.target.value)} rows={3} maxLength={2000} className="input-luxe w-full resize-y" placeholder="Allergien, Verletzungen, Medikamente oder andere wichtige Hinweise" /><p className="mt-1 text-[0.65rem] text-vanilla/45">Nur im geschützten Adminbereich sichtbar.</p></div>
-              <button type="button" onClick={() => personalDetailsMut.mutate()} disabled={personalDetailsMut.isPending} className="btn-gold !py-2 !px-4 !text-[0.65rem] disabled:opacity-40">{personalDetailsMut.isPending ? "Speichere…" : personalDetailsSaved ? "✓ Angaben gespeichert" : "Persönliche Angaben speichern"}</button>
-              {personalDetailsMut.error instanceof Error && <p className="text-xs text-bordeaux">{personalDetailsMut.error.message}</p>}
-            </div>
-          </div>
-
-`;
-  if (!detail.includes(marker)) throw new Error("content photo marker missing");
-  detail = detail.replace(marker, card + marker);
-}
-writeFileSync(detailPath, detail);
-console.log("Booking personal details editor applied.");
+// Die Seite admin.buchung.$id.tsx enthält diese Änderungen seit 27.12.2026 direkt im Quelltext.
+console.log("Booking personal details function applied.");

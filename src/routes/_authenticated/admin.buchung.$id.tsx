@@ -16,6 +16,8 @@ import {
   getBookingDetail,
   updateBookingStatus,
   updateBookingNote,
+  updateBookingPersonalDetails,
+  updateBookingGuestName,
   updateBookingSchedule,
   updateBookingStudio,
   updateBookingType,
@@ -34,9 +36,10 @@ import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
 import { MessageAppButton, MessageAppPreview } from "@/components/admin/personal-message-app";
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { firstName, whatsappNumber } from "@/lib/countdown-share";
-import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, reviewText } from "@/lib/customer-texts";
-import { AppointmentBadges, AppointmentPanel, SentEmailItem, SentEmailList } from "@/components/admin/appointment-messages";
+import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn } from "@/lib/customer-texts";
+import { AppointmentBadges, AppointmentPanel, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
+import { FoldCard, SAVE_BUTTON } from "@/components/admin/fold-card";
 import { PrivateBookingLocation } from "@/components/admin/PrivateBookingLocation";
 import { PageHeader } from "../../components/site/PageHeader";
 import {
@@ -50,13 +53,18 @@ import {
   XCircle,
   Clock,
   Euro,
-  History,
   AlertCircle,
   Trash2,
   Circle,
   Hourglass,
   UserRound,
-  ArrowRight,
+  Clapperboard,
+  Heart,
+  Languages,
+  LayoutList,
+  ListOrdered,
+  NotebookPen,
+  Users,
 } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -85,13 +93,6 @@ export const Route = createFileRoute("/_authenticated/admin/buchung/$id")({
   ),
 });
 
-const PREPARATION_ITEMS = [
-  "Studio gebucht",
-  "Duo-Partnerin bestätigt",
-  "Anzahlung geprüft",
-  "Adresse verschickt",
-  "Outfit und Material vorbereitet",
-] as const;
 
 function BookingDetailPage() {
   const { id } = Route.useParams();
@@ -102,6 +103,8 @@ function BookingDetailPage() {
   const fetchDetail = useServerFn(getBookingDetail);
   const updateStatus = useServerFn(updateBookingStatus);
   const saveNote = useServerFn(updateBookingNote);
+  const savePersonalDetails = useServerFn(updateBookingPersonalDetails);
+  const saveGuestName = useServerFn(updateBookingGuestName);
   const saveSchedule = useServerFn(updateBookingSchedule);
   const saveStudio = useServerFn(updateBookingStudio);
   const listStudiosFn = useServerFn(listStudios);
@@ -137,6 +140,12 @@ function BookingDetailPage() {
 
   const [note, setNote] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
+  const [preferences, setPreferences] = useState("");
+  const [taboos, setTaboos] = useState("");
+  const [healthNotes, setHealthNotes] = useState("");
+  const [personalDetailsSaved, setPersonalDetailsSaved] = useState(false);
+  const [guestName, setGuestName] = useState("");
+  const [guestNameSaved, setGuestNameSaved] = useState(false);
   const [confirmationNote, setConfirmationNote] = useState("");
 
 // Terminart
@@ -182,28 +191,21 @@ const [overrideDate, setOverrideDate] = useState("");
   const [cdrDeposit, setCdrDeposit] = useState("");
   const [cdrMessage, setCdrMessage] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"overview" | "communication" | "schedule" | "notes" | "payment" | "history">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "communication" | "schedule" | "payment">("overview");
+  const [mailOpen, setMailOpen] = useState(false);
 
-  function preparationDone(item: string) {
-    return note.split("\n").some((line) => line.trim() === `[x] ${item}`);
+
+
+  function readPersonalSection(message: string | null | undefined, heading: string) {
+    if (!message) return "";
+    const match = message.match(new RegExp("(?:^|\\n\\n)" + heading + ":\\n([\\s\\S]*?)(?=\\n\\n(?:Vorlieben & Wünsche|Tabus & Grenzen|Gesundheitliche Hinweise|—)|$)"));
+    return match?.[1]?.trim() ?? "";
   }
-
-  function togglePreparation(item: string) {
-    setNote((current) => {
-      const lines = current.split("\n").filter((line) => line.trim() !== `[x] ${item}`);
-      if (!preparationDoneFrom(current, item)) lines.push(`[x] ${item}`);
-      return lines.filter(Boolean).join("\n");
-    });
-  }
-
-  function preparationDoneFrom(value: string, item: string) {
-    return value.split("\n").some((line) => line.trim() === `[x] ${item}`);
-  }
-
 
   useEffect(() => {
     if (detailQ.data?.booking) {
       const b = detailQ.data.booking as {
+  guest_name: string;
   admin_note: string | null;
   confirmation_note: string | null;
   requested_start: string | null;
@@ -225,7 +227,12 @@ const [overrideDate, setOverrideDate] = useState("");
   studio_override?: string | null;
   studio_address_override?: string | null;
 };
+      setGuestName(b.guest_name ?? "");
       setNote(b.admin_note ?? "");
+      const personalMessage = (detailQ.data.booking as { message?: string | null }).message;
+      setPreferences(readPersonalSection(personalMessage, "Vorlieben & Wünsche"));
+      setTaboos(readPersonalSection(personalMessage, "Tabus & Grenzen"));
+      setHealthNotes(readPersonalSection(personalMessage, "Gesundheitliche Hinweise"));
       { const latex = parseLatexSurcharge(b.admin_note); setLatexInput(latex ? String(latex).replace(".", ",") : ""); }
       { const lz = parseLiegezeitSurcharge(b.admin_note); setLiegezeitInput(lz ? String(lz).replace(".", ",") : ""); }
       { const prep = parsePrepSurcharge(b.admin_note); setPrepInput(prep ? String(prep).replace(".", ",") : ""); }
@@ -266,11 +273,33 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
     }
   }, [detailQ.data?.booking?.id]);
 
+  const guestNameMut = useMutation({
+    mutationFn: () => saveGuestName({ data: { id, guest_name: guestName.trim() } }),
+    onSuccess: () => {
+      setGuestNameSaved(true);
+      setTimeout(() => setGuestNameSaved(false), 2500);
+      qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-bookings"] });
+      qc.invalidateQueries({ queryKey: ["cashbook"] });
+      router.invalidate();
+    },
+  });
+
   const noteMut = useMutation({
     mutationFn: () => saveNote({ data: { id, admin_note: note } }),
     onSuccess: () => {
       setNoteSaved(true);
       setTimeout(() => setNoteSaved(false), 2500);
+      qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-bookings"] });
+    },
+  });
+
+  const personalDetailsMut = useMutation({
+    mutationFn: () => savePersonalDetails({ data: { id, preferences: preferences.trim() || null, taboos: taboos.trim() || null, health_notes: healthNotes.trim() || null } }),
+    onSuccess: () => {
+      setPersonalDetailsSaved(true);
+      setTimeout(() => setPersonalDetailsSaved(false), 2500);
       qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
       qc.invalidateQueries({ queryKey: ["admin-bookings"] });
     },
@@ -388,6 +417,28 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
     }
   }
 
+  const isCustomContentBooking = detailQ.data?.booking?.duration === "Custom Content" && /Custom-Content-(?:Vorauszahlung|Zahlung)/i.test(detailQ.data?.booking?.admin_note ?? "");
+
+  const customPaymentMut = useMutation({
+    mutationFn: async () => {
+      const amount = Number((anzahlungInput || "0").replace(",", ".")) || 0;
+      if (amount <= 0) throw new Error("Bitte den vollständig vorausbezahlten Gesamtbetrag eintragen.");
+      if (!anzahlungMethod.trim()) throw new Error("Bitte die Zahlungsart der Vorauszahlung eintragen.");
+      if (!anzahlungPaidDate) throw new Error("Bitte das Datum der Vorauszahlung eintragen.");
+      await savePayment({ data: { id, anzahlung: amount, bar: 0, anzahlung_method: anzahlungMethod.trim(), deposit_exemption_reason: null } });
+      await updateDepositPaidDateFn({ data: { id, anzahlung_paid_at: anzahlungPaidDate } });
+      await updateOnsitePaymentFn({ data: { id, amount: 0, method: null, paid_at: null } });
+    },
+    onSuccess: () => {
+      setBarInput("0");
+      setPaymentSaved(true);
+      setTimeout(() => setPaymentSaved(false), 2500);
+      qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-bookings"] });
+      qc.invalidateQueries({ queryKey: ["cashbook"] });
+    },
+  });
+
   const paymentMut = useMutation({
     mutationFn: async () => {
       const a = Number((anzahlungInput || "0").replace(",", ".")) || 0;
@@ -411,6 +462,7 @@ setDuoPartner(parseSessionType(b.admin_note) ? parseSessionType(b.admin_note)?.p
       setTimeout(() => setPaymentSaved(false), 2500);
       qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
       qc.invalidateQueries({ queryKey: ["admin-bookings"] });
+      qc.invalidateQueries({ queryKey: ["admin-terminplan"], refetchType: "all" });
       qc.invalidateQueries({ queryKey: ["cashbook"] });
     },
   });
@@ -692,13 +744,24 @@ const depositDateMut = useMutation({
   }
 
   const TABS = [
-    { id: "overview" as const, label: "Übersicht" },
-    { id: "schedule" as const, label: "Termin" },
-    { id: "payment" as const, label: "Zahlung" },
-    { id: "notes" as const, label: "Notizen" },
-    { id: "communication" as const, label: "Nachrichten" },
-    { id: "history" as const, label: "Verlauf" },
+    { id: "overview" as const, label: "Übersicht", icon: LayoutList },
+    { id: "schedule" as const, label: "Termin", icon: Calendar },
+    { id: "payment" as const, label: "Zahlung", icon: Euro },
+    { id: "communication" as const, label: "Nachrichten", icon: MessageSquare },
   ];
+  const hasEmail = Boolean(booking.guest_email) && !String(booking.guest_email).endsWith("@intern.local");
+  const extrasInfo = ([["Latex", latexInput], ["Liegezeit", liegezeitInput], ["Vorbereitung", prepInput]] as const)
+    .filter(([, value]) => parseEuroInput(value) > 0)
+    .map(([label, value]) => `${label} ${formatEuro(parseEuroInput(value))}`)
+    .join(" · ");
+  // Gebuchte Vorbereitung noch nicht übernommen: Aufpreise gleich offen zeigen.
+  const bookedPrep = parsePrepBlock(booking.message)?.preis;
+  const openPrepOffer = Boolean(bookedPrep) && parsePrepSurcharge(booking.admin_note) !== bookedPrep;
+
+  function openTab(tab: typeof activeTab) {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   function createFixedAppointmentMessage() {
     const dateValue = overrideDate || (booking.requested_start ? String(booking.requested_start).slice(0, 10) : "");
@@ -771,12 +834,12 @@ const depositDateMut = useMutation({
 
     <>
       <section className="pt-28 pb-16">
-        <div className="container-luxe max-w-3xl">
+        <div className="container-luxe max-w-3xl !px-4 sm:!px-6">
           <Link
             to="/admin/terminplan"
-            className="inline-flex items-center gap-2 text-[0.65rem] text-vanilla/55 hover:text-champagne uppercase tracking-[0.2em] mb-4"
+            className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm text-vanilla/75 hover:text-champagne"
           >
-            <ArrowLeft size={12} /> Terminplan
+            <ArrowLeft size={18} /> Terminplan
           </Link>
 
           {/* KOPF – alles Wichtige auf einen Blick */}
@@ -789,16 +852,13 @@ const depositDateMut = useMutation({
             const depositAmount = Number(booking.anzahlung ?? 0);
             const restAmount = Number(booking.bar ?? 0);
             const phoneDigits = (booking.guest_phone ?? "").replace(/\D/g, "");
-            const hasEmail = booking.guest_email && !String(booking.guest_email).endsWith("@intern.local");
             return (
-              <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-4 space-y-3">
+              <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-3 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <h1 className="font-display text-2xl sm:text-3xl text-vanilla leading-tight">{booking.guest_name}</h1>
                   <StatusBadge status={booking.status} />
                 </div>
-                <PartnerConfirmCard booking={booking} />
-                <PrepBanner message={booking.message} adminNote={booking.admin_note} start={startIso} warnPayment={!["declined", "cancelled"].includes(booking.status)} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm text-vanilla/80">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-base text-vanilla/85">
                   {startIso ? (
                     <div className="flex items-center gap-2">
                       <Calendar size={13} className="text-champagne shrink-0" />
@@ -806,17 +866,18 @@ const depositDateMut = useMutation({
                       {endIso ? `–${format(new Date(endIso), "HH:mm")}` : ""} Uhr
                     </div>
                   ) : (
-                    <div className="text-vanilla/50">Noch kein Termin festgelegt</div>
+                    <div className="text-vanilla/65">Noch kein Termin festgelegt</div>
                   )}
                   {place && (
                     <div className="flex items-center gap-2"><MapPin size={13} className="text-champagne shrink-0" /> {place}</div>
                   )}
-                  <div className="flex items-center gap-2 text-champagne/90 text-xs uppercase tracking-[0.14em]">
+                  <div className="flex items-center gap-2">
+                    <UserRound size={13} className="text-champagne shrink-0" />
                     {isDuoBooking ? `Duo${duoPartner.trim() ? ` mit ${duoPartner.trim()}` : ""}` : "Single"}
                     {booking.duration_minutes ? ` · ${booking.duration_minutes >= 60 && booking.duration_minutes % 30 === 0 ? `${(booking.duration_minutes / 60).toLocaleString("de-DE")} Std.` : `${booking.duration_minutes} Min.`}` : ""}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 text-[0.65rem] uppercase tracking-[0.14em]">
+                <div className="flex flex-wrap gap-2 text-sm">
                   {depositExemptionReason ? (
                     <span className="px-2 py-1 bg-vanilla/10 text-vanilla/70">Keine Anzahlung</span>
                   ) : depositAmount > 0 ? (
@@ -831,6 +892,9 @@ const depositDateMut = useMutation({
                   )}
                   <AppointmentBadges bookingId={id} onOpen={() => setActiveTab("communication")} />
                 </div>
+                <div className={activeTab === "overview" ? "space-y-3" : "hidden"}>
+                <PartnerConfirmCard booking={booking} />
+                <PrepBanner message={booking.message} adminNote={booking.admin_note} start={startIso} warnPayment={!["declined", "cancelled"].includes(booking.status)} />
                 {(() => {
                   const plan = startIso ? parsePlan(booking.admin_note) : null;
                   if (!plan || !startIso) return null;
@@ -847,12 +911,12 @@ const depositDateMut = useMutation({
                 })()}
                 {customerProfile && (customerProfile.safeword || customerProfile.tabus || customerProfile.gesundheit || customerProfile.vorlieben || customerProfile.wuensche || customerProfile.adminNote) && (
                   <details className="border border-bordeaux/40 bg-bordeaux/5">
-                    <summary className="cursor-pointer px-3 py-2 text-[0.62rem] uppercase tracking-[0.16em] text-champagne">
-                      Kunden-Info
+                    <summary className="cursor-pointer px-3 py-2.5 text-sm text-champagne">
+                      Safeword, Tabus und Kunden-Info
                     </summary>
                     <div className="space-y-2 px-3 pb-3 text-sm">
                       {customerProfile.matchedBy === "name" && (
-                        <p className="text-[0.65rem] text-vanilla/45">Über den Namen gefunden{customerProfile.name ? ` („${customerProfile.name}“)` : ""}.</p>
+                        <p className="text-xs text-vanilla/65">Über den Namen gefunden{customerProfile.name ? ` („${customerProfile.name}“)` : ""}.</p>
                       )}
                       {([
                         ["Safeword", customerProfile.safeword, true],
@@ -863,94 +927,82 @@ const depositDateMut = useMutation({
                         ["Notiz", customerProfile.adminNote, false],
                       ] as Array<[string, string | null, boolean]>).filter(([, v]) => v?.trim()).map(([label, value, important]) => (
                         <div key={label}>
-                          <div className={`text-[0.58rem] uppercase tracking-[0.16em] ${important ? "text-bordeaux" : "text-vanilla/50"}`}>{label}</div>
+                          <div className={`text-sm ${important ? "text-bordeaux" : "text-vanilla/65"}`}>{label}</div>
                           <div className="whitespace-pre-wrap text-vanilla/85">{value}</div>
                         </div>
                       ))}
                     </div>
                   </details>
                 )}
-                <Link
-                  to="/admin/kunden"
-                  search={{ buchung: id }}
-                  className="flex items-center justify-between gap-2 border border-champagne/40 px-3 py-2.5 text-[0.62rem] uppercase tracking-[0.16em] text-champagne hover:bg-champagne/10"
-                >
-                  <span className="inline-flex items-center gap-2"><UserRound size={13} /> Kundenprofil (CRM) öffnen</span>
-                  <ArrowRight size={13} />
-                </Link>
-                {(phoneDigits || hasEmail) && (
-                  <div className="grid grid-cols-3 gap-2 pt-1">
-                    {phoneDigits ? (
-                      <a {...messageLink(phoneWay(contactWay), { number: whatsappNumber(booking.guest_phone) || phoneDigits })} className="inline-flex items-center justify-center gap-1.5 border border-green-500/50 py-2 text-[0.62rem] uppercase tracking-[0.14em] text-green-300 hover:bg-green-500/10">
-                        <MessageSquare size={13} /> {messageApp(phoneWay(contactWay))}
-                      </a>
-                    ) : <span />}
-                    {phoneDigits ? (
-                      <a href={`tel:${booking.guest_phone}`} className="inline-flex items-center justify-center gap-1.5 border border-champagne/40 py-2 text-[0.62rem] uppercase tracking-[0.14em] text-champagne hover:bg-champagne/10">
-                        <Phone size={13} /> Anrufen
-                      </a>
-                    ) : <span />}
-                    {hasEmail ? (
-                      <button type="button" onClick={() => setActiveTab("communication")} className="inline-flex items-center justify-center gap-1.5 border border-champagne/40 py-2 text-[0.62rem] uppercase tracking-[0.14em] text-champagne hover:bg-champagne/10">
-                        <Mail size={13} /> E-Mail
-                      </button>
-                    ) : <span />}
-                  </div>
-                )}
+                <div className="flex gap-2 pt-1 text-xs">
+                  {phoneDigits && (
+                    <a {...messageLink(phoneWay(contactWay), { number: whatsappNumber(booking.guest_phone) || phoneDigits })} className="flex min-w-0 flex-1 flex-col items-center gap-1 border border-green-500/50 px-1 py-2.5 text-green-300 hover:bg-green-500/10">
+                      <MessageSquare size={18} /> {messageApp(phoneWay(contactWay))}
+                    </a>
+                  )}
+                  {phoneDigits && (
+                    <a href={`tel:${booking.guest_phone}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10">
+                      <Phone size={18} /> Anrufen
+                    </a>
+                  )}
+                  {hasEmail && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("communication");
+                        setMailOpen(true);
+                        window.setTimeout(() => document.getElementById("admin-mail-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+                      }}
+                      className="flex min-w-0 flex-1 flex-col items-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10"
+                    >
+                      <Mail size={18} /> E-Mail
+                    </button>
+                  )}
+                  <Link to="/admin/kunden" search={{ buchung: id }} className="flex min-w-0 flex-1 flex-col items-center gap-1 border border-champagne/40 px-1 py-2.5 text-champagne hover:bg-champagne/10">
+                    <UserRound size={18} /> Profil
+                  </Link>
+                </div>
+                </div>
               </div>
             );
           })()}
 
           {customerSpecialRules?.trim() && (
             <aside className="mb-6 border border-champagne/40 bg-champagne/10 p-4 sm:p-5" role="note">
-              <div className="eyebrow text-champagne mb-2">Dauerhafte Sonderregelungen aus dem CRM</div>
+              <div className="mb-1 text-base text-champagne">Sonderregelungen (dauerhaft)</div>
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-vanilla">{customerSpecialRules}</p>
             </aside>
           )}
 
           {/* TABS NAV */}
-          <div className="sticky top-0 z-30 -mx-4 px-4 bg-background/95 backdrop-blur grid grid-cols-3 sm:grid-cols-6 border-b border-champagne/15 mb-5">
+          <div className="sticky top-0 z-30 -mx-4 mb-4 grid grid-cols-4 border-b border-champagne/20 bg-background/95 px-3 backdrop-blur sm:mx-0 sm:px-0">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => { setActiveTab(t.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                className={`px-1 py-3 text-[0.58rem] sm:text-[0.65rem] uppercase tracking-[0.12em] sm:tracking-[0.2em] text-center whitespace-nowrap transition border-b-2 -mb-px ${
-                  activeTab === t.id
-                    ? "border-champagne text-champagne"
-                    : "border-transparent text-vanilla/50 hover:text-vanilla"
+                aria-current={activeTab === t.id ? "page" : undefined}
+                onClick={() => openTab(t.id)}
+                className={`relative -mb-px flex flex-col items-center gap-1 border-b-2 px-1 py-2.5 text-xs transition sm:text-sm ${
+                  activeTab === t.id ? "border-champagne text-champagne" : "border-transparent text-vanilla/65 hover:text-vanilla"
                 }`}
               >
-                {t.label}
+                <t.icon size={18} /> {t.label}
               </button>
             ))}
           </div>
 
           {activeTab === "overview" && (<>
-          {/* STATUS + ACTIONS */}
-
-          <div className="bg-card border border-champagne/15 p-6 mb-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div className="eyebrow">Status ändern</div>
-              <div className="text-[0.6rem] text-vanilla/45 text-right">
-                <div>
-                  Anfrage:{" "}
-                  {format(new Date(booking.created_at), "dd.MM.yyyy HH:mm", {
-                    locale: de,
-                  })}
-                </div>
-                <div>
-                  Aktualisiert:{" "}
-                  {format(new Date(booking.updated_at), "dd.MM.yyyy HH:mm", {
-                    locale: de,
-                  })}
-                </div>
-              </div>
-            </div>
+          {/* STATUS */}
+          <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
+            <h2 className="font-display text-xl text-vanilla">Status ändern</h2>
+            <p className="mb-3 text-sm text-vanilla/60">
+              Anfrage vom {format(new Date(booking.created_at), "dd.MM.yy, HH:mm", { locale: de })} · geändert {format(new Date(booking.updated_at), "dd.MM.yy, HH:mm", { locale: de })}
+            </p>
             {booking.status === "waiting_deposit" && !booking.slot_id && (
               <div className="mb-4 border border-champagne/40 bg-champagne/[0.06] p-3 text-xs leading-relaxed text-vanilla/80">
                 <Hourglass size={12} className="inline mr-1 text-champagne" />
-                <strong className="text-champagne">Anzahlung offen</strong> — dieser Termin ist noch <strong>nicht im Kalender blockiert</strong>. Trage unten „Anzahlung erhalten am“ ein und tippe dann auf „Anzahlung eingegangen“.
+                <strong className="text-champagne">Anzahlung offen</strong> — dieser Termin ist noch <strong>nicht im Kalender blockiert</strong>. Trage bei der Zahlung das Datum ein und tippe dann auf „Anzahlung eingegangen“.
+                <button type="button" onClick={() => openTab("payment")} className="mt-2 block text-champagne underline underline-offset-4">Zur Zahlung</button>
               </div>
             )}
             {booking.status === "waiting_deposit" && Boolean(booking.slot_id) && (() => {
@@ -971,16 +1023,13 @@ const depositDateMut = useMutation({
                 </div>
               );
             })()}
-            {/* Primary — Reservieren / Bestätigen */}
-            <div className="mb-3">
-              <div className="text-[0.55rem] uppercase tracking-[0.25em] text-vanilla/35 mb-2">
-                Antwort an den Gast
-              </div>
+              <div className="mb-3">
+                <p className="mb-2 text-sm text-vanilla/60">Zusagen (Gast bekommt eine Mail)</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   disabled={booking.status === "waiting_deposit" || statusMut.isPending}
                   onClick={() => reserveBookingWithAmounts()}
-                  className="text-[0.6rem] uppercase tracking-[0.14em] whitespace-nowrap px-2 py-2.5 border border-vanilla/40 text-vanilla/85 hover:bg-vanilla/10 disabled:opacity-30 inline-flex items-center justify-center gap-1"
+                  className="text-sm whitespace-nowrap px-2 py-2.5 border border-vanilla/40 text-vanilla/85 hover:bg-vanilla/10 disabled:opacity-30 inline-flex items-center justify-center gap-1"
                   title="Termin für 24 h reservieren — Gast bekommt Reservierungsmail mit 24-h-Hinweis."
                 >
                   <Hourglass size={12} /> Reservieren 24 h
@@ -988,49 +1037,24 @@ const depositDateMut = useMutation({
                 <button
                   disabled={booking.status === "confirmed" || statusMut.isPending}
                   onClick={() => confirmBookingWithAmounts()}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-champagne/50 bg-champagne/5 text-champagne hover:bg-champagne/15 disabled:opacity-30 inline-flex items-center justify-center gap-1"
+                  className="text-sm px-2 py-2.5 border border-champagne/50 bg-champagne/5 text-champagne hover:bg-champagne/15 disabled:opacity-30 inline-flex items-center justify-center gap-1"
                 >
                   <CheckCircle2 size={12} /> Bestätigen
                 </button>
               </div>
-            </div>
-
-            <details className="group border-t border-champagne/10 pt-3">
-              <summary className="cursor-pointer list-none text-[0.62rem] uppercase tracking-[0.18em] text-vanilla/55 hover:text-champagne flex items-center justify-between">
-                Weitere Aktionen: Absagen, Neuer Termin, Löschen <span className="group-open:rotate-180 transition">▾</span>
-              </summary>
-              <div className="pt-3">
-            {/* Negative — Ablehnen / Stornieren */}
-            <div className="mb-3">
-              <div className="text-[0.55rem] uppercase tracking-[0.25em] text-vanilla/35 mb-2">
-                Absagen
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <DeclineButtonDetail
-                  disabled={booking.status === "declined" || statusMut.isPending}
-                  onPick={(reason) => statusMut.mutate({ status: "declined", decline_reason: reason })}
-                />
-                <button
-                  disabled={booking.status === "cancelled" || statusMut.isPending}
-                  onClick={() => statusMut.mutate({ status: "cancelled" })}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-vanilla/25 text-vanilla/70 hover:bg-vanilla/5 disabled:opacity-30"
-                >
-                  Stornieren
-                </button>
-              </div>
-            </div>
-
-            <p className="text-xs text-vanilla/55 mb-3">„Neuer Termin“ gibt den bisherigen Termin frei und entfernt die Buchung aus dem Terminplan. Die Anfrage und eine bezahlte Anzahlung bleiben erhalten. Sobald du den Ersatztermin speicherst, ist er mit bezahlter Anzahlung wieder fix.</p>
+            {statusMut.error instanceof Error && <p role="alert" className="mb-3 text-sm text-red-300">{statusMut.error.message}</p>}
+            <FoldCard inner title="Absagen, neuer Termin, löschen">
             {/* Interne Status */}
             <div className="mb-3">
-              <div className="text-[0.55rem] uppercase tracking-[0.25em] text-vanilla/35 mb-2">
-                Interner Status <span className="text-vanilla/30 normal-case tracking-normal">(keine Mail an Gast)</span>
+              <div className="text-sm text-vanilla/65 mb-2">
+                Status („Wartend“ schickt die Reservierungs-Mail, die anderen nichts)
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   disabled={booking.status === "waiting_deposit" || statusMut.isPending}
                   onClick={() => statusMut.mutate({ status: "waiting_deposit" })}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-amber-500/40 text-amber-200 hover:bg-amber-500/10 disabled:opacity-30 inline-flex items-center justify-center gap-1"
+                  className="text-sm px-1 py-2.5 border border-amber-500/40 text-amber-200 hover:bg-amber-500/10 disabled:opacity-30 inline-flex items-center justify-center gap-1"
                 >
                   <Clock size={12} /> Wartend
                 </button>
@@ -1043,45 +1067,322 @@ const depositDateMut = useMutation({
                       document.getElementById("admin-schedule-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }, 80);
                   }}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-sky-500/40 text-sky-200 hover:bg-sky-500/10 disabled:opacity-30 inline-flex items-center justify-center gap-1"
+                  className="text-sm px-1 py-2.5 border border-sky-500/40 text-sky-200 hover:bg-sky-500/10 disabled:opacity-30 inline-flex items-center justify-center gap-1"
                 >
                   <Circle size={12} /> Neuer Termin
                 </button>
                 <button
                   disabled={booking.status === "pending" || statusMut.isPending}
                   onClick={() => statusMut.mutate({ status: "pending" })}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-vanilla/20 text-vanilla/55 hover:bg-vanilla/5 disabled:opacity-30"
+                  className="text-sm px-1 py-2.5 border border-vanilla/20 text-vanilla/65 hover:bg-vanilla/5 disabled:opacity-30"
                 >
                   Zurücksetzen
                 </button>
               </div>
             </div>
 
-            {/* Danger — Endgültig löschen mit Inline-Bestätigung */}
-            <div className="pt-3 border-t border-bordeaux/20">
-              <div className="text-[0.55rem] uppercase tracking-[0.25em] text-bordeaux/70 mb-2">
-                Gefahrenzone
+            <p className="text-xs text-vanilla/65 mb-4">„Neuer Termin“ gibt den bisherigen Termin frei und entfernt die Buchung aus dem Terminplan. Die Anfrage und eine bezahlte Anzahlung bleiben erhalten. Sobald du den Ersatztermin speicherst, ist er mit bezahlter Anzahlung wieder fix.</p>
+            {/* Negative — Ablehnen / Stornieren */}
+            <div className="mb-3">
+              <div className="text-sm text-vanilla/65 mb-2">
+                Absagen (beim Ablehnen geht eine Mail raus)
               </div>
+              <div className="grid grid-cols-2 gap-2">
+                <DeclineButtonDetail
+                  disabled={booking.status === "declined" || statusMut.isPending}
+                  onPick={(reason) => statusMut.mutate({ status: "declined", decline_reason: reason })}
+                />
+                <button
+                  disabled={booking.status === "cancelled" || statusMut.isPending}
+                  onClick={() => statusMut.mutate({ status: "cancelled" })}
+                  className="text-sm px-3 py-2 border border-vanilla/25 text-vanilla/70 hover:bg-vanilla/5 disabled:opacity-30"
+                >
+                  Stornieren
+                </button>
+              </div>
+            </div>
+
+              <div className="border-t border-champagne/15 pt-3">
               <DeleteInline
                 guestName={booking.guest_name}
                 pending={deleteMut.isPending}
                 error={deleteMut.error instanceof Error ? deleteMut.error.message : null}
                 onConfirm={() => deleteMut.mutate()}
               />
-            </div>
               </div>
-            </details>
-
+            </FoldCard>
+          </div>
+          {/* NACHRICHT / VORLIEBEN DES GASTS */}
+          <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
+            <div className="mb-3 font-display text-xl text-vanilla flex items-center gap-2">
+              <MessageSquare size={12} /> Seine Angaben zur Session
+            </div>
+            <p className="text-sm text-vanilla/80 leading-relaxed whitespace-pre-line bg-anthracite/40 p-4 border border-champagne/10">
+              {booking.message || "—"}
+            </p>
+            {booking.duration === "Custom Content" && <div className="mt-4"><CustomPartnerEditor bookingId={id} message={booking.message} /></div>}
           </div>
 
+          {/* CONTENT-DREH FOTO */}
+          {photoUrl && (
+            <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
+              <div className="mb-3 font-display text-xl text-vanilla">Foto vom Gast</div>
+              <a href={photoUrl} target="_blank" rel="noreferrer" className="inline-block">
+                <img
+                  src={photoUrl}
+                  alt="Foto vom Gast"
+                  className="max-h-96 border border-champagne/40 hover:border-champagne transition"
+                />
+              </a>
+              <div className="text-xs text-vanilla/65 mt-2 font-mono break-all">
+                {photoPath}
+              </div>
+              <div className="text-xs text-vanilla/65 mt-1">
+                Link ist 30 Minuten gültig — Seite neu laden für neuen Link.
+              </div>
+            </div>
+          )}
+          <FoldCard icon={Heart} title="Vorlieben, Tabus und Gesundheit ändern" info={[preferences, taboos, healthNotes].some((v) => v.trim()) ? "Eingetragen" : "Noch nichts eingetragen"}>
+            <div className="space-y-4">
+              <div><label className="mb-1 block text-sm text-vanilla/70">Vorlieben &amp; Wünsche</label><textarea value={preferences} onChange={(e) => setPreferences(e.target.value)} rows={3} maxLength={2000} className="input-luxe w-full resize-y" placeholder="Vorlieben, Wünsche und besprochene Praktiken" /></div>
+              <div><label className="mb-1 block text-sm text-vanilla/70">Tabus &amp; Grenzen</label><textarea value={taboos} onChange={(e) => setTaboos(e.target.value)} rows={3} maxLength={2000} className="input-luxe w-full resize-y" placeholder="Tabus, Grenzen und ausgeschlossene Praktiken" /></div>
+              <div><label className="mb-1 block text-sm text-vanilla/70">Gesundheitliche Hinweise</label><textarea value={healthNotes} onChange={(e) => setHealthNotes(e.target.value)} rows={3} maxLength={2000} className="input-luxe w-full resize-y" placeholder="Allergien, Verletzungen, Medikamente oder andere wichtige Hinweise" /><p className="mt-1 text-xs text-vanilla/65">Nur im geschützten Adminbereich sichtbar.</p></div>
+              <button type="button" onClick={() => personalDetailsMut.mutate()} disabled={personalDetailsMut.isPending} className={SAVE_BUTTON}>{personalDetailsMut.isPending ? "Speichere…" : personalDetailsSaved ? "✓ Angaben gespeichert" : "Persönliche Angaben speichern"}</button>
+              {personalDetailsMut.error instanceof Error && <p className="text-xs text-red-300">{personalDetailsMut.error.message}</p>}
+            </div>
+          </FoldCard>
+          {/* NOTIZEN: ganz unten, immer offen */}
+          <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
+            <h2 className="font-display text-xl text-vanilla">Meine Notizen</h2>
+            <p className="mb-3 text-sm text-vanilla/60">{noteSaved ? <span className="text-green-300">✓ gespeichert</span> : "Nur für dich sichtbar"}</p>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Outfit, Wünsche, Absprachen und weitere Session-Notizen …"
+              rows={5}
+              maxLength={2000}
+              className="input-luxe w-full resize-y min-h-[120px] text-sm leading-relaxed"
+            />
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <span className="text-xs text-vanilla/65">
+                {note.length}/2000 Zeichen
+              </span>
+              <button
+                type="button"
+                disabled={
+                  noteMut.isPending ||
+                  (note ?? "") === (booking.admin_note ?? "")
+                }
+                onClick={() => noteMut.mutate()}
+                className={SAVE_BUTTON}
+              >
+                {noteMut.isPending ? "Speichere…" : "Notiz speichern"}
+              </button>
+            </div>
+            {noteMut.error && (
+              <p className="mt-3 text-xs text-red-300">
+                {(noteMut.error as Error).message}
+              </p>
+            )}
+          </div>
           </>)}
+
           {activeTab === "schedule" && (<>
-          {/* KONTAKT + TERMIN */}
-          <div className="grid md:grid-cols-2 gap-6 mb-6">
-            <div className="bg-card border border-champagne/15 p-6">
-              <div className="eyebrow mb-3">Gast</div>
-              <div className="text-vanilla font-medium mb-1">
-                {booking.guest_name}
+          {/* Termin überschreiben */}
+          <div id="admin-schedule-editor" className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3 scroll-mt-28">
+            <div className="mb-3 font-display text-xl text-vanilla flex items-center justify-between gap-2">
+              <span>Datum und Uhrzeit</span>
+              {scheduleSaved && (
+                <span className="text-xs text-green-300">
+                  ✓ gespeichert
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-vanilla/65 mb-4 leading-relaxed">
+              {slot ? "Ändern und speichern, wenn ihr einen anderen Zeitpunkt ausgemacht habt." : "Noch mit keinem freien Zeitfenster verknüpft (individuelle Anfrage)."}
+              {booking.duration ? ` Dauer-Wunsch: ${booking.duration}.` : ""}
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <div className="col-span-2 md:col-span-1">
+                <label className="text-sm text-vanilla/65 block mb-1">
+                  Datum
+                </label>
+                <input
+                  type="date"
+                  value={overrideDate}
+                  onChange={(e) => setOverrideDate(e.target.value)}
+                  className="input-luxe w-full"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-vanilla/65 block mb-1">
+                  Uhrzeit
+                </label>
+                <input
+                  type="time"
+                  value={overrideTime}
+                  onChange={(e) => setOverrideTime(e.target.value)}
+                  className="input-luxe w-full"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-vanilla/65 block mb-1">
+                  Dauer (Minuten)
+                </label>
+                <input
+                  type="number"
+                  min={15}
+                  max={1440}
+                  step={15}
+                  value={overrideDuration}
+                  onChange={(e) => setOverrideDuration(e.target.value)}
+                  placeholder="z. B. 90"
+                  className="input-luxe w-full"
+                />
+              </div>
+            </div>
+            <div className="mt-3">
+              <button
+                type="button"
+                disabled={scheduleMut.isPending}
+                onClick={() => scheduleMut.mutate()}
+                className={SAVE_BUTTON}
+              >
+                {scheduleMut.isPending ? "Speichere…" : booking.status === "open" ? "Neuen Termin speichern" : "Termin speichern"}
+              </button>
+            </div>
+            {scheduleMut.error && (
+              <p className="mt-3 text-xs text-red-300">
+                {(scheduleMut.error as Error).message}
+              </p>
+            )}
+          </div>
+
+          <FoldCard icon={MapPin} title="Ort" info={studioName.trim() || realLocation(slot?.location) || "Noch nicht eingetragen"}>
+          <PrivateBookingLocation key={id} bookingId={id} studioPending={studioMut.isPending}>
+              <div className="mt-5 border-t border-champagne/15 pt-4 space-y-3">
+                <label className="block text-sm text-vanilla/65">
+                  Studio für diese Buchung
+                </label>
+                <select
+                  value={studioName}
+                  onChange={(event) => {
+                    const option = studioOptions.find((item) => item.name === event.target.value);
+                    setStudioName(event.target.value);
+                    if (option) setStudioAddress(option.address);
+                  }}
+                  className="input-luxe"
+                >
+                  <option value="">Studio auswählen</option>
+                  {studioName && !studioOptions.some((item) => item.name === studioName) && (
+                    <option value={studioName}>{studioName}</option>
+                  )}
+                  {studioOptions.map((studio) => (
+                    <option key={studio.name} value={studio.name}>{studio.name}</option>
+                  ))}
+                </select>
+                <input
+                  value={studioAddress}
+                  onChange={(event) => setStudioAddress(event.target.value)}
+                  placeholder="Studio-Adresse"
+                  className="input-luxe"
+                />
+                <button
+                  type="button"
+                  onClick={() => studioMut.mutate()}
+                  disabled={!studioName.trim() || studioMut.isPending}
+                  className="btn-outline-gold !py-2 !px-4 !text-sm !normal-case !tracking-normal disabled:opacity-40"
+                >
+                  {studioMut.isPending ? "Speichere…" : studioSaved ? "✓ Studio gespeichert" : "Studio speichern"}
+                </button>
+                {studioMut.error instanceof Error && <p className="text-xs text-red-300">{studioMut.error.message}</p>}
+              </div>
+          </PrivateBookingLocation>
+
+          </FoldCard>
+          <FoldCard icon={Users} title="Single oder Duo" info={bookingTypeSaved ? "✓ gespeichert" : `${isDuoBooking ? `Duo${duoPartner.trim() ? ` mit ${duoPartner.trim()}` : ""}` : "Single"}${isContentShoot ? " + Custom" : ""}`} tone={bookingTypeSaved ? "good" : "normal"}>
+<div className="grid grid-cols-2 gap-2">
+  {[
+    { value: "single" as const, label: "Single" },
+    { value: "duo" as const, label: "Duo" },
+  ].map((option) => (
+    <button
+      key={option.value}
+      type="button"
+      onClick={() => setBookingType(option.value)}
+      className={`text-sm px-3 py-2 border transition ${
+        bookingType === option.value
+          ? "border-champagne bg-champagne/15 text-champagne"
+          : "border-champagne/25 text-vanilla/60 hover:border-champagne/60 hover:text-vanilla"
+      }`}
+    >
+      {option.label}
+    </button>
+  ))}
+</div>
+
+<label className="mt-3 flex items-center gap-2 text-sm text-vanilla/80">
+  <input
+    type="checkbox"
+    checked={isContentShoot}
+    onChange={(e) => setIsContentShoot(e.target.checked)}
+    className="accent-champagne"
+  />
+  Custom
+</label>
+
+  {bookingType === "duo" && (
+    <div className="mt-3">
+      <label className="text-sm text-vanilla/65 block mb-1">
+        Duo-Partner
+      </label>
+      <input
+        type="text"
+        value={duoPartner}
+        onChange={(e) => setDuoPartner(e.target.value)}
+        placeholder="z. B. Ruby June"
+        className="input-luxe w-full"
+      />
+    </div>
+  )}
+
+  <div className="mt-4">
+    <button
+      type="button"
+      disabled={bookingTypeMut.isPending}
+      onClick={() => bookingTypeMut.mutate()}
+      className={SAVE_BUTTON}
+    >
+      {bookingTypeMut.isPending ? "Speichere…" : "Terminart speichern"}
+    </button>
+  </div>
+
+  {bookingTypeMut.error && (
+    <p className="mt-3 text-xs text-red-300">
+      {(bookingTypeMut.error as Error).message}
+    </p>
+  )}
+          </FoldCard>
+          <FoldCard icon={ListOrdered} title="Ablauf mit genauen Zeiten" info={planSaved ? "✓ gespeichert" : parsePlan(booking.admin_note)?.length ? `${parsePlan(booking.admin_note)!.length} Abschnitte` : "Zum Beispiel Session, Liegezeit, Session"} tone={planSaved ? "good" : "normal"} defaultOpen={Boolean(parsePlan(booking.admin_note)?.length)}>
+            <SessionPlanEditor
+              adminNote={booking.admin_note ?? null}
+              defaultStart={overrideTime}
+              saving={planMut.isPending}
+              saved={planSaved}
+              error={planMut.error ? (planMut.error as Error).message : null}
+              onSave={(phases) => planMut.mutate(phases)}
+            />
+          </FoldCard>
+          <FoldCard icon={UserRound} title="Name und Kontakt" info={[booking.guest_phone, hasEmail ? booking.guest_email : null].filter(Boolean).join(" · ") || "Name ändern"}>
+              <div className="space-y-2 mb-3">
+                <label className="block text-sm text-vanilla/65">Kundenname / vollständiger Name</label>
+                <div className="flex gap-2">
+                  <input value={guestName} onChange={(event) => setGuestName(event.target.value)} maxLength={120} className="input-luxe flex-1" placeholder="Name oder Pseudonym" />
+                  <button type="button" onClick={() => guestNameMut.mutate()} disabled={!guestName.trim() || guestName.trim() === booking.guest_name || guestNameMut.isPending} className="btn-outline-gold !py-2 !px-3 !text-sm !normal-case !tracking-normal disabled:opacity-40">
+                    {guestNameMut.isPending ? "Speichere…" : guestNameSaved ? "✓" : "Speichern"}
+                  </button>
+                </div>
+                {guestNameMut.error instanceof Error && <p className="text-xs text-red-300">{guestNameMut.error.message}</p>}
               </div>
               <a
                 href={`mailto:${booking.guest_email}`}
@@ -1103,190 +1404,406 @@ const depositDateMut = useMutation({
                   >
                     <MessageSquare size={12} /> {messageApp(contactWay)} öffnen
                   </a>
-                  {booking.status === "confirmed" && booking.requested_start && (
-                    <a
-                      {...messageLink(contactWay, { number: whatsappNumber(booking.guest_phone), email: contactEmail }, reviewText(customerLang))}
-                      className="mt-2 inline-flex items-center gap-2 border border-green-500/50 px-3 py-2 text-sm text-green-300 hover:bg-green-500/10"
-                    >
-                      <MessageSquare size={14} /> Erfahrungsbericht per {messageApp(contactWay)} anfragen
-                    </a>
-                  )}
                 </div>
               )}
-            </div>
+          </FoldCard>
+          </>)}
 
-            <div className="bg-card border border-champagne/15 p-6">
-              <div className="eyebrow mb-3">Termin</div>
-              {slot ? (
-                <div className="space-y-1 text-sm text-vanilla/80">
-                  <div className="flex items-center gap-2">
-                    <Calendar size={12} className="text-champagne" />
-                    {format(new Date(slot.starts_at), "EEEE, dd.MM.yyyy", {
-                      locale: de,
-                    })}
+          {activeTab === "payment" && (<>
+          {/* ZAHLUNG — Custom Content ist immer vollständig vorausbezahlt */}
+          {isCustomContentBooking && (
+            <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
+              <div className="mb-3 font-display text-xl text-vanilla flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2"><Euro size={12} /> Vorauszahlung · Custom Content</span>
+                {paymentSaved && <span className="text-xs text-green-300">✓ gespeichert</span>}
+              </div>
+              <p className="text-sm text-vanilla/65 mb-4 leading-relaxed">
+                Bei Custom Content gibt es genau eine Zahlung: die vollständige Vorauszahlung. Trage nur Betrag, Zahlungsart und Eingangsdatum ein. Es gibt keine Anzahlung und keine Restzahlung vor Ort.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Vorauszahlung · Betrag (€)</label>
+                  <input type="text" inputMode="decimal" value={anzahlungInput} onChange={(e) => setAnzahlungInput(e.target.value)} className="input-luxe w-full" placeholder="0" />
+                </div>
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Zahlungsart</label>
+                  <select value={anzahlungMethod} onChange={(e) => setAnzahlungMethod(e.target.value)} className="input-luxe w-full">
+                    <option value="">Auswählen</option>
+                    <option value="Bank">Bank</option>
+                    <option value="PayPal">PayPal</option>
+                    <option value="Kreditkarte">Kreditkarte</option>
+                    <option value="Sonstige">Sonstige</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Vorauszahlung erhalten am</label>
+                  <input type="date" value={anzahlungPaidDate} onChange={(e) => setAnzahlungPaidDate(e.target.value)} className="input-luxe w-full" />
+                </div>
+              </div>
+              <div className="mt-4">
+                <button type="button" disabled={customPaymentMut.isPending} onClick={() => customPaymentMut.mutate()} className={SAVE_BUTTON}>
+                  {customPaymentMut.isPending ? "Speichere…" : "Vorauszahlung speichern"}
+                </button>
+              </div>
+              {customPaymentMut.error && <p className="mt-3 text-xs text-red-300">{(customPaymentMut.error as Error).message}</p>}
+            </div>
+          )}
+
+          {/* ZAHLUNG — normale Sessions */}
+          {!isCustomContentBooking && (
+          <div className="bg-card border border-champagne/20 p-4 sm:p-5 mb-3">
+            <div className="mb-3 font-display text-xl text-vanilla flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <Euro size={12} /> Zahlung
+              </span>
+              {paymentSaved && (
+                <span className="text-xs text-green-300">
+                  ✓ gespeichert
+                </span>
+              )}
+            </div>
+            <div className="mb-4">
+              <FoldCard inner title="Preis-Vorschläge" info={total != null ? `Standard für diese Dauer: ${total.toLocaleString("de-DE")} €` : "Kurzsession 60, 75 oder 100 €"}>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-champagne/20 bg-anthracite/30 p-3">
+              <div className="text-sm text-vanilla/70">
+                Preisvorschlag: {total != null ? `${total.toLocaleString("de-DE")} € gesamt · ${deposit?.toLocaleString("de-DE")} € Anzahlung · ${rest?.toLocaleString("de-DE")} € bar` : "Bitte zuerst eine Dauer eintragen."}
+              </div>
+              <button
+                type="button"
+                disabled={total == null || deposit == null || rest == null}
+                onClick={() => {
+                  if (total != null) setPaymentTotalInput(String(total));
+                  if (deposit != null) setAnzahlungInput(String(deposit));
+                  if (rest != null) setBarInput(String(rest));
+                }}
+                className="text-sm px-3 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30"
+              >
+                Vorschlag übernehmen
+              </button>
+            </div>
+            <div className="mb-4 border border-champagne/25 bg-champagne/[0.04] p-3">
+              <div className="text-sm text-vanilla/65 mb-2">
+                Kurzsession – Preis auswählen
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[60, 75, 100].map((price) => (
+                  <button
+                    key={price}
+                    type="button"
+                    onClick={() => {
+                      setPaymentTotalInput(String(price));
+                      setShortSessionPrice(String(price));
+                      setAnzahlungInput("0");
+                      setBarInput(String(price));
+                      setAnzahlungMethod("");
+                    }}
+                    className={`text-sm px-4 py-2 border transition ${
+                      shortSessionPrice === String(price)
+                        ? "border-champagne bg-champagne/15 text-champagne"
+                        : "border-champagne/30 text-vanilla/60 hover:border-champagne/60 hover:text-vanilla"
+                    }`}
+                  >
+                    {price} €
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-vanilla/65">
+                Setzt automatisch 0 € Anzahlung und den gewählten Betrag als Zahlung vor Ort.
+              </p>
+            </div>
+              </FoldCard>
+            </div>
+            <div data-payment-layout="split" className="space-y-4">
+              {/* ANZAHLUNG */}
+              <div className="border border-champagne/25 bg-anthracite/30 p-4 space-y-3">
+                <div className="text-base text-champagne">Anzahlung</div>
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Anzahlungsregel</label>
+                  <select
+                    value={depositExemptionReason}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setDepositExemptionReason(value);
+                      if (value) {
+                        setAnzahlungInput("0");
+                        setAnzahlungMethod("");
+                        setAnzahlungPaidDate("");
+                      }
+                    }}
+                    className="input-luxe w-full"
+                  >
+                    <option value="">Normale Anzahlung</option>
+                    <option value="regular_customer">Keine Anzahlung – Stammkunde</option>
+                    <option value="trust">Keine Anzahlung – Vertrauensbasis</option>
+                    <option value="exception">Keine Anzahlung – Ausnahme</option>
+                    <option value="colleague_guarantees">Keine Anzahlung – Kollegin bürgt</option>
+                    <option value="spontaneous">Keine Anzahlung – Spontaner Termin</option>
+                  </select>
+                </div>
+                {depositExemptionReason ? (
+                  <div className="border border-green-700/40 bg-green-700/10 px-3 py-3 text-sm text-green-200">
+                    Nicht erforderlich – für diesen Termin wurde keine Anzahlung vereinbart.
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Clock size={12} className="text-champagne" />
-                    {booking.requested_start
-                      ? `${format(new Date(booking.requested_start), "HH:mm", { locale: de })}${
-                          booking.duration_minutes
-                            ? ` – ${format(
-                                new Date(
-                                  new Date(booking.requested_start).getTime() +
-                                    booking.duration_minutes * 60_000,
-                                ),
-                                "HH:mm",
-                                { locale: de },
-                              )}`
-                            : ""
-                        }`
-                      : `${format(new Date(slot.starts_at), "HH:mm", { locale: de })} – ${format(new Date(slot.ends_at), "HH:mm", { locale: de })}`}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin size={12} className="text-champagne" />
-                    {realLocation(slot.location)}
-                  </div>
-                  {booking.duration && (
-                    <div className="text-vanilla/55 text-xs mt-2">
-                      Dauer-Wunsch: {booking.duration}
+                ) : (<>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-sm text-vanilla/65 block mb-1">Betrag (€)</label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={anzahlungInput}
+                        onChange={(e) => changeDepositAmount(e.target.value)}
+                        placeholder="0"
+                        className="input-luxe w-full"
+                      />
                     </div>
-                  )}
+                    <div>
+                      <label className="text-sm text-vanilla/65 block mb-1">Erhalten am</label>
+                      <input
+                        type="date"
+                        value={anzahlungPaidDate}
+                        onChange={(e) => setAnzahlungPaidDate(e.target.value)}
+                        className="input-luxe w-full"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-sm text-vanilla/65 block mb-1">Zahlungsart</label>
+                    <div className="flex flex-wrap gap-2">
+                      {["Bank", "PayPal", "Bar", "Sonstige"].map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setAnzahlungMethod(opt)}
+                          className={`text-sm px-3 py-2 border transition ${
+                            anzahlungMethod === opt
+                              ? "border-champagne bg-champagne/15 text-champagne"
+                              : "border-champagne/30 text-vanilla/60 hover:border-champagne/60 hover:text-vanilla"
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                    {!["Bank", "PayPal", "Bar", "Sonstige", ""].includes(anzahlungMethod) && (
+                      <input
+                        type="text"
+                        value={anzahlungMethod}
+                        onChange={(e) => setAnzahlungMethod(e.target.value)}
+                        className="input-luxe w-full mt-2"
+                      />
+                    )}
+                  </div>
+                </>)}
+              </div>
+
+              {/* RESTZAHLUNG */}
+              <div className="border border-champagne/25 bg-anthracite/30 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-base text-champagne">Restzahlung</div>
+                  {booking.cash_received_at ? (
+                    <span className="text-sm bg-green-700/30 text-green-200 px-2 py-1">✓ bezahlt am {format(new Date(booking.cash_received_at), "dd.MM.yyyy", { locale: de })}</span>
+                  ) : null}
                 </div>
-              ) : (
-                <div className="text-vanilla/55 text-sm">
-                  Kein Termin verknüpft (individuelle Anfrage &gt; 3 Std.).
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-sm text-vanilla/65 block mb-1">Betrag (€)</label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={barInput}
+                      onChange={(e) => { setBarInput(e.target.value); setPaymentTotalInput(String((Number(anzahlungInput.replace(",", ".")) || 0) + (Number(e.target.value.replace(",", ".")) || 0))); setShortSessionPrice(""); }}
+                      placeholder="0"
+                      className="input-luxe w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-vanilla/65 block mb-1">Erhalten am</label>
+                    <input type="date" value={barPaidDate} onChange={(e) => setBarPaidDate(e.target.value)} className="input-luxe w-full" />
+                  </div>
                 </div>
-              )}
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Zahlungsart</label>
+                  <div className="flex flex-wrap gap-2">
+                    {["Bar", "PayPal", "Überweisung", "Karte", "Sonstige"].map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setRestPaymentMethod(opt)}
+                        className={`text-sm px-3 py-2 border transition ${
+                          restPaymentMethod === opt
+                            ? "border-champagne bg-champagne/15 text-champagne"
+                            : "border-champagne/30 text-vanilla/60 hover:border-champagne/60 hover:text-vanilla"
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <FoldCard inner title="Aufpreise" info={extrasInfo || "Latex, Liegezeit, Vorbereitung"} tone={extrasInfo ? "good" : "normal"} defaultOpen={openPrepOffer}>
+                  <div className="space-y-4">
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Latex-Aufpreis (€, optional)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={latexInput}
+                    onChange={(e) => {
+                      const before = parseEuroInput(latexInput);
+                      const after = parseEuroInput(e.target.value);
+                      const delta = after - before;
+                      setLatexInput(e.target.value);
+                      if (delta !== 0) {
+                        const bar = Number((barInput || "0").replace(",", ".")) || 0;
+                        const nextBar = Math.max(0, Math.round((bar + delta) * 100) / 100);
+                        setBarInput(String(nextBar));
+                        setPaymentTotalInput(String((Number(anzahlungInput.replace(",", ".")) || 0) + nextBar));
+                        setShortSessionPrice("");
+                      }
+                    }}
+                    placeholder="z. B. 50"
+                    className="input-luxe w-full"
+                  />
+                  <p className="mt-1 text-xs text-vanilla/65">
+                    {parseEuroInput(latexInput) > 0
+                      ? `Ist in der Restzahlung enthalten · im Kassenbuch: „+ Latex ${formatEuro(parseEuroInput(latexInput))}“`
+                      : "Wird automatisch zur Restzahlung addiert."}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Liegezeit-Aufpreis (€, optional)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={liegezeitInput}
+                    onChange={(e) => changeLiegezeitAmount(e.target.value)}
+                    placeholder="z. B. 100"
+                    className="input-luxe w-full"
+                  />
+                  <p className="mt-1 text-xs text-vanilla/65">
+                    {parseEuroInput(liegezeitInput) > 0
+                      ? "Ist in der Restzahlung enthalten · im Kassenbuch: „+ Liegezeit " + formatEuro(parseEuroInput(liegezeitInput)) + "“"
+                      : "Wird automatisch zur Restzahlung addiert."}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm text-vanilla/65 block mb-1">Vorbereitung (€, optional)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={prepInput}
+                    onChange={(e) => changePrepAmount(e.target.value)}
+                    placeholder="z. B. 100"
+                    className="input-luxe w-full"
+                  />
+                  {(() => {
+                    const booked = parsePrepBlock((detailQ.data?.booking as { message?: string | null } | undefined)?.message);
+                    if (!booked?.preis || parseEuroInput(prepInput) === booked.preis) return null;
+                    return (
+                      <button type="button" onClick={() => changePrepAmount(String(booked.preis))} className="mt-2 text-xs text-champagne underline">
+                        {"Gast hat Vorbereitung " + booked.paket + " für " + booked.preis + " € gebucht – übernehmen"}
+                      </button>
+                    );
+                  })()}
+                  <p className="mt-1 text-xs text-vanilla/65">
+                    {parseEuroInput(prepInput) > 0
+                      ? "Ist in der Restzahlung enthalten · im Kassenbuch: „+ Vorbereitung " + formatEuro(parseEuroInput(prepInput)) + "“"
+                      : "Wird automatisch zur Restzahlung addiert."}
+                  </p>
+                </div>
+                  </div>
+                </FoldCard>
+              </div>
 
             </div>
-          </div>
+            <div className="mt-4">
+              <div className="flex flex-col gap-2">
+                {(booking.anzahlung || 0) > 0 && !booking.anzahlung_paid && booking.status === "confirmed" && (
+                  <button
+                    type="button"
+                    disabled={reminderMut.isPending}
+                    onClick={() => {
+                      if (confirm("Zahlungserinnerung an den Gast senden?")) {
+                        reminderMut.mutate();
+                      }
+                    }}
+                    className="text-sm px-4 py-2 border border-champagne/60 text-champagne hover:bg-champagne/10 disabled:opacity-30"
+                  >
+                    {reminderMut.isPending ? "Sende…" : "Zahlungserinnerung senden"}
+                  </button>
+                )}
+                {(booking.anzahlung || 0) > 0 && !booking.anzahlung_paid && (booking.status === "confirmed" || (booking.status === "waiting_deposit" && !booking.slot_id)) && (
+                  <button
+                    type="button"
+                    disabled={depositPaidMut.isPending || !anzahlungPaidDate}
+                    title={!anzahlungPaidDate ? "Bitte zuerst „Anzahlung erhalten am“ eintragen." : undefined}
+                    onClick={() => {
+                      const deferred = booking.status === "waiting_deposit" && !booking.slot_id;
+                      const internalEmail = /@intern\.local$/i.test(booking.guest_email ?? "");
+                      const question = [
+                        "Anzahlung als eingegangen markieren?",
+                        deferred ? "Der Termin wird jetzt im Kalender blockiert." : null,
+                        internalEmail ? null : "Der Gast bekommt die finale Bestätigung mit Hinweis auf den Restbetrag vor Ort.",
+                      ].filter(Boolean).join(" ");
+                      if (confirm(question)) {
+                        depositPaidMut.mutate();
+                      }
+                    }}
+                    className="text-sm px-4 py-2 border border-green-600/60 text-green-300 hover:bg-green-700/20 disabled:opacity-30"
+                  >
+                    {depositPaidMut.isPending ? "Wird markiert…" : "Anzahlung eingegangen"}
+                  </button>
+                )}
+                {(booking.anzahlung || 0) > 0 && booking.anzahlung_paid && (
+  <button
+    type="button"
+    disabled={!anzahlungPaidDate || depositDateMut.isPending}
+    onClick={() => depositDateMut.mutate()}
+    className="text-sm px-4 py-2 border border-green-600/60 text-green-300 hover:bg-green-700/20 disabled:opacity-30"
+  >
+    {depositDateMut.isPending
+      ? "Speichere Datum…"
+      : "Datum der Anzahlung speichern"}
+  </button>
+)}
 
-          <PrivateBookingLocation key={id} bookingId={id} studioPending={studioMut.isPending}>
-              <div className="mt-5 border-t border-champagne/15 pt-4 space-y-3">
-                <label className="block text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/55">
-                  Studio für diese Buchung
-                </label>
-                <select
-                  value={studioName}
-                  onChange={(event) => {
-                    const option = studioOptions.find((item) => item.name === event.target.value);
-                    setStudioName(event.target.value);
-                    if (option) setStudioAddress(option.address);
-                  }}
-                  className="luxe-input"
-                >
-                  <option value="">Studio auswählen</option>
-                  {studioName && !studioOptions.some((item) => item.name === studioName) && (
-                    <option value={studioName}>{studioName}</option>
-                  )}
-                  {studioOptions.map((studio) => (
-                    <option key={studio.name} value={studio.name}>{studio.name}</option>
-                  ))}
-                </select>
-                <input
-                  value={studioAddress}
-                  onChange={(event) => setStudioAddress(event.target.value)}
-                  placeholder="Studio-Adresse"
-                  className="luxe-input"
-                />
                 <button
                   type="button"
-                  onClick={() => studioMut.mutate()}
-                  disabled={!studioName.trim() || studioMut.isPending}
-                  className="btn-outline-gold !py-2 !px-4 !text-[0.6rem] disabled:opacity-40"
+                  disabled={paymentMut.isPending}
+                  onClick={() => paymentMut.mutate()}
+                  className={SAVE_BUTTON}
                 >
-                  {studioMut.isPending ? "Speichere…" : studioSaved ? "✓ Studio gespeichert" : "Studio speichern"}
+                  {paymentMut.isPending ? "Speichere…" : "Zahlung speichern"}
                 </button>
-                {studioMut.error instanceof Error && <p className="text-xs text-bordeaux">{studioMut.error.message}</p>}
               </div>
-          </PrivateBookingLocation>
-
-          </>)}
-          {activeTab === "overview" && (<>
-          {/* NACHRICHT / VORLIEBEN DES GASTS */}
-          <div className="bg-card border border-champagne/15 p-6 mb-6">
-            <div className="eyebrow mb-3 flex items-center gap-2">
-              <MessageSquare size={12} /> Session-Übersicht von {booking.guest_name}
             </div>
-            <p className="text-sm text-vanilla/80 leading-relaxed whitespace-pre-line bg-anthracite/40 p-4 border border-champagne/10">
-              {booking.message || "—"}
-            </p>
-            {booking.duration === "Custom Content" && <div className="mt-4"><CustomPartnerEditor bookingId={id} message={booking.message} /></div>}
+            {depositPaidMut.error && (
+              <p className="mt-3 text-xs text-red-300">
+                {(depositPaidMut.error as Error).message}
+              </p>
+            )}
+            {paymentMut.error && (
+              <p className="mt-3 text-xs text-red-300">
+                {(paymentMut.error as Error).message}
+              </p>
+            )}
           </div>
-
-          {/* CONTENT-DREH FOTO */}
-          {photoUrl && (
-            <div className="bg-card border border-champagne/15 p-6 mb-6">
-              <div className="eyebrow mb-3">Foto vom Gast</div>
-              <a href={photoUrl} target="_blank" rel="noreferrer" className="inline-block">
-                <img
-                  src={photoUrl}
-                  alt="Foto vom Gast"
-                  className="max-h-96 border border-champagne/40 hover:border-champagne transition"
-                />
-              </a>
-              <div className="text-[0.65rem] text-vanilla/45 mt-2 font-mono break-all">
-                {photoPath}
-              </div>
-              <div className="text-[0.6rem] text-vanilla/40 mt-1">
-                Link ist 30 Minuten gültig — Seite neu laden für neuen Link.
-              </div>
-            </div>
           )}
           </>)}
 
           {activeTab === "communication" && (<>
-          <div className="bg-card border border-champagne/25 p-4 sm:p-5 mb-6 grid gap-4 md:grid-cols-2"><CustomerLanguageField bookingId={id} /><ContactWayField bookingId={id} /></div>
           <AppointmentPanel bookingId={id} guestName={booking.guest_name} />
-          <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
-          {/* PERSÖNLICHE NACHRICHT — separat versendbar */}
-
-          <div className="bg-card border border-champagne/15 p-6 mb-6">
-            <div className="eyebrow mb-3 flex items-center justify-between gap-2">
-              <span>Persönliche Nachricht an den Gast</span>
-              <span className="text-[0.6rem] text-vanilla/45 normal-case tracking-normal">
-                Wird in mehreren E-Mails verwendet — siehe unten
-              </span>
-            </div>
-
-            {/* Erklärung: welche Nachricht landet in welcher E-Mail? */}
-            <div className="mb-4 border border-champagne/25 bg-anthracite/40 p-4 text-[0.7rem] text-vanilla/75 leading-relaxed space-y-2">
-              <div className="eyebrow text-champagne mb-1">
-                Dieser Text erscheint in <span className="text-vanilla">3 verschiedenen E-Mails</span> — je nachdem, welchen Button du drückst:
-              </div>
-              <div>
-                <span className="text-champagne">1. „Nachricht senden"</span> (unten in diesem Kasten) →
-                der Gast bekommt eine <strong>eigenständige E-Mail</strong> mit deinem Text und
-                Kontaktdaten. Der Hinweis auf die vereinbarte Anzahlung wird nur mitgeschickt, wenn du ihn
-                unten bewusst aktivierst. Nutze das für lockere Kontaktaufnahme oder Rückfragen.
-              </div>
-              <div>
-                <span className="text-champagne">2. „Bestätigen"</span> (oben, Status-Buttons) →
-                der Text erscheint in der E-Mail <strong>„Termin reserviert — Anzahlung ausstehend"</strong>
-                im Abschnitt <em>„Persönliche Nachricht"</em>.
-              </div>
-              <div>
-                <span className="text-champagne">3. „Anzahlung erhalten"</span> (weiter unten bei Zahlungen) →
-                der Text erscheint in der E-Mail <strong>„Termin final bestätigt"</strong>
-                im Abschnitt <em>„Persönliche Nachricht"</em>. Nutze diesen Text für die endgültige
-                Bestätigung (z. B. Anfahrt, Klingelschild, Erinnerung an Rasur o. Ä.).
-              </div>
-              <div className="text-[0.65rem] text-vanilla/50 pt-1 border-t border-champagne/15 mt-2">
-                Tipp: Text erst hier eintragen und speichern (mit „Nachricht senden" oder einem der
-                anderen Buttons) — er wird dann automatisch in der jeweiligen E-Mail mitgeschickt.
-                Willst du unterschiedliche Texte für Reservierung und finale Bestätigung, tausche
-                den Text zwischen den beiden Klicks aus.
-              </div>
-            </div>
-
+          {/* PERSÖNLICHE NACHRICHT, separat versendbar */}
+          <FoldCard id="admin-mail-editor" icon={contactWay === "email" ? Mail : MessageSquare} title={`${messageApp(contactWay)} schreiben`} info={confirmationNote.trim() ? confirmationNote.trim().split("\n")[0] : "Mit fertigen Textvorlagen"} open={mailOpen} onOpenChange={setMailOpen}>
             <div className="mb-3">
-              <div className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 mb-2">Textvorlage wählen{customerLang === "en" && " · Englisch"}</div>
+              <div className="text-sm text-vanilla/65 mb-2">Textvorlage wählen{customerLang === "en" && " · Englisch"}</div>
               {customerLang === "en" && <p className="mb-2 text-xs text-champagne">Dieser Kunde spricht Englisch. Eigenen Text bitte auf Englisch schreiben, er wird nicht übersetzt.</p>}
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={createFixedAppointmentMessage}
-                  className="text-[0.6rem] uppercase tracking-[0.14em] px-2.5 py-1.5 border border-champagne/50 bg-champagne/10 text-champagne hover:bg-champagne/20"
+                  className="text-sm px-3 py-2 border border-champagne/50 bg-champagne/10 text-champagne hover:bg-champagne/20"
                 >
                   Termin fixiert · Zahlung, Adresse & Anfahrt
                 </button>
@@ -1295,7 +1812,7 @@ const depositDateMut = useMutation({
                     key={template.label}
                     type="button"
                     onClick={() => setConfirmationNote(template[customerLang])}
-                    className="text-[0.6rem] uppercase tracking-[0.14em] px-2.5 py-1.5 border border-champagne/25 text-champagne hover:bg-champagne/10"
+                    className="text-sm px-3 py-2 border border-champagne/25 text-champagne hover:bg-champagne/10"
                   >
                     {template.label}
                   </button>
@@ -1318,10 +1835,10 @@ const depositDateMut = useMutation({
                 className="mt-1 accent-champagne"
               />
               <div className="flex-1">
-                <div className="text-[0.75rem] text-vanilla leading-snug">
+                <div className="text-sm text-vanilla leading-snug">
                   Anzahlungshinweis mit Betrag mitsenden
                 </div>
-                <div className="text-[0.65rem] text-vanilla/55 mt-1 leading-snug">
+                <div className="text-xs text-vanilla/65 mt-1 leading-snug">
                   Nur aktivieren, wenn ihr den Termin verbindlich vereinbaren möchtet. Ohne Häkchen enthält die Nachricht keinen Anzahlungshinweis.
                 </div>
               </div>
@@ -1335,10 +1852,10 @@ const depositDateMut = useMutation({
               }} className="input-luxe w-full mt-1" /></label>
               <label className="text-sm">Anzahlung (€)<input type="number" min="0" max={paymentTotalInput || undefined} step="0.01" value={anzahlungInput} onChange={e => changeDepositAmount(e.target.value)} className="input-luxe w-full mt-1" /></label>
               <label className="text-sm">Restbetrag (€)<input readOnly value={barInput} className="input-luxe w-full mt-1" /></label>
-              <p className="sm:col-span-3 text-xs text-vanilla/55">Restbetrag = Gesamtpreis minus Anzahlung. Diese Beträge werden beim Speichern oder Senden ins Kassenbuch übernommen.</p>
+              <p className="sm:col-span-3 text-xs text-vanilla/65">Restbetrag = Gesamtpreis minus Anzahlung. Diese Beträge werden beim Speichern oder Senden ins Kassenbuch übernommen.</p>
               <button type="button" className="btn-outline-gold sm:col-span-3" disabled={paymentMut.isPending || !paymentTotalInput || Number(anzahlungInput.replace(",", ".")) > Number(paymentTotalInput)} onClick={() => paymentMut.mutate()}>{paymentMut.isPending ? "Speichere…" : paymentSaved ? "✓ Beträge gespeichert" : "Beträge speichern"}</button>
-              {paymentMut.isError && <p role="alert" className="sm:col-span-3 text-sm text-bordeaux">{paymentMut.error.message}</p>}
-              {Number(anzahlungInput.replace(",", ".")) > Number(paymentTotalInput) && <p role="alert" className="sm:col-span-3 text-sm text-bordeaux">Die Anzahlung darf den Gesamtpreis nicht überschreiten.</p>}
+              {paymentMut.isError && <p role="alert" className="sm:col-span-3 text-sm text-red-300">{paymentMut.error.message}</p>}
+              {Number(anzahlungInput.replace(",", ".")) > Number(paymentTotalInput) && <p role="alert" className="sm:col-span-3 text-sm text-red-300">Die Anzahlung darf den Gesamtpreis nicht überschreiten.</p>}
             </div>}
             {isDuoBooking ? (
               <div className="mt-3 border border-champagne/25 bg-anthracite/40 p-3">
@@ -1350,10 +1867,10 @@ const depositDateMut = useMutation({
                     className="mt-1 accent-champagne"
                   />
                   <div className="flex-1">
-                    <div className="text-[0.75rem] text-vanilla leading-snug">
+                    <div className="text-sm text-vanilla leading-snug">
                       Duo-Anzahlung aufteilen
                     </div>
-                    <div className="text-[0.65rem] text-vanilla/55 mt-1 leading-snug">
+                    <div className="text-xs text-vanilla/65 mt-1 leading-snug">
                       Empfängerin, Anteil und Zahlungsweg werden nur mitgesendet, wenn du diese Option aktivierst.
                     </div>
                   </div>
@@ -1361,7 +1878,7 @@ const depositDateMut = useMutation({
                 {depositPartnerEnabled ? (
                   <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/45 block mb-1">
+                      <label className="text-sm text-vanilla/65 block mb-1">
                         Anteil an wen?
                       </label>
                       <input
@@ -1374,7 +1891,7 @@ const depositDateMut = useMutation({
                       />
                     </div>
                     <div>
-                      <label className="text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/45 block mb-1">
+                      <label className="text-sm text-vanilla/65 block mb-1">
                         Anteil (€)
                       </label>
                       <input
@@ -1388,7 +1905,7 @@ const depositDateMut = useMutation({
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="text-[0.6rem] uppercase tracking-[0.18em] text-vanilla/45 block mb-1">
+                      <label className="text-sm text-vanilla/65 block mb-1">
                         Zahlungsart und Zahlungsadresse
                       </label>
                       <input
@@ -1405,7 +1922,7 @@ const depositDateMut = useMutation({
               </div>
             ) : null}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[0.6rem] text-vanilla/40">
+              <span className="text-xs text-vanilla/65">
                 {confirmationNote.length}/2000 Zeichen
               </span>
               {contactWay !== "email" && (
@@ -1432,9 +1949,9 @@ const depositDateMut = useMutation({
                       submitPersonalMessage(msg, "email");
                     }
                   }}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30 inline-flex items-center gap-1"
+                  className={`${contactWay === "email" ? SAVE_BUTTON : "w-full border border-champagne/40 px-4 py-2.5 text-sm text-champagne hover:bg-champagne/10 disabled:opacity-40"} inline-flex items-center justify-center gap-2`}
                 >
-                  <Mail size={12} /> {personalMsgMut.isPending ? "Wird gesendet…" : contactWay === "email" ? "Nachricht senden" : "Per E-Mail senden"}
+                  <Mail size={16} /> {personalMsgMut.isPending ? "Wird gesendet…" : contactWay === "email" ? "Nachricht senden" : "Per E-Mail senden"}
                 </button>
               )}
             </div>
@@ -1442,15 +1959,15 @@ const depositDateMut = useMutation({
 
             <div className="mt-5 border-t border-champagne/15 pt-4">
               <div className="flex items-center justify-between mb-3">
-                <span className="eyebrow">Live-Vorschau: {messageApp(contactWay)}</span>
+                <span className="text-base text-vanilla">Vorschau: {messageApp(contactWay)}</span>
                 <div className="flex items-center gap-3">
                   {previewLoading ? (
-                    <span className="text-[0.6rem] text-vanilla/45">Wird aktualisiert…</span>
+                    <span className="text-xs text-vanilla/65">Wird aktualisiert…</span>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => setPreviewOpen((v) => !v)}
-                    className="text-[0.6rem] uppercase tracking-[0.2em] px-2 py-1 border border-champagne/30 text-champagne/80 hover:bg-champagne/10"
+                    className="text-sm px-2 py-1 border border-champagne/30 text-champagne/80 hover:bg-champagne/10"
                   >
                     {previewOpen ? "Ausblenden" : "Einblenden"}
                   </button>
@@ -1467,33 +1984,19 @@ const depositDateMut = useMutation({
                     sandbox=""
                   />
                 ) : (
-                  <div className="text-[0.7rem] text-vanilla/45 border border-dashed border-champagne/20 p-6 text-center">
+                  <div className="text-sm text-vanilla/65 border border-dashed border-champagne/20 p-6 text-center">
                     Sobald du oben Text eingibst, erscheint hier die E-Mail-Vorschau (wie sie beim
                     Gast ankommt) – inklusive Anzahlungs- und Kontaktblock.
                   </div>
                 )
               ) : null}
             </div>
-          </div>
-
-
-          {/* CONTENT-DREH ANTWORT — nur für Content-Dreh-Anfragen */}
+          </FoldCard>
           {isContentShoot && (
-            <div className="bg-card border border-champagne/15 p-6 mb-6">
-              <div className="eyebrow mb-3 flex items-center justify-between gap-2">
-                <span>Content-Dreh · Individuelle Antwort</span>
-                <span className="text-[0.6rem] text-vanilla/45 normal-case tracking-normal">
-                  Terminvorschlag, Preis & 50 %-Anzahlung
-                </span>
-              </div>
-              <p className="text-[0.7rem] text-vanilla/55 mb-4 leading-relaxed">
-                Sende dem Gast einen strukturierten Terminvorschlag inkl. Preis und Hinweis auf
-                die 50 %-Anzahlung. Die E-Mail enthält zusätzlich Kontaktmöglichkeiten
-                (E-Mail & WhatsApp).
-              </p>
+            <FoldCard icon={Clapperboard} title="Antwort zum Content-Dreh" info="Terminvorschlag, Preis und Anzahlung">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                 <div className="md:col-span-2">
-                  <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
+                  <label className="text-sm text-vanilla/65 block mb-1">
                     Terminvorschlag *
                   </label>
                   <input
@@ -1506,7 +2009,7 @@ const depositDateMut = useMutation({
                   />
                 </div>
                 <div>
-                  <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
+                  <label className="text-sm text-vanilla/65 block mb-1">
                     Preis *
                   </label>
                   <input
@@ -1519,7 +2022,7 @@ const depositDateMut = useMutation({
                   />
                 </div>
                 <div>
-                  <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
+                  <label className="text-sm text-vanilla/65 block mb-1">
                     Anzahlung (50 %)
                   </label>
                   <input
@@ -1532,7 +2035,7 @@ const depositDateMut = useMutation({
                   />
                 </div>
               </div>
-              <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
+              <label className="text-sm text-vanilla/65 block mb-1">
                 Zusätzliche Nachricht (optional)
               </label>
               <textarea
@@ -1544,7 +2047,7 @@ const depositDateMut = useMutation({
                 className="input-luxe w-full resize-y min-h-[100px] text-sm leading-relaxed"
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[0.6rem] text-vanilla/40">
+                <span className="text-xs text-vanilla/65">
                   {cdrMessage.length}/2000 Zeichen
                 </span>
                 <button
@@ -1568,660 +2071,18 @@ const depositDateMut = useMutation({
                       });
                     }
                   }}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30 inline-flex items-center gap-1"
+                  className={`${SAVE_BUTTON} inline-flex items-center justify-center gap-2`}
                 >
                   <Mail size={12} />{" "}
                   {contentdrehReplyMut.isPending ? "Wird gesendet…" : "Antwort senden"}
                 </button>
               </div>
-            </div>
+            </FoldCard>
           )}
-          </>)}
-
-          {activeTab === "notes" && (<>
-          {/* INTERNE NOTIZ — editierbar */}
-
-          <div className="bg-card border border-champagne/30 p-6 mb-6">
-            <div className="eyebrow mb-1">Termin-Vorbereitung</div>
-            <p className="text-[0.7rem] text-vanilla/50 mb-4">Hake die Vorbereitung ab. Die Liste wird zusammen mit deiner internen Notiz gespeichert.</p>
-            <div className="grid sm:grid-cols-2 gap-2">
-              {PREPARATION_ITEMS.map((item) => {
-                const done = preparationDone(item);
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => togglePreparation(item)}
-                    className={`text-left border p-3 text-sm transition ${done ? "border-green-700/40 bg-green-700/10 text-green-200" : "border-champagne/20 text-vanilla/70 hover:border-champagne/50"}`}
-                  >
-                    {done ? "✓" : "○"} {item}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                disabled={noteMut.isPending || note === (booking.admin_note ?? "")}
-                onClick={() => noteMut.mutate()}
-                className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30"
-              >
-                {noteMut.isPending ? "Speichere…" : "Checkliste speichern"}
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-card border border-champagne/15 p-6 mb-6">
-            <div className="eyebrow mb-3 flex items-center justify-between gap-2">
-              <span>Session-Notizen (nur für dich sichtbar)</span>
-              {noteSaved && (
-                <span className="text-[0.6rem] text-green-300 normal-case tracking-normal">
-                  ✓ gespeichert
-                </span>
-              )}
-            </div>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Outfit, Wünsche, Absprachen und weitere Session-Notizen …"
-              rows={5}
-              maxLength={2000}
-              className="input-luxe w-full resize-y min-h-[120px] text-sm leading-relaxed"
-            />
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-[0.6rem] text-vanilla/40">
-                {note.length}/2000 Zeichen
-              </span>
-              <button
-                type="button"
-                disabled={
-                  noteMut.isPending ||
-                  (note ?? "") === (booking.admin_note ?? "")
-                }
-                onClick={() => noteMut.mutate()}
-                className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30"
-              >
-                {noteMut.isPending ? "Speichere…" : "Notiz speichern"}
-              </button>
-            </div>
-            {noteMut.error && (
-              <p className="mt-3 text-xs text-bordeaux">
-                {(noteMut.error as Error).message}
-              </p>
-            )}
-          </div>
-          </>)}
-          {activeTab === "schedule" && (<>
-{/* TERMINART */}
-<div className="bg-card border border-champagne/15 p-6 mb-6">
-  <div className="eyebrow mb-3 flex items-center justify-between gap-2">
-    <span>Terminart</span>
-    {bookingTypeSaved && (
-      <span className="text-[0.6rem] text-green-300 normal-case tracking-normal">
-        ✓ gespeichert
-      </span>
-    )}
-  </div>
-
-<div className="grid grid-cols-2 gap-2">
-  {[
-    { value: "single" as const, label: "Single" },
-    { value: "duo" as const, label: "Duo" },
-  ].map((option) => (
-    <button
-      key={option.value}
-      type="button"
-      onClick={() => setBookingType(option.value)}
-      className={`text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border transition ${
-        bookingType === option.value
-          ? "border-champagne bg-champagne/15 text-champagne"
-          : "border-champagne/25 text-vanilla/60 hover:border-champagne/60 hover:text-vanilla"
-      }`}
-    >
-      {option.label}
-    </button>
-  ))}
-</div>
-
-<label className="mt-3 flex items-center gap-2 text-sm text-vanilla/80">
-  <input
-    type="checkbox"
-    checked={isContentShoot}
-    onChange={(e) => setIsContentShoot(e.target.checked)}
-    className="accent-champagne"
-  />
-  Zusätzlich Content
-</label>
-
-  {bookingType === "duo" && (
-    <div className="mt-3">
-      <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-        Duo-Partner
-      </label>
-      <input
-        type="text"
-        value={duoPartner}
-        onChange={(e) => setDuoPartner(e.target.value)}
-        placeholder="z. B. Ruby June"
-        className="input-luxe w-full"
-      />
-    </div>
-  )}
-
-  <div className="mt-4 flex items-center justify-end">
-    <button
-      type="button"
-      disabled={bookingTypeMut.isPending}
-      onClick={() => bookingTypeMut.mutate()}
-      className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30"
-    >
-      {bookingTypeMut.isPending ? "Speichere…" : "Terminart speichern"}
-    </button>
-  </div>
-
-  {bookingTypeMut.error && (
-    <p className="mt-3 text-xs text-bordeaux">
-      {(bookingTypeMut.error as Error).message}
-    </p>
-  )}
-</div>
-
-          {/* TERMIN-ÜBERSCHREIBUNG */}
-          <div className="bg-card border border-champagne/15 p-6 mb-6">
-            <div className="eyebrow mb-3 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <Calendar size={12} /> Termin überschreiben
-              </span>
-              {scheduleSaved && (
-                <span className="text-[0.6rem] text-green-300 normal-case tracking-normal">
-                  ✓ gespeichert
-                </span>
-              )}
-            </div>
-            <p className="text-[0.7rem] text-vanilla/55 mb-4 leading-relaxed">
-              Trage hier manuell Datum, Uhrzeit und Dauer ein — z. B. wenn ihr euch
-              auf den Ausweichtermin oder einen ganz anderen Zeitpunkt geeinigt habt.
-              Leer lassen entfernt die Überschreibung.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Datum
-                </label>
-                <input
-                  type="date"
-                  value={overrideDate}
-                  onChange={(e) => setOverrideDate(e.target.value)}
-                  className="input-luxe w-full"
-                />
-              </div>
-              <div>
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Uhrzeit
-                </label>
-                <input
-                  type="time"
-                  value={overrideTime}
-                  onChange={(e) => setOverrideTime(e.target.value)}
-                  className="input-luxe w-full"
-                />
-              </div>
-              <div>
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Dauer (Minuten)
-                </label>
-                <input
-                  type="number"
-                  min={15}
-                  max={1440}
-                  step={15}
-                  value={overrideDuration}
-                  onChange={(e) => setOverrideDuration(e.target.value)}
-                  placeholder="z. B. 90"
-                  className="input-luxe w-full"
-                />
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-end">
-              <button
-                type="button"
-                disabled={scheduleMut.isPending}
-                onClick={() => scheduleMut.mutate()}
-                className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30"
-              >
-                {scheduleMut.isPending ? "Speichere…" : booking.status === "open" ? "Neuen Termin speichern" : "Termin speichern"}
-              </button>
-            </div>
-            <SessionPlanEditor
-              adminNote={booking.admin_note ?? null}
-              defaultStart={overrideTime}
-              saving={planMut.isPending}
-              saved={planSaved}
-              error={planMut.error ? (planMut.error as Error).message : null}
-              onSave={(phases) => planMut.mutate(phases)}
-            />
-            {scheduleMut.error && (
-              <p className="mt-3 text-xs text-bordeaux">
-                {(scheduleMut.error as Error).message}
-              </p>
-            )}
-          </div>
-
-          </>)}
-          {activeTab === "payment" && (<>
-          {/* ZAHLUNG — freie Beträge */}
-          <div className="bg-card border border-champagne/15 p-6 mb-6">
-            <div className="eyebrow mb-3 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <Euro size={12} /> Zahlung
-              </span>
-              {paymentSaved && (
-                <span className="text-[0.6rem] text-green-300 normal-case tracking-normal">
-                  ✓ gespeichert
-                </span>
-              )}
-            </div>
-            <p className="text-[0.7rem] text-vanilla/55 mb-4 leading-relaxed">
-              Trage die tatsächlich vereinbarten Beträge ein — Standard ist 300 €/Std.,
-              aber du kannst hier frei überschreiben. Diese Werte fließen ins Kassenbuch
-              und in die Bestätigungs-E-Mail an den Gast.
-            </p>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-champagne/20 bg-anthracite/30 p-3">
-              <div className="text-sm text-vanilla/70">
-                Preisvorschlag: {total != null ? `${total.toLocaleString("de-DE")} € gesamt · ${deposit?.toLocaleString("de-DE")} € Anzahlung · ${rest?.toLocaleString("de-DE")} € bar` : "Bitte zuerst eine Dauer eintragen."}
-              </div>
-              <button
-                type="button"
-                disabled={total == null || deposit == null || rest == null}
-                onClick={() => {
-                  if (total != null) setPaymentTotalInput(String(total));
-                  if (deposit != null) setAnzahlungInput(String(deposit));
-                  if (rest != null) setBarInput(String(rest));
-                }}
-                className="text-[0.6rem] uppercase tracking-[0.16em] px-3 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30"
-              >
-                Vorschlag übernehmen
-              </button>
-            </div>
-            <div className="mb-4 border border-champagne/25 bg-champagne/[0.04] p-3">
-              <div className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 mb-2">
-                Kurzsession – Preis auswählen
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {[60, 75, 100].map((price) => (
-                  <button
-                    key={price}
-                    type="button"
-                    onClick={() => {
-                      setPaymentTotalInput(String(price));
-                      setShortSessionPrice(String(price));
-                      setAnzahlungInput("0");
-                      setBarInput(String(price));
-                      setAnzahlungMethod("");
-                    }}
-                    className={`text-[0.65rem] uppercase tracking-[0.15em] px-4 py-2 border transition ${
-                      shortSessionPrice === String(price)
-                        ? "border-champagne bg-champagne/15 text-champagne"
-                        : "border-champagne/30 text-vanilla/60 hover:border-champagne/60 hover:text-vanilla"
-                    }`}
-                  >
-                    {price} €
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-[0.6rem] text-vanilla/40">
-                Setzt automatisch 0 € Anzahlung und den gewählten Betrag als Zahlung vor Ort.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Anzahlungsregel
-                </label>
-                <select
-                  value={depositExemptionReason}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setDepositExemptionReason(value);
-                    if (value) {
-                      setAnzahlungInput("0");
-                      setAnzahlungMethod("");
-                      setAnzahlungPaidDate("");
-                    }
-                  }}
-                  className="input-luxe w-full"
-                >
-                  <option value="">Normale Anzahlung</option>
-                  <option value="regular_customer">Keine Anzahlung – Stammkunde</option>
-                  <option value="trust">Keine Anzahlung – Vertrauensbasis</option>
-                  <option value="exception">Keine Anzahlung – Ausnahme</option>
-                  <option value="colleague_guarantees">Keine Anzahlung – Kollegin bürgt</option>
-                  <option value="spontaneous">Keine Anzahlung – Spontaner Termin</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Anzahlung Betrag (€)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={anzahlungInput}
-                  disabled={Boolean(depositExemptionReason)}
-                  onChange={(e) => changeDepositAmount(e.target.value)}
-                  placeholder="0"
-                  className="input-luxe w-full disabled:opacity-40"
-                />
-              </div>
-              <div>
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Restzahlung Betrag (€)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={barInput}
-                  onChange={(e) => { setBarInput(e.target.value); setPaymentTotalInput(String((Number(anzahlungInput.replace(",", ".")) || 0) + (Number(e.target.value.replace(",", ".")) || 0))); setShortSessionPrice(""); }}
-                  placeholder="0"
-                  className="input-luxe w-full"
-                />
-              </div><div className="col-span-2 border border-champagne/25 bg-champagne/[0.04] p-3">
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Latex-Aufpreis (€, optional)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={latexInput}
-                  onChange={(e) => {
-                    const before = parseEuroInput(latexInput);
-                    const after = parseEuroInput(e.target.value);
-                    const delta = after - before;
-                    setLatexInput(e.target.value);
-                    if (delta !== 0) {
-                      const bar = Number((barInput || "0").replace(",", ".")) || 0;
-                      const nextBar = Math.max(0, Math.round((bar + delta) * 100) / 100);
-                      setBarInput(String(nextBar));
-                      setPaymentTotalInput(String((Number(anzahlungInput.replace(",", ".")) || 0) + nextBar));
-                      setShortSessionPrice("");
-                    }
-                  }}
-                  placeholder="z. B. 50"
-                  className="input-luxe w-full"
-                />
-                <p className="mt-1 text-[0.65rem] text-vanilla/50">
-                  {parseEuroInput(latexInput) > 0
-                    ? `Ist in der Restzahlung enthalten und zählt zur Einnahme · im Kassenbuch: „+ Latex ${formatEuro(parseEuroInput(latexInput))}“`
-                    : "Wenn der Gast Latex dazubucht: Betrag eintragen – er wird automatisch zur Restzahlung addiert."}
-                </p>
-              </div><div className="col-span-2 border border-champagne/25 bg-champagne/[0.04] p-3">
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Liegezeit-Aufpreis (€, optional)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={liegezeitInput}
-                  onChange={(e) => changeLiegezeitAmount(e.target.value)}
-                  placeholder="z. B. 100"
-                  className="input-luxe w-full"
-                />
-                <p className="mt-1 text-[0.65rem] text-vanilla/50">
-                  {parseEuroInput(liegezeitInput) > 0
-                    ? `Ist in der Restzahlung enthalten und zählt zur Einnahme · im Kassenbuch: „+ Liegezeit ${formatEuro(parseEuroInput(liegezeitInput))}“`
-                    : "Wenn der Gast Liegezeit dazubucht: Betrag eintragen – er wird automatisch zur Restzahlung addiert."}
-                </p>
-              </div><div className="col-span-2 border border-champagne/25 bg-champagne/[0.04] p-3">
-                <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                  Vorbereitung (€, optional)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={prepInput}
-                  onChange={(e) => changePrepAmount(e.target.value)}
-                  placeholder="z. B. 100"
-                  className="input-luxe w-full"
-                />
-                {(() => {
-                  const booked = parsePrepBlock((detailQ.data?.booking as { message?: string | null } | undefined)?.message);
-                  if (!booked?.preis || parseEuroInput(prepInput) === booked.preis) return null;
-                  return (
-                    <button type="button" onClick={() => changePrepAmount(String(booked.preis))} className="mt-2 text-[0.65rem] text-champagne underline">
-                      Gast hat Vorbereitung {booked.paket} für {booked.preis} € gebucht – übernehmen
-                    </button>
-                  );
-                })()}
-                <p className="mt-1 text-[0.65rem] text-vanilla/50">
-                  {parseEuroInput(prepInput) > 0
-                    ? `Ist in der Restzahlung enthalten und zählt zur Einnahme · im Kassenbuch: „+ Vorbereitung ${formatEuro(parseEuroInput(prepInput))}“`
-                    : "Wenn der Gast eine Vorbereitung dazubucht: Betrag eintragen – er wird automatisch zur Restzahlung addiert."}
-                </p>
-              </div><div><label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">Restzahlung Zahlungsart</label><select value={restPaymentMethod} onChange={(e) => setRestPaymentMethod(e.target.value)} className="input-luxe w-full"><option>Bar</option><option>PayPal</option><option>Überweisung</option><option>Karte</option><option>Sonstige</option></select></div><div><label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">Restzahlung erhalten am</label><input type="date" value={barPaidDate} onChange={(e) => setBarPaidDate(e.target.value)} className="input-luxe w-full" /></div>
-            </div>
-            <div className="mt-3">
-              <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-                Anzahlungsmethode
-              </label>
-              {depositExemptionReason ? (
-                <div className="border border-green-700/40 bg-green-700/10 px-3 py-3 text-sm text-green-200">
-                  Nicht erforderlich – für diesen Termin wurde keine Anzahlung vereinbart.
-                </div>
-              ) : <><div className="flex flex-wrap gap-2 mb-2">
-                {["Bank", "PayPal", "Bar", "Sonstige"].map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setAnzahlungMethod(opt)}
-                    className={`text-[0.65rem] uppercase tracking-[0.15em] px-3 py-1.5 border transition ${
-                      anzahlungMethod === opt
-                        ? "border-champagne bg-champagne/15 text-champagne"
-                        : "border-champagne/30 text-vanilla/60 hover:border-champagne/60 hover:text-vanilla"
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="text"
-                value={anzahlungMethod}
-                onChange={(e) => setAnzahlungMethod(e.target.value)}
-                placeholder="z. B. Bank, PayPal, Revolut …"
-                className="input-luxe w-full"
-              />
-              <p className="mt-1.5 text-[0.6rem] text-vanilla/40 leading-relaxed">
-                Optional — nur für deine interne Übersicht (wird nicht an den Gast gesendet).
-              </p>
-              </>}
-            </div>
-      {total ? (
-  <p className="mt-4 text-[0.65rem] text-vanilla/40 leading-relaxed">
-    Standard-Rechnung: {total.toLocaleString("de-DE")} € gesamt
-    ({deposit!.toLocaleString("de-DE")} € Anzahlung +{" "}
-    {rest!.toLocaleString("de-DE")} € Restzahlung) —
-    überschreibe die Felder oben bei Sondervereinbarungen.
-  </p>
-) : (
-  <p className="mt-4 text-[0.65rem] text-vanilla/40 leading-relaxed">
-    Keine Dauer hinterlegt — Betrag wird individuell vereinbart.
-  </p>
-)}
-
-<div className="mt-4">
-  <label className="text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/45 block mb-1">
-    Anzahlung erhalten am
-  </label>
-  {depositExemptionReason ? (
-    <div className="border border-green-700/40 bg-green-700/10 px-3 py-3 text-sm text-green-200">
-      Nicht erforderlich – keine Anzahlung vereinbart.
-    </div>
-  ) : <input
-    type="date"
-    value={anzahlungPaidDate}
-    onChange={(e) => setAnzahlungPaidDate(e.target.value)}
-    className="input-luxe w-full"
-  />}
-</div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              {(booking.anzahlung || 0) > 0 && (
-                <span className={`text-[0.65rem] uppercase tracking-[0.15em] px-3 py-1.5 ${booking.anzahlung_paid ? "bg-green-700/30 text-green-200" : "bg-champagne/15 text-champagne"}`}>
-                  {booking.anzahlung_paid
-                    ? "✓ Anzahlung eingegangen"
-                    : `Anzahlung offen: ${Number(booking.anzahlung).toLocaleString("de-DE")} €`}
-                </span>
-              )}
-              <div className="flex items-center gap-2 ml-auto flex-wrap">
-                {(booking.anzahlung || 0) > 0 && !booking.anzahlung_paid && booking.status === "confirmed" && (
-                  <button
-                    type="button"
-                    disabled={reminderMut.isPending}
-                    onClick={() => {
-                      if (confirm("Zahlungserinnerung an den Gast senden?")) {
-                        reminderMut.mutate();
-                      }
-                    }}
-                    className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-champagne/60 text-champagne hover:bg-champagne/10 disabled:opacity-30"
-                  >
-                    {reminderMut.isPending ? "Sende…" : "Zahlungserinnerung senden"}
-                  </button>
-                )}
-                {(booking.anzahlung || 0) > 0 && !booking.anzahlung_paid && (booking.status === "confirmed" || (booking.status === "waiting_deposit" && !booking.slot_id)) && (
-                  <button
-                    type="button"
-                    disabled={depositPaidMut.isPending || !anzahlungPaidDate}
-                    title={!anzahlungPaidDate ? "Bitte zuerst „Anzahlung erhalten am“ eintragen." : undefined}
-                    onClick={() => {
-                      const deferred = booking.status === "waiting_deposit" && !booking.slot_id;
-                      const internalEmail = /@intern\.local$/i.test(booking.guest_email ?? "");
-                      const question = [
-                        "Anzahlung als eingegangen markieren?",
-                        deferred ? "Der Termin wird jetzt im Kalender blockiert." : null,
-                        internalEmail ? null : "Der Gast bekommt die finale Bestätigung mit Hinweis auf den Restbetrag vor Ort.",
-                      ].filter(Boolean).join(" ");
-                      if (confirm(question)) {
-                        depositPaidMut.mutate();
-                      }
-                    }}
-                    className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-green-600/60 text-green-300 hover:bg-green-700/20 disabled:opacity-30"
-                  >
-                    {depositPaidMut.isPending ? "Wird markiert…" : "Anzahlung eingegangen"}
-                  </button>
-                )}
-                {(booking.anzahlung || 0) > 0 && booking.anzahlung_paid && (
-  <button
-    type="button"
-    disabled={!anzahlungPaidDate || depositDateMut.isPending}
-    onClick={() => depositDateMut.mutate()}
-    className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-green-600/60 text-green-300 hover:bg-green-700/20 disabled:opacity-30"
-  >
-    {depositDateMut.isPending
-      ? "Speichere Datum…"
-      : "Datum der Anzahlung speichern"}
-  </button>
-)}
-
-                <button
-                  type="button"
-                  disabled={paymentMut.isPending}
-                  onClick={() => paymentMut.mutate()}
-                  className="text-[0.65rem] uppercase tracking-[0.2em] px-4 py-2 border border-champagne/40 text-champagne hover:bg-champagne/10 disabled:opacity-30"
-                >
-                  {paymentMut.isPending ? "Speichere…" : "Zahlung speichern"}
-                </button>
-              </div>
-            </div>
-            {depositPaidMut.error && (
-              <p className="mt-3 text-xs text-bordeaux">
-                {(depositPaidMut.error as Error).message}
-              </p>
-            )}
-            {paymentMut.error && (
-              <p className="mt-3 text-xs text-bordeaux">
-                {(paymentMut.error as Error).message}
-              </p>
-            )}
-          </div>
-          </>)}
-
-          {activeTab === "history" && (<>
-          {/* HISTORIE */}
-
-          <div className="bg-card border border-champagne/15 p-6">
-            <div className="eyebrow mb-4 flex items-center gap-2">
-              <History size={12} /> Verlauf
-            </div>
-            <ol className="space-y-3 text-sm">
-              {(() => {
-                type Entry =
-                  | { kind: "created"; at: string }
-                  | { kind: "status"; at: string }
-                  | {
-                      kind: "email";
-                      at: string;
-                      id: string;
-                      template_name: string;
-                      recipient_email: string;
-                      status: string;
-                      error_message: string | null;
-                    };
-                const entries: Entry[] = [
-                  { kind: "created", at: booking.created_at },
-                  ...emails.map((e) => ({
-                    kind: "email" as const,
-                    at: e.created_at,
-                    id: e.id,
-                    template_name: e.template_name,
-                    recipient_email: e.recipient_email,
-                    status: e.status,
-                    error_message: e.error_message,
-                  })),
-                ];
-                if (booking.updated_at !== booking.created_at) {
-                  entries.push({ kind: "status", at: booking.updated_at });
-                }
-                entries.sort(
-                  (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
-                );
-                return entries.map((entry, idx) => {
-                  if (entry.kind === "created") {
-                    return (
-                      <li key={`created-${idx}`} className="flex gap-3">
-                        <span className="text-champagne mt-1">●</span>
-                        <div>
-                          <div className="text-vanilla">Anfrage eingegangen</div>
-                          <div className="text-[0.65rem] text-vanilla/45">
-                            {format(new Date(entry.at), "dd.MM.yyyy 'um' HH:mm", { locale: de })}
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  }
-                  if (entry.kind === "status") {
-                    return (
-                      <li key={`status-${idx}`} className="flex gap-3">
-                        <span className="text-champagne mt-1">●</span>
-                        <div>
-                          <div className="text-vanilla">
-                            Status zuletzt geändert auf{" "}
-                            <span className="text-champagne">{booking.status}</span>
-                          </div>
-                          <div className="text-[0.65rem] text-vanilla/45">
-                            {format(new Date(entry.at), "dd.MM.yyyy 'um' HH:mm", { locale: de })}
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  }
-                  return (
-                    <li key={entry.id}>
-                      <SentEmailItem email={{ ...entry, created_at: entry.at }} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
-                    </li>
-                  );
-                });
-              })()}
-            </ol>
-          </div>
+          <FoldCard icon={Languages} title="Sprache und App" info={`${customerLang === "en" ? "Englisch" : "Deutsch"} · ${messageApp(contactWay)}`}>
+            <div className="grid gap-4 md:grid-cols-2"><CustomerLanguageField bookingId={id} /><ContactWayField bookingId={id} /></div>
+          </FoldCard>
+          <SentEmailList emails={emails} onRetry={(logId) => retryEmailMut.mutate(logId)} retrying={retryEmailMut.isPending} />
           </>)}
         </div>
 
@@ -2230,24 +2091,22 @@ const depositDateMut = useMutation({
   );
 }
 
-function StatusBadge({
-  status,
-}: {
-  status: "pending" | "confirmed" | "declined" | "cancelled" | "rescheduling" | "waiting_deposit" | "open";
-}) {
-  const map = {
-    pending: { label: "Neu", cls: "bg-champagne/15 text-champagne" },
-    confirmed: { label: "Bestätigt", cls: "bg-green-700/30 text-green-200" },
-    declined: { label: "Abgelehnt", cls: "bg-bordeaux/40 text-vanilla" },
-    cancelled: { label: "Storniert", cls: "bg-vanilla/10 text-vanilla/60" },
-    rescheduling: { label: "Neuer Termin", cls: "bg-sky-700/30 text-sky-200" },
-    waiting_deposit: { label: "Wartend · Anzahlung offen", cls: "bg-amber-700/30 text-amber-200" },
-    open: { label: "Neuer Termin", cls: "bg-sky-700/30 text-sky-200" },
-  } as const;
-  const s = map[status];
+const STATUS_LABEL = {
+  pending: { label: "Neu", cls: "bg-champagne/15 text-champagne" },
+  confirmed: { label: "Bestätigt", cls: "bg-green-700/30 text-green-200" },
+  declined: { label: "Abgelehnt", cls: "bg-bordeaux/40 text-vanilla" },
+  cancelled: { label: "Storniert", cls: "bg-vanilla/10 text-vanilla/60" },
+  rescheduling: { label: "Neuer Termin", cls: "bg-sky-700/30 text-sky-200" },
+  waiting_deposit: { label: "Wartend", cls: "bg-amber-700/30 text-amber-200" },
+  open: { label: "Neuer Termin", cls: "bg-sky-700/30 text-sky-200" },
+} as const;
+type BookingStatus = keyof typeof STATUS_LABEL;
+
+function StatusBadge({ status }: { status: BookingStatus }) {
+  const s = STATUS_LABEL[status];
   return (
     <span
-      className={`text-xs uppercase tracking-[0.2em] px-3 py-1.5 ${s.cls}`}
+      className={`shrink-0 text-sm px-2.5 py-1 ${s.cls}`}
     >
       {s.label}
     </span>
@@ -2272,12 +2131,12 @@ function DeclineButtonDetail({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative inline-block">
+    <div className="relative">
       <button
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
-        className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-bordeaux/60 text-bordeaux hover:bg-bordeaux/10 disabled:opacity-30"
+        className="w-full text-sm px-3 py-2 border border-bordeaux/60 text-red-300 hover:bg-bordeaux/20 disabled:opacity-30"
       >
         <XCircle size={12} className="inline mr-1" /> Ablehnen
       </button>
@@ -2285,7 +2144,7 @@ function DeclineButtonDetail({
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
           <div className="absolute z-50 mt-1 left-0 w-72 bg-card border border-champagne/30 shadow-xl">
-            <div className="px-3 py-2 text-[0.6rem] uppercase tracking-[0.2em] text-vanilla/55 border-b border-champagne/15">
+            <div className="px-3 py-2 text-sm text-vanilla/65 border-b border-champagne/15">
               Grund wählen — Mail geht raus
             </div>
             {DECLINE_REASONS_DETAIL.map((r) => (
@@ -2326,7 +2185,7 @@ function DeleteInline({
         type="button"
         disabled={pending}
         onClick={() => setArmed(true)}
-        className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-bordeaux/50 text-bordeaux hover:bg-bordeaux/10 disabled:opacity-30 inline-flex items-center gap-1"
+        className="text-sm px-3 py-2 border border-bordeaux/50 text-red-300 hover:bg-bordeaux/20 disabled:opacity-30 inline-flex items-center gap-1"
       >
         <Trash2 size={12} /> Endgültig löschen
       </button>
@@ -2338,13 +2197,13 @@ function DeleteInline({
         Anfrage von <strong>{guestName}</strong> wirklich endgültig löschen?
         Dieser Vorgang kann nicht rückgängig gemacht werden.
       </p>
-      {error && <p className="text-xs text-bordeaux">{error}</p>}
+      {error && <p className="text-xs text-red-300">{error}</p>}
       <div className="flex gap-2">
         <button
           type="button"
           disabled={pending}
           onClick={onConfirm}
-          className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-bordeaux bg-bordeaux/30 text-vanilla hover:bg-bordeaux/50 disabled:opacity-40 inline-flex items-center gap-1"
+          className="text-sm px-3 py-2 border border-bordeaux bg-bordeaux/30 text-vanilla hover:bg-bordeaux/50 disabled:opacity-40 inline-flex items-center gap-1"
         >
           <Trash2 size={12} /> {pending ? "Lösche…" : "Ja, löschen"}
         </button>
@@ -2352,7 +2211,7 @@ function DeleteInline({
           type="button"
           disabled={pending}
           onClick={() => setArmed(false)}
-          className="text-[0.65rem] uppercase tracking-[0.2em] px-3 py-2 border border-vanilla/30 text-vanilla/70 hover:bg-vanilla/5 disabled:opacity-40"
+          className="text-sm px-3 py-2 border border-vanilla/30 text-vanilla/70 hover:bg-vanilla/5 disabled:opacity-40"
         >
           Abbrechen
         </button>

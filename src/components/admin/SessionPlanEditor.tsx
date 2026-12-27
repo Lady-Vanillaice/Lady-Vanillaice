@@ -52,10 +52,9 @@ export function SessionPlanEditor({
   const gaps = offsets.some((p, i) => i > 0 && p.start !== offsets[i - 1].end);
 
   return (
-    <div className="mt-4 border-t border-champagne/20 pt-4 space-y-3">
+    <div className="space-y-3">
       <div>
-        <div className="text-sm text-vanilla">Ablauf mit genauen Zeiten</div>
-        <p className="text-xs text-vanilla/55 mt-1 leading-relaxed">
+        <p className="text-sm text-vanilla/65 leading-relaxed">
           Z. B. Session → Liegezeit → Session. Unbeaufsichtigte Liegezeit und „Kollegin übernimmt“ bleiben im
           öffentlichen Kalender für andere Gäste frei. Beaufsichtigte Liegezeit und Duo-Session blockieren wie eine
           normale Session. Beim Speichern werden Beginn und

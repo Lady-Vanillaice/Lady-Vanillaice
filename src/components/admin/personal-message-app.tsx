@@ -4,7 +4,7 @@ import { messageApp, messageLink, type ContactWay } from "@/lib/customer-contact
 
 /** Knopf, der WhatsApp oder die Nachrichten-App mit der fertigen Nachricht öffnet. */
 export function MessageAppButton({ way, number, text, disabled, onOpen }: { way: ContactWay; number: string; text: string; disabled: boolean; onOpen: () => void }) {
-  const look = "inline-flex min-h-11 items-center justify-center gap-2 bg-green-700 px-4 py-2.5 text-sm text-white";
+  const look = "flex w-full items-center justify-center gap-2 bg-green-700 px-4 py-3 text-base font-medium text-white";
   const label = <><MessageSquare size={16} className="shrink-0" /> In {messageApp(way)} öffnen</>;
   if (disabled || !text) return <button type="button" disabled className={`${look} opacity-40`}>{label}</button>;
   return <a {...messageLink(way, { number }, text)} onClick={onOpen} className={`${look} hover:bg-green-600`}>{label}</a>;
