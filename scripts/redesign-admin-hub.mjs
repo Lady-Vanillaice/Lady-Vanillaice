@@ -126,7 +126,7 @@ text = text.slice(0, hubStart) + hub + text.slice(hubEnd);
 
 // Preserve the Journal entry after the admin hub redesign; this script runs during Vercel postinstall.
 const reviewCard = `    { to: "/admin/erfahrungsberichte", title: "Erfahrungsberichte", description: "Eingegangene Erfahrungsberichte prüfen und freigeben.", Icon: Quote },
-    { to: "/admin/journal", title: "Journal", description: "Journalbeiträge als WhatsApp-Statusbild herunterladen.", Icon: BookOpen },`;
+    { to: "/admin/journal", title: "Blog", description: "Blogbeiträge als WhatsApp-Statusbild herunterladen.", Icon: BookOpen },`;
 const oldReviewCard = `    { to: "/admin/erfahrungsberichte", title: "Erfahrungsberichte", description: "Eingegangene Erfahrungsberichte prüfen und freigeben.", Icon: Quote },`;
 if (!text.includes('to: "/admin/journal"')) {
   if (!text.includes(oldReviewCard)) throw new Error("Journal insertion point not found in admin group");
@@ -134,7 +134,7 @@ if (!text.includes('to: "/admin/journal"')) {
 }
 const quickKassenbuch = `            { to: "/admin/kassenbuch" as const, title: "Kassenbuch", subtitle: "Zahlungen prüfen", Icon: Wallet },`;
 const quickJournal = quickKassenbuch + `
-            { to: "/admin/journal" as const, title: "Journal", subtitle: "Statusbild herunterladen", Icon: BookOpen },`;
+            { to: "/admin/journal" as const, title: "Blog", subtitle: "Statusbild herunterladen", Icon: BookOpen },`;
 // „Direkt loslegen“ wurde entfernt; nur ergänzen, falls der Block noch existiert.
 if (text.includes(quickKassenbuch) && !text.includes('to: "/admin/journal" as const')) {
   text = text.replace(quickKassenbuch, quickJournal);

@@ -6,13 +6,13 @@ import { useTr, useLang } from "@/i18n";
 export const Route = createFileRoute("/journal/")({
   head: () => ({
     meta: [
-      { title: "Journal – Domina-Ratgeber & Session-Reports | Lady Vanilla Ice" },
+      { title: "Blog – Domina-Ratgeber & Session-Reports | Lady Vanilla Ice" },
       {
         name: "description",
         content:
           "Ratgeber, Perspektiven und anonymisierte Session-Reports rund um BDSM, Domina-Sessions und Fetisch — aus erster Hand.",
       },
-      { property: "og:title", content: "Journal — Lady Vanilla Ice" },
+      { property: "og:title", content: "Blog — Lady Vanilla Ice" },
       {
         property: "og:description",
         content:
@@ -43,7 +43,7 @@ function JournalIndex() {
   return (
     <>
       <PageHeader
-        eyebrow="Journal"
+        eyebrow="Blog"
         title={
           <>
             {tr("Gedanken, Ratgeber & ", "Thoughts, guides & ")}
@@ -59,7 +59,7 @@ function JournalIndex() {
         <div className="container-luxe max-w-4xl">
           {lang === "en" && (
             <p className="mb-8 text-xs text-vanilla/50 border border-champagne/20 bg-champagne/[0.03] p-4 leading-relaxed">
-              The journal posts are only available in German.
+              The blog posts are only available in German.
             </p>
           )}
           <div className="grid gap-8">

@@ -8,7 +8,7 @@ import { createJournalStatusImage } from "@/lib/journal-status-image";
 export const Route = createFileRoute("/_authenticated/admin/journal")({
   head: () => ({
     meta: [
-      { title: "Journal — Admin" },
+      { title: "Blog — Admin" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
@@ -44,8 +44,8 @@ function AdminJournalPage() {
     <>
       <PageHeader
         eyebrow="Admin · Inhalte"
-        title={<>Dein <em className="font-script gold-text not-italic">Journal</em></>}
-        intro="Lade Journalbeiträge im WhatsApp-Statusformat herunter und veröffentliche sie anschließend direkt in deinem Status."
+        title={<>Dein <em className="font-script gold-text not-italic">Blog</em></>}
+        intro="Lade Blogbeiträge im WhatsApp-Statusformat herunter und veröffentliche sie anschließend direkt in deinem Status."
       />
       <section className="py-12 md:py-16">
         <div className="container-luxe max-w-4xl">
@@ -74,7 +74,7 @@ function AdminJournalPage() {
 
           {posts.length === 0 ? (
             <p className="border border-dashed border-champagne/20 p-6 text-center text-sm text-vanilla/50">
-              Aktuell sind keine Journalbeiträge vorhanden.
+              Aktuell sind keine Blogbeiträge vorhanden.
             </p>
           ) : (
             <div className="space-y-4">
@@ -113,7 +113,7 @@ function AdminJournalPage() {
           )}
 
           <p className="mt-6 flex items-center gap-2 text-xs text-vanilla/45">
-            <BookOpen size={13} /> Änderungen am Journaltext erfolgen weiterhin über den Quellinhalt der Website.
+            <BookOpen size={13} /> Änderungen am Blogtext erfolgen weiterhin über den Quellinhalt der Website.
           </p>
         </div>
       </section>

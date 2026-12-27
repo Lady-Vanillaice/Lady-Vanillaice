@@ -111,7 +111,7 @@ export const createJournalStatusImage = createClientOnlyFn(async (post: JournalP
 
   ctx.fillStyle = muted;
   ctx.font = "500 20px Inter, sans-serif";
-  ctx.fillText(`JOURNAL  ·  ${post.category.toLocaleUpperCase("de-DE")}`, width / 2, 305);
+  ctx.fillText(`BLOG  ·  ${post.category.toLocaleUpperCase("de-DE")}`, width / 2, 305);
 
   ctx.strokeStyle = "rgba(216, 182, 118, 0.55)";
   ctx.lineWidth = 1;

@@ -88,7 +88,7 @@ const HUB_GROUPS: HubGroup[] = [
   { label: "Inhalte", hint: "Website-Inhalte pflegen", cards: [
     { to: "/admin/newsletter", title: "Neue Termine versenden", description: "Newsletter an bestätigte Empfänger senden.", Icon: Send },
     { to: "/admin/erfahrungsberichte", title: "Erfahrungsberichte", description: "Eingereichte Erfahrungsberichte freigeben.", Icon: Quote },
-    { to: "/admin/journal", title: "Journal", description: "Journalbeiträge als WhatsApp-Statusbild herunterladen.", Icon: BookOpen },
+    { to: "/admin/journal", title: "Blog", description: "Blogbeiträge als WhatsApp-Statusbild herunterladen.", Icon: BookOpen },
     { to: "/admin/statusbilder", title: "Statusbilder", description: "Preise, Langzeiterziehung, Cam & mehr als WhatsApp-Statusbild herunterladen.", Icon: Download },
     { to: "/admin/agb", title: "AGB", description: "AGB-Text bearbeiten und einfügen.", Icon: MessageSquare },
     { to: "/admin/sicherung", title: "Datensicherung", description: "Tägliche Sicherung aller Daten – ansehen und herunterladen.", Icon: ShieldCheck },
@@ -209,7 +209,7 @@ function AdminHubPage() {
           </Link>
           <Link to="/admin/journal" className="group bg-card border border-champagne/25 p-4 hover:border-champagne/60 transition">
             <BookOpen size={19} className="text-champagne mb-2" />
-            <div className="font-display text-lg text-vanilla group-hover:text-champagne transition">Journal</div>
+            <div className="font-display text-lg text-vanilla group-hover:text-champagne transition">Blog</div>
             <div className="text-xs text-vanilla/45 mt-1">Beiträge als Statusbild herunterladen</div>
           </Link>
           <Link to="/admin/statusbilder" className="group bg-card border border-champagne/25 p-4 hover:border-champagne/60 transition">

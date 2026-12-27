@@ -55,7 +55,7 @@ const MORE_ENTRIES: MenuEntry[] = [
   { to: "/admin/newsletter", title: "Neue Termine versenden", Icon: Send },
   { to: "/admin/erfahrungsberichte", title: "Erfahrungs\u00adberichte", Icon: Quote },
   { to: "/admin/statusbilder", title: "Statusbilder", Icon: Download },
-  { to: "/admin/journal", title: "Journal", Icon: BookOpen },
+  { to: "/admin/journal", title: "Blog", Icon: BookOpen },
   { to: "/admin/agb", title: "AGB", Icon: BookOpen },
   { to: "/admin/sicherung", title: "Datensicherung", Icon: ShieldCheck },
 ];

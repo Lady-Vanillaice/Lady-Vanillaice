@@ -51,7 +51,7 @@ function PostNotFound() {
     <div className="min-h-screen pt-40 text-center text-vanilla/60">
       <p>Dieser Beitrag existiert nicht. / This post does not exist.</p>
       <div className="mt-6">
-        <Link to="/journal" className="btn-outline-gold">Zum Journal / Back to journal</Link>
+        <Link to="/journal" className="btn-outline-gold">Zum Blog / Back to blog</Link>
       </div>
     </div>
   );
@@ -185,7 +185,7 @@ function JournalPostView() {
         <div className="container-luxe max-w-2xl">
           {lang === "en" && (
             <p className="mb-8 text-xs text-vanilla/50 border border-champagne/20 bg-champagne/[0.03] p-4 leading-relaxed">
-              This journal post is only available in German.
+              This blog post is only available in German.
             </p>
           )}
           <p className="text-lg text-vanilla/80 leading-relaxed">{post.excerpt}</p>
@@ -194,7 +194,7 @@ function JournalPostView() {
 
           <div className="mt-16 pt-8 border-t border-champagne/15 flex flex-wrap gap-4 justify-between">
             <Link to="/journal" className="text-[0.7rem] uppercase tracking-[0.24em] text-champagne hover:text-vanilla">
-              {tr("← Zurück zum Journal", "← Back to journal")}
+              {tr("← Zurück zum Blog", "← Back to blog")}
             </Link>
             <Link to="/buchung" className="btn-outline-gold !py-2 !px-4 !text-[0.62rem]">
               {tr("Termin anfragen", "Request appointment")}

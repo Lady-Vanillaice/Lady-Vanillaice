@@ -247,7 +247,7 @@ export const STATUS_CARDS: StatusCard[] = [
   {
     key: "journal",
     eyebrow: "Gedanken & Einblicke",
-    title: "Journal",
+    title: "Blog",
     intro: "Ein Blick hinter die Kulissen: Was mich bewegt, was in meinen Sessions passiert und was du wissen solltest.",
     bullets: [
       "Gedanken|Persönliches aus meiner Welt.",
