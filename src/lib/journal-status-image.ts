@@ -72,6 +72,12 @@ function formatDate(date: string) {
   });
 }
 
+/** Anklickbarer Link zum Beitrag, z. B. als Bildunterschrift zum WhatsApp-Status. */
+export function journalPostLink(post: Pick<JournalPost, "slug">) {
+  return `https://lady-vanillaice.com/journal/${post.slug}`;
+}
+
+/** Erstellt das Statusbild. Beim Teilen geht der Link zum Beitrag als Text mit. */
 export const createJournalStatusImage = createClientOnlyFn(async (post: JournalPost, options?: { downloadOnly?: boolean }) => {
   await document.fonts.load('500 78px "Cormorant Garamond"');
   await document.fonts.load('400 30px Inter');
@@ -183,7 +189,7 @@ export const createJournalStatusImage = createClientOnlyFn(async (post: JournalP
 
   if (!options?.downloadOnly && shareNavigator.share && (!shareNavigator.canShare || shareNavigator.canShare({ files: [file] }))) {
     try {
-      await shareNavigator.share({ files: [file] });
+      await shareNavigator.share({ files: [file], text: journalPostLink(post) });
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;

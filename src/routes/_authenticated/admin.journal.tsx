@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, BookOpen, Download, ExternalLink } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Copy, Download, ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { getSortedPosts, type JournalPost } from "@/lib/journal-posts";
-import { createJournalStatusImage } from "@/lib/journal-status-image";
+import { createJournalStatusImage, journalPostLink } from "@/lib/journal-status-image";
 import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/journal")({
@@ -29,13 +29,27 @@ function AdminJournalPage() {
   const { scheduled } = Route.useLoaderData();
   const posts = getSortedPosts(scheduled);
   const [busySlug, setBusySlug] = useState<string | null>(null);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function copyLink(post: JournalPost) {
+    try {
+      await navigator.clipboard.writeText(journalPostLink(post));
+      setCopiedSlug(post.slug);
+      return true;
+    } catch {
+      setCopiedSlug(null);
+      return false;
+    }
+  }
 
   async function downloadStatusImage(post: JournalPost) {
     setBusySlug(post.slug);
     setError(null);
+    // Direkt beim Antippen kopieren, später erlaubt das iPhone es nicht mehr.
+    void copyLink(post);
     try {
-      await createJournalStatusImage(post, { downloadOnly: true });
+      await createJournalStatusImage(post, { downloadOnly: !window.matchMedia("(pointer: coarse)").matches });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Das Statusbild konnte nicht erstellt werden.");
     } finally {
@@ -48,7 +62,7 @@ function AdminJournalPage() {
       <PageHeader
         eyebrow="Admin · Inhalte"
         title={<>Dein <em className="font-script gold-text not-italic">Blog</em></>}
-        intro="Lade Blogbeiträge im WhatsApp-Statusformat herunter und veröffentliche sie anschließend direkt in deinem Status."
+        intro="Teile deine Blogbeiträge als Bild in deinem WhatsApp-Status. Der passende Link zum Anklicken ist dabei."
       />
       <section className="py-12 md:py-16">
         <div className="container-luxe max-w-4xl">
@@ -64,7 +78,7 @@ function AdminJournalPage() {
             <div>
               <div className="text-xs uppercase tracking-[0.2em] text-champagne">WhatsApp Status</div>
               <p className="mt-1 text-sm leading-relaxed text-vanilla/65">
-                Das Statusbild wird im Hochformat 1080 × 1920 als PNG heruntergeladen. Danach kannst du es in WhatsApp unter „Aktuelles“ als Status hochladen.
+                Auf dem Handy öffnet sich das Teilen-Menü: Wähle direkt WhatsApp oder „Bild sichern“. Der Link zum Beitrag geht als Bildunterschrift mit und wird zusätzlich kopiert. Falls er nicht schon drinsteht: in WhatsApp auf „Bildunterschrift hinzufügen“ tippen und einfügen.
               </p>
             </div>
           </div>
@@ -101,6 +115,16 @@ function AdminJournalPage() {
                     >
                       <Download size={14} />
                       {busySlug === post.slug ? "Statusbild wird erstellt…" : "Statusbild herunterladen"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!(await copyLink(post))) alert(`Kopieren ging nicht. Der Link ist: ${journalPostLink(post)}`);
+                      }}
+                      className="btn-outline-gold !px-4 !py-2.5 !text-[0.65rem]"
+                    >
+                      {copiedSlug === post.slug ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedSlug === post.slug ? "Link kopiert" : "Link kopieren"}
                     </button>
                     <Link
                       to="/journal/$slug"

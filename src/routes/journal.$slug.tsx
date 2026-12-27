@@ -6,7 +6,7 @@ import { DuoTermineList } from "@/components/site/duo-termine";
 import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
 import { useState } from "react";
 import { ImageDown } from "lucide-react";
-import { createJournalStatusImage } from "@/lib/journal-status-image";
+import { createJournalStatusImage, journalPostLink } from "@/lib/journal-status-image";
 
 
 export const Route = createFileRoute("/journal/$slug")({
@@ -140,6 +140,8 @@ function JournalStatusTools({ post }: { post: JournalPost }) {
   async function createStatusImage() {
     setBusy(true);
     setError(null);
+    // Direkt beim Antippen kopieren, später erlaubt das iPhone es nicht mehr.
+    navigator.clipboard?.writeText(journalPostLink(post)).catch(() => {});
     try {
       await createJournalStatusImage(post);
     } catch (cause) {
@@ -158,8 +160,8 @@ function JournalStatusTools({ post }: { post: JournalPost }) {
           </div>
           <p className="text-sm text-vanilla/65 leading-relaxed max-w-md">
             {tr(
-              "Erstellt ein Hochformat-Statusbild mit Titel, kurzem Einblick und Beitragslink. Auf dem Handy kannst du es direkt teilen, sonst wird es als PNG heruntergeladen.",
-              "Creates a vertical status image with the title, a short preview and the article link. Share it from your phone or download the PNG."
+              "Erstellt ein Hochformat-Statusbild mit Titel, kurzem Einblick und Beitragslink. Auf dem Handy kannst du es direkt teilen, sonst wird es als PNG heruntergeladen. Der Link zum Beitrag geht als Text mit und wird zusätzlich kopiert.",
+              "Creates a vertical status image with the title, a short preview and the article link. Share it from your phone or download the PNG. The article link is added as text and also copied."
             )}
           </p>
         </div>
