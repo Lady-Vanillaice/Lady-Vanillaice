@@ -6,6 +6,7 @@ import {
   BarChart3, BookOpen, Calendar, CalendarClock, CalendarPlus, Camera, ChevronRight, Crown, Download, Globe, Heart, Home, KeyRound, LogOut, Luggage, Mail,
   MessageSquare, MoreHorizontal, Quote, Send, ShieldCheck, Shirt, Sparkles, Users, Video, Wallet, X,
 } from "lucide-react";
+import { rememberAdminVisit } from "@/components/admin/homepage-link";
 import { useOpenRequests } from "@/components/admin/use-open-requests";
 import { supabase } from "@/integrations/supabase/client";
 import { addDaysToKey, berlinDayKey } from "@/lib/berlin-day";
@@ -71,6 +72,7 @@ export function AdminBottomNav() {
   const requests = useOpenRequests();
 
   useEffect(() => setMenu(null), [pathname]);
+  useEffect(rememberAdminVisit, []);
   useEffect(() => {
     if (!menu) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(null); };
@@ -212,7 +214,7 @@ function MoreMenu({ pathname, onPick }: { pathname: string; onPick: () => void }
       </div>
       <div className="mt-5 grid grid-cols-2 gap-2 border-t border-champagne/15 pt-5">
         <Link to="/" onClick={onPick} className={tileClass}>
-          <Globe size={17} className="shrink-0 text-champagne" /> Zur Website
+          <Globe size={17} className="shrink-0 text-champagne" /> Zur Homepage
         </Link>
         <button type="button" onClick={logout} className={tileClass}>
           <LogOut size={17} className="shrink-0 text-champagne" /> Abmelden
