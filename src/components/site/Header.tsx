@@ -31,12 +31,15 @@ export function Header() {
     { to: "/online", label: t<string>("nav.online") },
   ] as const;
 
-  // Aufklappmenü: das Wichtigste steht immer da, der Rest liegt in Gruppen.
-  const mainNav = [
+  // Aufklappmenü: erst die wichtigsten Seiten, dann die Gruppen, dann der Rest.
+  const navTop = [
     { to: "/ueber-mich", label: t<string>("nav.about") },
     { to: "/preise", label: t<string>("nav.prices") },
     { to: "/kalender", label: t<string>("nav.calendar") },
     { to: "/leistungen", label: t<string>("nav.services") },
+  ] as const;
+
+  const navBottom = [
     { to: "/geschenke-wuensche", label: tr("Geschenke", "Gifts") },
     { to: "/journal", label: t<string>("nav.journal") },
     { to: "/faq", label: t<string>("nav.faq") },
@@ -142,7 +145,7 @@ export function Header() {
       {open && (
         <div className="bg-[#111113] backdrop-blur-md border-t border-champagne/30 max-h-[calc(100dvh-80px)] overflow-y-auto">
           <nav className="container-luxe flex flex-col pt-3 pb-4">
-            {mainNav.map((item) => (
+            {navTop.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -189,6 +192,17 @@ export function Header() {
                 </div>
               );
             })}
+            {navBottom.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="py-3 text-sm uppercase tracking-[0.2em] border-b border-champagne/15 text-vanilla hover:text-champagne"
+                activeProps={{ className: "text-champagne" }}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         </div>
       )}
