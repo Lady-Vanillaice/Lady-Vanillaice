@@ -2,16 +2,19 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { PageHeader } from "../components/site/PageHeader";
 import { getPostBySlug, getSortedPosts, type JournalPost } from "../lib/journal-posts";
 import { useTr, useLang } from "@/i18n";
+import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
 import { useState } from "react";
 import { ImageDown } from "lucide-react";
 import { createJournalStatusImage } from "@/lib/journal-status-image";
 
 
 export const Route = createFileRoute("/journal/$slug")({
-  loader: ({ params }) => {
-    const post = getPostBySlug(params.slug);
+  loader: async ({ params }) => {
+    const scheduled = await getPublishedScheduledPosts();
+    const post = getPostBySlug(params.slug, scheduled);
     if (!post) throw notFound();
-    return { post };
+    const others = getSortedPosts(scheduled).filter((p) => p.slug !== post.slug).slice(0, 2);
+    return { post, others };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
@@ -175,8 +178,7 @@ function JournalStatusTools({ post }: { post: JournalPost }) {
 }
 
 function JournalPostView() {
-  const { post } = Route.useLoaderData();
-  const others = getSortedPosts().filter((p) => p.slug !== post.slug).slice(0, 2);
+  const { post, others } = Route.useLoaderData();
   const tr = useTr();
   const { lang } = useLang();
   const formatDate = useFormatDate();

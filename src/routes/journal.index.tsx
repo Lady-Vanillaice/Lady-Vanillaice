@@ -2,8 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "../components/site/PageHeader";
 import { getSortedPosts } from "../lib/journal-posts";
 import { useTr, useLang } from "@/i18n";
+import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
 
 export const Route = createFileRoute("/journal/")({
+  loader: async () => ({ scheduled: await getPublishedScheduledPosts() }),
   head: () => ({
     meta: [
       { title: "Blog – Domina-Ratgeber & Session-Reports | Lady Vanilla Ice" },
@@ -36,7 +38,8 @@ function useFormatDate() {
 }
 
 function JournalIndex() {
-  const posts = getSortedPosts();
+  const { scheduled } = Route.useLoaderData();
+  const posts = getSortedPosts(scheduled);
   const tr = useTr();
   const formatDate = useFormatDate();
   const { lang } = useLang();
@@ -51,8 +54,8 @@ function JournalIndex() {
           </>
         }
         intro={tr(
-          "Zwei bis vier Beiträge im Monat: ehrliche Einblicke in Ablauf, Haltung und Handwerk einer Domina — für Neugierige, First-Timer und Kenner.",
-          "Two to four posts a month: honest insights into process, attitude and craft of a domina — for the curious, first-timers and connoisseurs."
+          "Ehrliche Einblicke in Ablauf, Haltung und Handwerk einer Domina — für Neugierige, First-Timer und Kenner.",
+          "Honest insights into process, attitude and craft of a domina — for the curious, first-timers and connoisseurs."
         )}
       />
       <section className="py-20">

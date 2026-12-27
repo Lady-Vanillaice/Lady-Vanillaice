@@ -4,8 +4,10 @@ import { ArrowLeft, BookOpen, Download, ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { getSortedPosts, type JournalPost } from "@/lib/journal-posts";
 import { createJournalStatusImage } from "@/lib/journal-status-image";
+import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/journal")({
+  loader: async () => ({ scheduled: await getPublishedScheduledPosts() }),
   head: () => ({
     meta: [
       { title: "Blog — Admin" },
@@ -24,7 +26,8 @@ function formatDate(date: string) {
 }
 
 function AdminJournalPage() {
-  const posts = getSortedPosts();
+  const { scheduled } = Route.useLoaderData();
+  const posts = getSortedPosts(scheduled);
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 

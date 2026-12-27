@@ -777,10 +777,10 @@ export const journalPosts: JournalPost[] = [
   },
 ];
 
-export function getPostBySlug(slug: string): JournalPost | undefined {
-  return journalPosts.find((p) => p.slug === slug);
+export function getPostBySlug(slug: string, scheduled: JournalPost[] = []): JournalPost | undefined {
+  return [...journalPosts, ...scheduled].find((p) => p.slug === slug);
 }
 
-export function getSortedPosts(): JournalPost[] {
-  return [...journalPosts].sort((a, b) => b.date.localeCompare(a.date));
+export function getSortedPosts(scheduled: JournalPost[] = []): JournalPost[] {
+  return [...journalPosts, ...scheduled].sort((a, b) => b.date.localeCompare(a.date));
 }

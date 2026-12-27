@@ -84,7 +84,13 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const urls = entries.map((e) =>
+        const { loadPublishedScheduledPosts } = await import("@/lib/scheduled-posts.server");
+        const scheduled: SitemapEntry[] = (await loadPublishedScheduledPosts()).map((post) => ({
+          path: `/journal/${post.slug}`,
+          changefreq: "monthly",
+          priority: "0.7",
+        }));
+        const urls = [...entries, ...scheduled].map((e) =>
           [
             `  <url>`,
             `    <loc>${BASE_URL}${e.path}</loc>`,
