@@ -6,8 +6,8 @@ import { ArrowLeft, Mail, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { createCashBookEntry } from "@/lib/cashbook.functions";
 import { listWornItemsRequests, sendWornItemsOffer, setWornItemsStatus } from "@/lib/worn-items.functions";
-import { useContactWay } from "@/components/admin/customer-contact-field";
-import { messageApp, messageLink } from "@/lib/customer-contact";
+import { useContact } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
 import { whatsappNumber } from "@/lib/countdown-share";
 import { useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { WORN_ITEMS_STUDIO, roundTo5, wornItemsOfferMessage } from "@/lib/worn-items";
@@ -136,7 +136,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
   const qc = useQueryClient();
   const offerFn = useServerFn(sendWornItemsOffer);
   const lang = useCustomerLanguage({ email: r.email }).data?.lang ?? "de";
-  const way = useContactWay({ email: r.email, phone: r.whatsapp });
+  const way = phoneWay(useContact({ email: r.email, phone: r.whatsapp }).way);
   const [price, setPrice] = useState(r.offerPrice != null ? String(r.offerPrice) : "");
   const [text, setText] = useState(r.offerText ?? "");
   const amount = parseEuro(price);
@@ -155,7 +155,7 @@ function OfferForm({ request: r, onDone }: { request: Req; onDone: () => void })
         throw error;
       }
       if (via === "whatsapp" && r.whatsapp) {
-        const url = messageLink(way, whatsappNumber(r.whatsapp), wornItemsOfferMessage(r.name, rounded, text, lang)).href;
+        const url = messageLink(way, { number: whatsappNumber(r.whatsapp) }, wornItemsOfferMessage(r.name, rounded, text, lang)).href;
         if (win) win.location.href = url; else window.location.href = url;
       }
     },

@@ -57,9 +57,9 @@ export function CountdownOfferHost() {
               <ContactWayField bookingId={guest.id} />
             </div>
             <p className="mt-2 whitespace-pre-wrap break-words border border-champagne/15 bg-background p-3 text-sm text-vanilla/85">{guest.shareText}</p>
-            {!guest.phone && <p className="mt-2 text-xs text-vanilla/60">Keine Handynummer gespeichert. Du wählst den Kontakt dann in {messageApp(guest.way)} aus.</p>}
+            {!guest.phone && guest.way !== "email" && <p className="mt-2 text-xs text-vanilla/60">Keine Handynummer gespeichert. Du wählst den Kontakt dann in {messageApp(guest.way)} aus.</p>}
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <a {...messageLink(guest.way, guest.phone, guest.shareText)} className="flex items-center justify-center gap-1.5 bg-green-700 px-2 py-3 text-white hover:bg-green-600">
+              <a {...messageLink(guest.way, { number: guest.phone, email: guest.email }, guest.shareText)} className="flex items-center justify-center gap-1.5 bg-green-700 px-2 py-3 text-white hover:bg-green-600">
                 <MessageSquare size={15} className="shrink-0" /> {messageApp(guest.way)}
               </a>
               <button type="button" onClick={() => navigator.clipboard?.writeText(guest.shareText).then(() => setCopied(guest.id))} className="flex items-center justify-center gap-1.5 border border-champagne/40 px-2 py-3 text-champagne hover:bg-champagne/10">

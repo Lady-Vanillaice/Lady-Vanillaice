@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useContactWay } from "@/components/admin/customer-contact-field";
+import { useContact } from "@/components/admin/customer-contact-field";
 import { messageApp, messageLink } from "@/lib/customer-contact";
 import { rerollLongtermTaskIdea, saveLongtermTaskIdea } from "@/lib/longterm.functions";
 import { formatTaskDate } from "@/lib/longterm-tasks";
@@ -14,7 +14,7 @@ export function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll
   const [text, setText] = useState(initial);
   const isPrep = kunde.startsWith("vorbereitung:");
   const waNumber = whatsappNumber(phone);
-  const way = useContactWay({ phone: waNumber });
+  const { way, email } = useContact({ phone: waNumber });
   // Texte kommen erst nach dem Öffnen vom Server: leeres Feld dann nachfüllen.
   useEffect(() => { setText((current) => (current.trim() ? current : initial)); }, [initial]);
   const rerollFn = useServerFn(rerollLongtermTaskIdea);
@@ -54,7 +54,7 @@ export function LongtermIdeaEditor({ kunde, date, initial, onDone, label, reroll
         )}
         {text.trim() && (
           <a
-            {...messageLink(way, waNumber, text.trim())}
+            {...messageLink(way, { number: waNumber, email }, text.trim())}
             className="border border-emerald-400/50 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10"
           >
             {waNumber ? `${messageApp(way)} an ${(label ?? kunde).split(" ")[0]}` : isPrep ? "WhatsApp Nachricht teilen" : "WhatsApp Aufgabe teilen"}

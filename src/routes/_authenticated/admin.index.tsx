@@ -1,5 +1,5 @@
 import { useCustomerLanguage } from "@/components/admin/customer-language-field";
-import { useContactWay } from "@/components/admin/customer-contact-field";
+import { useContact } from "@/components/admin/customer-contact-field";
 import { messageApp, messageLink } from "@/lib/customer-contact";
 import { whatsappNumber } from "@/lib/countdown-share";
 import { reviewText } from "@/lib/customer-texts";
@@ -114,8 +114,8 @@ type WhatsAppFollowupBooking = {
 
 function ReviewWhatsAppLink({ bookingId, phone }: { bookingId: string; phone: string }) {
   const lang = useCustomerLanguage({ bookingId }).data?.lang ?? "de";
-  const way = useContactWay({ bookingId });
-  return <a {...messageLink(way, whatsappNumber(phone), reviewText(lang))} className="btn-gold !py-2 !px-3 !text-[0.65rem]"><MessageSquare size={13}/> {messageApp(way)} öffnen</a>;
+  const { way, email } = useContact({ bookingId });
+  return <a {...messageLink(way, { number: whatsappNumber(phone), email }, reviewText(lang))} className="btn-gold !py-2 !px-3 !text-[0.65rem]"><MessageSquare size={13}/> {messageApp(way)} öffnen</a>;
 }
 
 function PostSessionWhatsApp() {

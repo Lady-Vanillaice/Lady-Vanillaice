@@ -1409,7 +1409,7 @@ const manualBookingInput = z.object({
   guest_contact: z.string().trim().max(200).optional().nullable(),
   guest_email: z.string().trim().email().max(200).optional().nullable(),
   language: z.enum(["de", "en"]).optional().nullable(),
-  contact_way: z.enum(["whatsapp", "sms"]).optional().nullable(),
+  contact_way: z.enum(["whatsapp", "sms", "email"]).optional().nullable(),
   calendar_day_type: z.enum(["single", "duo"]).optional(),
   calendar_duo_partner: z.string().trim().max(120).optional().nullable(),
   source: z.string().trim().max(60).optional().nullable(),

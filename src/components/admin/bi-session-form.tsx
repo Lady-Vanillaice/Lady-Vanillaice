@@ -3,7 +3,7 @@ import { Users } from "lucide-react";
 import { DEFAULT_STUDIOS, type StudioOption } from "@/lib/studio.functions";
 import type { CustomerRow } from "@/lib/customers.functions";
 import { ContactChoice } from "@/components/admin/customer-contact-field";
-import type { ContactWay } from "@/lib/customer-contact";
+import { sourceWay, type ContactWay } from "@/lib/customer-contact";
 import { LanguageChoice } from "@/components/admin/customer-language-field";
 import type { CustomerLanguage } from "@/lib/customer-language";
 
@@ -167,7 +167,7 @@ export function BiSessionForm({
         guest_contact: g.contact.trim() || null,
         guest_email: email || null,
         language: g.language,
-        contact_way: g.contact_way,
+        contact_way: g.contact_way ?? sourceWay(source),
         total_amount: price,
         deposit_amount: deposit,
         deposit_method: g.exemption ? null : g.depositMethod,
@@ -262,7 +262,7 @@ export function BiSessionForm({
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <LanguageChoice email={g.email} value={g.language} onChange={(language) => update(i, { language })} />
-              <ContactChoice email={g.email} phone={g.contact} value={g.contact_way} onChange={(contact_way) => update(i, { contact_way })} />
+              <ContactChoice email={g.email} phone={g.contact} value={g.contact_way ?? sourceWay(source)} onChange={(contact_way) => update(i, { contact_way })} />
             </div>
             <div className="grid sm:grid-cols-3 gap-3">
               <div>

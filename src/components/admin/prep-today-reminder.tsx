@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageCircleHeart } from "lucide-react";
-import { useContactWay } from "@/components/admin/customer-contact-field";
+import { useContact } from "@/components/admin/customer-contact-field";
 import { berlinDayKey } from "@/lib/berlin-day";
 import { messageApp, messageLink } from "@/lib/customer-contact";
 import { listLongtermTaskIdeas } from "@/lib/longterm.functions";
@@ -11,9 +11,9 @@ import { listPreparationClients } from "@/lib/preparation.functions";
 
 /** Öffnet WhatsApp oder die Nachrichten-App mit dem fertigen Text. */
 function SendButton({ guest, phone, text }: { guest: string; phone: string; text: string }) {
-  const way = useContactWay({ phone });
+  const { way, email } = useContact({ phone });
   return (
-    <a {...messageLink(way, phone, text)} className="border border-emerald-400/60 px-4 py-2.5 text-xs uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10">
+    <a {...messageLink(way, { number: phone, email }, text)} className="border border-emerald-400/60 px-4 py-2.5 text-xs uppercase tracking-[0.14em] text-emerald-300 hover:bg-emerald-400/10">
       {phone ? `${messageApp(way)} an ${guest.split(" ")[0]}` : "WhatsApp Nachricht teilen"}
     </a>
   );

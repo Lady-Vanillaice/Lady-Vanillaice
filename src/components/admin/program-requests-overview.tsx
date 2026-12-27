@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Mail, MessageCircle } from "lucide-react";
-import { useContactWay } from "@/components/admin/customer-contact-field";
-import { messageApp, messageLink } from "@/lib/customer-contact";
+import { useContact } from "@/components/admin/customer-contact-field";
+import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
 import { whatsappNumber } from "@/lib/preparation";
 import { useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { berlinDayKey } from "@/lib/berlin-day";
@@ -58,7 +58,7 @@ function RequestCard({ request: r }: { request: Req }) {
   const active = r.status === "open" || r.status === "answered";
   const pkg = programPackage(r.kind, r.paket);
   const lang = useCustomerLanguage({ email: r.email }).data?.lang ?? "de";
-  const way = useContactWay({ email: r.email, phone: r.whatsapp });
+  const way = phoneWay(useContact({ email: r.email, phone: r.whatsapp }).way);
   const reply = programReplyText(r.kind, r.name, r.paket, lang);
   const markAnswered = () => { if (r.status === "open") statusMut.mutate("answered"); };
   const subject = encodeURIComponent(programSubject(r.kind, lang));
@@ -86,7 +86,7 @@ function RequestCard({ request: r }: { request: Req }) {
           {active && (
             <div className="mt-3 flex flex-wrap gap-2">
               {r.whatsapp && (
-                <a {...messageLink(way, whatsappNumber(r.whatsapp), reply)} onClick={markAnswered} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
+                <a {...messageLink(way, { number: whatsappNumber(r.whatsapp) }, reply)} onClick={markAnswered} className="btn-outline-gold !py-2 !px-3 !text-[0.65rem]">
                   <MessageCircle size={13} /> Per {messageApp(way)} antworten
                 </a>
               )}

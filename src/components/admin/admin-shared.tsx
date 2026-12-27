@@ -1,6 +1,6 @@
 import { PrepBanner } from "@/components/admin/prep-banner";
 import { ContactChoice } from "@/components/admin/customer-contact-field";
-import type { ContactWay } from "@/lib/customer-contact";
+import { sourceWay, type ContactWay } from "@/lib/customer-contact";
 import { LanguageChoice } from "@/components/admin/customer-language-field";
 import type { CustomerLanguage } from "@/lib/customer-language";
 import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
@@ -798,6 +798,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
     setContact(phone);
     setEmail(customer.email ?? "");
     setLanguage(null);
+    setContactWay(null);
     setPreferences(profile.vorlieben ?? "");
     setTaboos(profile.tabus ?? "");
     setHealthNotes(profile.gesundheit ?? "");
@@ -898,7 +899,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
         guest_contact: contact.trim() || null,
         guest_email: email.trim() || null,
         language,
-        contact_way: contactWay,
+        contact_way: contactWay ?? sourceWay(source),
         calendar_day_type: bookingType === "single" ? calendarDayType : bookingType === "duo" ? "duo" : "single",
         calendar_duo_partner:
           bookingType === "duo"
@@ -1179,11 +1180,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
           <label className="eyebrow block mb-1">Quelle</label>
           <select
             value={source}
-            onChange={(e) => {
-              setSource(e.target.value);
-              if (e.target.value === "WhatsApp") setContactWay("whatsapp");
-              if (e.target.value === "Nachrichten (SMS)") setContactWay("sms");
-            }}
+            onChange={(e) => { setSource(e.target.value); setContactWay(null); }}
             className="input-luxe !py-2"
           >
             <option>WhatsApp</option>
@@ -1223,7 +1220,7 @@ const [liegezeitDuration, setLiegezeitDuration] = useState("60");
           <p className="mt-1 text-[0.65rem] text-vanilla/45">Ist der Termin fix, bekommt er sofort eine E-Mail mit seinem Countdown-Link. Ohne E-Mail bekommst du eine fertige Nachricht für WhatsApp oder SMS.</p>
         </div>
         <LanguageChoice email={email} value={language} onChange={setLanguage} />
-        <ContactChoice email={email} phone={contact} value={contactWay} onChange={setContactWay} />
+        <ContactChoice email={email} phone={contact} value={contactWay ?? sourceWay(source)} onChange={setContactWay} />
       </div>
 
       <div className="border border-champagne/20 bg-anthracite/20 p-4 space-y-4">
