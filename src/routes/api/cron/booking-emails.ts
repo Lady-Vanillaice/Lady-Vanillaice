@@ -59,6 +59,14 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
           console.error("Slot sync failed", syncError);
         }
 
+        let expiredDeclined = 0;
+        try {
+          const { declineExpiredRequests } = await import("@/lib/expired-requests.server");
+          expiredDeclined = await declineExpiredRequests(supabaseAdmin);
+        } catch (expiredError) {
+          console.error("Declining expired requests failed", expiredError);
+        }
+
         const { data: bookings, error } = await supabaseAdmin
           .from("bookings")
           .select("id, guest_name, guest_email, duration, duration_minutes, requested_start, status, admin_note, studio_override, studio_address_override, availability_slots(location, location_address, is_duo, is_content_shoot, duo_partner)")
@@ -168,7 +176,7 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         } catch (partnerError) {
           console.error("Partner calendar sync failed", partnerError);
         }
-        return Response.json({ partnerSingles, ok: failures.length === 0, scanned: bookings?.length ?? 0, reminders, followups, failures, longtermReminders, longtermTaskMails });
+        return Response.json({ expiredDeclined, partnerSingles, ok: failures.length === 0, scanned: bookings?.length ?? 0, reminders, followups, failures, longtermReminders, longtermTaskMails });
       },
     },
   },

@@ -18,6 +18,7 @@ import {
   MapPin,
   MessageSquare,
   CheckCircle2,
+  ChevronDown,
   XCircle,
   Trash2,
 } from "lucide-react";
@@ -87,6 +88,7 @@ export type Booking = {
   duration: string | null;
   duration_minutes: number | null;
   requested_start: string | null;
+  studio_override?: string | null;
   message: string;
   status: "pending" | "confirmed" | "cancelled" | "declined" | "rescheduling" | "waiting_deposit" | "open";
   admin_note: string | null;
@@ -125,7 +127,7 @@ export function BookingStatusBadge({ status }: { status: Booking["status"] }) {
     cancelled: { label: "Storniert", cls: "bg-vanilla/10 text-vanilla/60" },
     rescheduling: { label: "Umplanen", cls: "bg-champagne/25 text-champagne" },
     waiting_deposit: { label: "Wartend · Anzahlung offen", cls: "bg-amber-700/30 text-amber-200" },
-    open: { label: "Neuer Termin offen", cls: "bg-sky-700/30 text-sky-200" },
+    open: { label: "Neuer Termin", cls: "bg-sky-700/30 text-sky-200" },
   } as const;
   const s = map[status];
   return <span className={`text-[0.6rem] uppercase tracking-[0.2em] px-2 py-1 ${s.cls}`}>{s.label}</span>;
@@ -223,6 +225,16 @@ function InlineDeleteButton({
   );
 }
 
+/** Datum mit Uhrzeit von–bis, z. B. „28.12.2026 · 17:30 – 20:30“. */
+function bookingWhen(b: Booking, slot?: Slot) {
+  const start = b.requested_start ?? slot?.starts_at;
+  if (!start) return "";
+  const end = b.requested_start
+    ? b.duration_minutes ? new Date(new Date(b.requested_start).getTime() + b.duration_minutes * 60_000) : null
+    : slot ? new Date(slot.ends_at) : null;
+  return `${format(new Date(start), "dd.MM.yyyy · HH:mm")}${end ? ` – ${format(end, "HH:mm")}` : ""}`;
+}
+
 export function BookingCard({
   b,
   slot,
@@ -240,8 +252,32 @@ export function BookingCard({
   pending: boolean;
   inbox?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const when = bookingWhen(b, slot);
+  const place = b.studio_override?.trim() || (slot ? realLocation(slot.location) : "");
+  const hiddenPlace = slot && isPrivateLocation(slot.location) && <span className="ml-1 text-champagne/70">(öffentlich verborgen)</span>;
+
+  // Termin-Anfragen: zugeklappt nur Name, Datum, Uhrzeit, Ort und Status.
+  if (inbox && !open) {
+    return (
+      <button type="button" aria-expanded={false} onClick={() => setOpen(true)}
+        className="block w-full bg-card border border-champagne/15 p-4 text-left hover:border-champagne/40">
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0 break-words font-display text-xl text-vanilla">{b.guest_name}</span>
+          <span className="flex shrink-0 items-center gap-2"><BookingStatusBadge status={b.status} /><ChevronDown size={16} className="text-champagne" /></span>
+        </span>
+        <span className="mt-2 block text-sm text-vanilla/80"><Calendar size={12} className="inline mr-1.5 text-champagne" />{when || "Noch kein Datum"}</span>
+        {place && <span className="mt-1 block text-sm text-vanilla/65"><MapPin size={12} className="inline mr-1.5 text-champagne" />{place}{hiddenPlace}</span>}
+      </button>
+    );
+  }
+
   return (
     <div className="bg-card border border-champagne/15 p-5">
+      {inbox && <button type="button" aria-expanded onClick={() => setOpen(false)}
+        className="mb-3 flex w-full items-center justify-end gap-1 text-[0.65rem] uppercase tracking-[0.2em] text-champagne">
+        Zuklappen <ChevronDown size={16} className="rotate-180" />
+      </button>}
       <div className="flex items-start justify-between gap-3 mb-3">
         <div>
           <div className="font-display text-xl text-vanilla">{b.guest_name}</div>
@@ -258,13 +294,9 @@ export function BookingCard({
       {(slot || b.requested_start) && (
         <div className="text-xs text-vanilla/65 mb-3 flex flex-wrap gap-x-4 gap-y-1">
           <span><Calendar size={11} className="inline mr-1" />
-            {b.requested_start
-              ? `${format(new Date(b.requested_start), "dd.MM.yyyy", { locale: de })} · ${format(new Date(b.requested_start), "HH:mm", { locale: de })}${b.duration_minutes ? ` – ${format(new Date(new Date(b.requested_start).getTime() + b.duration_minutes * 60_000), "HH:mm", { locale: de })}` : ""}`
-              : slot
-                ? `${format(new Date(slot.starts_at), "dd.MM.yyyy", { locale: de })} · ${format(new Date(slot.starts_at), "HH:mm", { locale: de })} – ${format(new Date(slot.ends_at), "HH:mm", { locale: de })}`
-                : ""}
+            {when}
           </span>
-          {slot && <span><MapPin size={11} className="inline mr-1" />{realLocation(slot.location)}{isPrivateLocation(slot.location) && <span className="ml-1 text-champagne/70">(öffentlich verborgen)</span>}</span>}
+          {place && <span><MapPin size={11} className="inline mr-1" />{place}{hiddenPlace}</span>}
           {b.duration && <span>· {b.duration}</span>}
         </div>
       )}
