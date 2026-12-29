@@ -38,6 +38,8 @@ export function Header() {
     { to: "/preise", label: t<string>("nav.prices") },
     { to: "/kalender", label: t<string>("nav.calendar") },
     { to: "/leistungen", label: t<string>("nav.services") },
+    { to: "/duo-sessions", label: "Duo" },
+    { to: "/erfahrungsberichte", label: t<string>("nav.reviews") },
   ] as const;
 
   const navBottom = [
@@ -49,20 +51,12 @@ export function Header() {
 
   const navGroups = [
     {
-      id: "session",
-      label: "Session",
-      items: [
-        { to: "/vorbereitung", label: tr("Vorbereitung", "Preparation") },
-        { to: "/duo-sessions", label: "Duo" },
-        { to: "/erfahrungsberichte", label: t<string>("nav.reviews") },
-      ],
-    },
-    {
       id: "online",
       label: "Online",
       items: [
         { to: "/online", label: "Online" },
         { to: "/cam", label: tr("Cam-Sessions", "Cam sessions") },
+        { to: "/vorbereitung", label: tr("Vorbereitung", "Preparation") },
         { to: "/keyholding", label: "Keyholding" },
         { to: "/langzeiterziehung", label: tr("Langzeiterziehung", "Long-term training") },
         { to: "/custom", label: t<string>("nav.custom") },
