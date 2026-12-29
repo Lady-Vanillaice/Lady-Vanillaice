@@ -231,11 +231,13 @@ function AdminKalenderPage() {
   const manualBookedIds = new Set(manualBookedQ.data ?? []);
   const setManualBookedFn = useServerFn(setSlotManualBooked);
   const manualBookedMut = useMutation({
-    mutationFn: (v: { id: string; booked: boolean }) => setManualBookedFn({ data: v }),
+    mutationFn: (v: { ids: string[]; booked: boolean }) => setManualBookedFn({ data: v }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-manual-booked-slots"] });
       qc.invalidateQueries({ queryKey: ["admin-slots"] });
     },
+    onError: (error) =>
+      alert(error instanceof Error ? error.message : "„Belegt“ konnte nicht gespeichert werden."),
   });
 
   const listTentativeFn = useServerFn(listTentativeDays);
@@ -448,6 +450,9 @@ function AdminKalenderPage() {
                         {(bookedCountByDay.get(group.dayKey) ?? 0) > 0 && (
                           <span className="text-champagne"> · {bookedCountByDay.get(group.dayKey)} gebucht (ausgeblendet)</span>
                         )}
+                        {group.slots.some((slot) => manualBookedIds.has(slot.id)) && (
+                          <span className="text-vanilla"> · {group.slots.every((slot) => manualBookedIds.has(slot.id)) ? "öffentlich belegt" : "teilweise öffentlich belegt"}</span>
+                        )}
                         {group.slots.some((slot) => slot.is_hidden) && (
                           <span className="text-vanilla/45"> · unsichtbar</span>
                         )}
@@ -455,6 +460,35 @@ function AdminKalenderPage() {
                     </span>
                   </button>
                   <div className="flex w-full flex-col items-end gap-2 sm:w-auto sm:shrink-0">
+                    <div className="flex flex-wrap justify-end gap-2">
+                    {(() => {
+                      const allBooked = group.slots.every((slot) => manualBookedIds.has(slot.id));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            manualBookedMut.mutate({
+                              ids: group.slots.map((slot) => slot.id),
+                              booked: !allBooked,
+                            })
+                          }
+                          disabled={manualBookedMut.isPending || manualBookedQ.isLoading}
+                          aria-pressed={allBooked}
+                          title={
+                            allBooked
+                              ? "Tag wieder freigeben: öffentlich wieder buchbar"
+                              : "Ganzen Tag öffentlich als belegt anzeigen, ohne Termin einzutragen"
+                          }
+                          className={`border px-2.5 py-1.5 text-[0.6rem] uppercase tracking-[0.18em] transition disabled:opacity-40 ${
+                            allBooked
+                              ? "border-bordeaux bg-bordeaux/50 text-vanilla"
+                              : "border-champagne/40 text-champagne hover:bg-champagne/10"
+                          }`}
+                        >
+                          {allBooked ? "Tag belegt ✓" : "Tag als belegt zeigen"}
+                        </button>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={() =>
@@ -478,6 +512,7 @@ function AdminKalenderPage() {
                     >
                       {tentativeDays.has(group.dayKey) ? "Vorläufig ✓" : "Vorläufig"}
                     </button>
+                    </div>
                     <p className="text-xs text-vanilla/55">
                       {group.slots.length}{" "}
                       {group.slots.length === 1 ? "Zeitfenster" : "Zeitfenster"}{" "}
@@ -704,7 +739,7 @@ function AdminKalenderPage() {
                             type="button"
                             onClick={() =>
                               manualBookedMut.mutate({
-                                id: s.id,
+                                ids: [s.id],
                                 booked: !manualBookedIds.has(s.id),
                               })
                             }

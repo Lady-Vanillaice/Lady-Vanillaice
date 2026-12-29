@@ -447,7 +447,15 @@ export const getSlotAvailability = createServerFn({ method: "POST" })
     // Only an explicit booking status may colour the public timeline:
     // confirmed = red, waiting_deposit ("Reservieren") = grey. Every other
     // minute inside the released day window remains gold.
-    const blockingRanges = busyFromBookings;
+    // Dazu kommen Zeitfenster, die im Admin per „Belegt“-Knopf markiert sind.
+    const { loadManualBookedSlotIds } = await import("./slot-manual-booked.functions");
+    const manualBookedIds = await loadManualBookedSlotIds();
+    const blockingRanges = [
+      ...busyFromBookings,
+      ...slotsForDay
+        .filter((s) => s.status === "open" && !s.is_hidden && manualBookedIds.has(s.id))
+        .map((s) => ({ start: s.starts_at, end: s.ends_at, kind: "booked" as const, buffer_minutes: 0 })),
+    ];
     // Termine, die an einem anderen Tag liegen (z. B. verschobene Buchungen,
     // die noch an einem Zeitfenster dieses Tages hängen), bestimmen die
     // Grenzen der Zeitleiste nicht – sonst beginnt sie fälschlich um 0:00 Uhr.
@@ -518,7 +526,11 @@ export const proposeBookingTime = createServerFn({ method: "POST" })
       .gt("ends_at", dayStart.toISOString())
       .order("starts_at", { ascending: true });
 
-    const openDaySlots = (daySlots ?? [slot]).filter((s) => s.status === "open" && !s.is_hidden);
+    const { loadManualBookedSlotIds } = await import("./slot-manual-booked.functions");
+    const manualBookedIds = await loadManualBookedSlotIds();
+    const openDaySlots = (daySlots ?? [slot]).filter(
+      (s) => s.status === "open" && !s.is_hidden && !manualBookedIds.has(s.id),
+    );
     if (openDaySlots.length === 0) {
       return { ok: false as const, reason: "Dieser Termin ist nicht mehr verfügbar." };
     }
@@ -716,6 +728,13 @@ export const submitBooking = createServerFn({ method: "POST" })
 
       if (reqStart < winStart || reqEnd > winEnd) {
         throw new Error("Die gewünschte Dauer passt nicht in das Tagesfenster. Bitte wähle eine andere Startzeit oder Dauer.");
+      }
+
+      if (targetSlot.id !== slot.id) {
+        const { loadManualBookedSlotIds } = await import("./slot-manual-booked.functions");
+        if ((await loadManualBookedSlotIds()).has(targetSlot.id)) {
+          throw new Error("Diese Zeit ist leider schon belegt. Bitte wähle eine andere Startzeit.");
+        }
       }
 
       const buffer = (targetSlot.buffer_minutes ?? 30) * 60_000;

@@ -25,6 +25,40 @@ export async function loadManualBookedSlotIds(): Promise<Set<string>> {
   }
 }
 
+async function saveManualBookedSlotIds(ids: Set<string>) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.from("site_content").upsert({
+    slug: SLUG,
+    body: JSON.stringify([...ids]),
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Wird ein als „Belegt“ markiertes Zeitfenster geteilt (Schere, eingetragener
+ * Termin), gilt die Markierung auch für die neuen Teile. Sonst wäre die
+ * Restzeit plötzlich wieder öffentlich buchbar.
+ */
+export async function carryManualBooked(slotId: string, partsStart: string, partsEnd: string) {
+  try {
+    const ids = await loadManualBookedSlotIds();
+    if (!ids.has(slotId)) return;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("availability_slots")
+      .select("id")
+      .eq("status", "open")
+      .gte("starts_at", partsStart)
+      .lte("ends_at", partsEnd);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) ids.add(row.id);
+    await saveManualBookedSlotIds(ids);
+  } catch (err) {
+    console.error("[belegt] Markierung nicht übernommen", slotId, err);
+  }
+}
+
 async function ensureAdmin(supabase: any, userId: string) {
   const { data, error } = await supabase
     .from("user_roles")
@@ -46,19 +80,15 @@ export const listManualBookedSlotIds = createServerFn({ method: "GET" })
 export const setSlotManualBooked = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ id: z.string().uuid(), booked: z.boolean() }).parse(input),
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(50), booked: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.supabase, context.userId);
     const ids = await loadManualBookedSlotIds();
-    if (data.booked) ids.add(data.id);
-    else ids.delete(data.id);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("site_content").upsert({
-      slug: SLUG,
-      body: JSON.stringify([...ids]),
-      updated_at: new Date().toISOString(),
-    });
-    if (error) throw new Error(error.message);
+    for (const id of data.ids) {
+      if (data.booked) ids.add(id);
+      else ids.delete(id);
+    }
+    await saveManualBookedSlotIds(ids);
     return { ok: true };
   });

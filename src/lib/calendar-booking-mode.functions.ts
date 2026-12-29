@@ -124,6 +124,8 @@ export const markDuoRangeSingleOnly = createServerFn({ method: "POST" })
     if (inserts.length) {
       const { error: insertError } = await db.from("availability_slots").insert(inserts);
       if (insertError) throw new Error(insertError.message);
+      const { carryManualBooked } = await import("./slot-manual-booked.functions");
+      await carryManualBooked(slot.id, slot.starts_at, slot.ends_at);
     }
 
     return {

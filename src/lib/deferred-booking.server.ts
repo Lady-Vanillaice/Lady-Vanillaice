@@ -119,6 +119,8 @@ export async function activateDeferredBooking(db: Db, bookingId: string, adminUs
         is_hidden: s.is_hidden ?? false,
       });
       if (insErr) throw new Error(insErr.message);
+      const { carryManualBooked } = await import("./slot-manual-booked.functions");
+      await carryManualBooked(s.id, endsAt.toISOString(), s.ends_at);
     } else if (leftKeep) {
       const { error: updErr } = await db.from("availability_slots").update({ ends_at: startsAt.toISOString() }).eq("id", s.id);
       if (updErr) throw new Error(updErr.message);

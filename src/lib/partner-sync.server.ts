@@ -178,6 +178,8 @@ export async function insertAppointment(
         is_content_shoot: row.is_content_shoot ?? false, duo_partner: row.duo_partner, is_hidden: row.is_hidden ?? false,
       });
       if (!result.error) result = await db.from("availability_slots").update({ ends_at: startIso }).eq("id", row.id);
+      const { carryManualBooked } = await import("./slot-manual-booked.functions");
+      await carryManualBooked(row.id, endIso, row.ends_at);
     } else if (left) {
       result = await db.from("availability_slots").update({ ends_at: startIso }).eq("id", row.id);
     } else if (right) {

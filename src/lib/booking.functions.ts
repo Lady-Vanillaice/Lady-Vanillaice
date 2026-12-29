@@ -1754,6 +1754,8 @@ export const createManualBooking = createServerFn({ method: "POST" })
             is_hidden: s.is_hidden ?? false,
           });
         if (insErr) throw new Error(insErr.message);
+        const { carryManualBooked } = await import("./slot-manual-booked.functions");
+        await carryManualBooked(s.id, endsAt.toISOString(), s.ends_at);
       } else if (leftKeep) {
         const { error: updErr } = await supabaseAdmin
           .from("availability_slots")

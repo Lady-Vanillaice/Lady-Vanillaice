@@ -237,6 +237,9 @@ export const splitCalendarSlot = createServerFn({ method: "POST" })
       throw error;
     }
 
+    const { carryManualBooked } = await import("./slot-manual-booked.functions");
+    await carryManualBooked(slot.id, slot.starts_at, slot.ends_at);
+
     return {
       ok: true,
       created_windows: boundaries.length - 1,
@@ -281,6 +284,14 @@ export const mergeCalendarSlots = createServerFn({ method: "POST" })
     if (slots.some((slot) => !sameSettings(slots[0], slot))) {
       throw new Error(
         "Studio, Puffer, Sichtbarkeit, Duo- und Content-Einstellungen müssen übereinstimmen.",
+      );
+    }
+
+    const { loadManualBookedSlotIds } = await import("./slot-manual-booked.functions");
+    const manualBooked = await loadManualBookedSlotIds();
+    if (slots.some((slot) => manualBooked.has(slot.id) !== manualBooked.has(slots[0].id))) {
+      throw new Error(
+        "Ein Teil ist als „Belegt“ markiert, der andere nicht. Bitte zuerst überall gleich einstellen.",
       );
     }
 

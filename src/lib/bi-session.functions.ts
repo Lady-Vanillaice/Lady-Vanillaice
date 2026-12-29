@@ -111,6 +111,8 @@ export const createBiSession = createServerFn({ method: "POST" })
           is_hidden: s.is_hidden ?? false,
         });
         if (insErr) throw new Error(insErr.message);
+        const { carryManualBooked } = await import("./slot-manual-booked.functions");
+        await carryManualBooked(s.id, endsAt.toISOString(), s.ends_at);
       } else if (leftKeep) {
         const { error: updErr } = await supabaseAdmin.from("availability_slots").update({ ends_at: startsAt.toISOString() }).eq("id", s.id);
         if (updErr) throw new Error(updErr.message);
