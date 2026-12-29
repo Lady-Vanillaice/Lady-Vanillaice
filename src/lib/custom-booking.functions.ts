@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { customPartnerLine, setCustomPartnerInMessage } from "@/lib/custom-partner-choice";
-import { chosenPartner, customPaymentMessage } from "@/lib/custom-payment-text";
+import { chosenPartner, customOwnAmount, customPaymentMessage } from "@/lib/custom-payment-text";
 import { euro, quoteFromMessage } from "@/lib/custom-prices";
 
 const customInput = z.object({
@@ -74,6 +74,8 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
       const partnerPayment = partner
         ? (await readPartnerPayments(supabaseAdmin as any).catch((): Record<string, string> => ({})))[partner]
         : null;
+      const { paymentLinkFor } = await import("@/lib/payment-link.server");
+      const payUrl = await paymentLinkFor(row.id, customOwnAmount(combinedMessage));
       const { startBookingChat } = await import("@/lib/request-chat.server");
       const chatUrl = await startBookingChat(supabaseAdmin as any, {
         lang: data.preferred_language,
@@ -81,7 +83,7 @@ export const submitCustomRequest = createServerFn({ method: "POST" })
         name: data.guest_name,
         email: data.guest_email,
         summary: ["Custom Content", guestData.duration].filter((part, i, all) => all.indexOf(part) === i).join(" · "),
-        reply: (lang) => customPaymentMessage({ message: combinedMessage, lang, partnerPayment }),
+        reply: (lang) => customPaymentMessage({ message: combinedMessage, lang, partnerPayment, payUrl }),
       });
       await Promise.all([
         enqueueTransactionalEmail({

@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { chosenPartner, customPaymentMessage } from "./custom-payment-text";
+import { chosenPartner, customOwnAmount, customPaymentMessage } from "./custom-payment-text";
 import { quoteFromMessage } from "./custom-prices";
-import { PAYPAL_ADDRESS } from "./personal-message-text";
+import { PAY_LINK_PATH, PAYPAL_ADDRESS } from "./payment-link";
 
 async function adminDb(context: any) {
   const role = await context.supabase
@@ -46,14 +46,16 @@ export const getCustomRequest = createServerFn({ method: "POST" })
     const partner = quote?.isDuo ? chosenPartner(booking.message) : null;
     const partnerPayment = partner ? (await readPartnerPayments(db))[partner] ?? null : null;
     const lang = (await customerLanguage(db, booking.guest_email)) ?? "de";
+    const { paymentLinkFor } = await import("./payment-link.server");
+    const payUrl = await paymentLinkFor(booking.id, customOwnAmount(booking.message));
     return {
       quote,
       partner,
       partnerPayment,
-      text: customPaymentMessage({ message: booking.message, lang, partnerPayment }),
+      text: customPaymentMessage({ message: booking.message, lang, partnerPayment, payUrl }),
       chatId: chat?.id ?? null,
       unread: (chat?.messages ?? []).filter((m) => m.from === "visitor" && (!chat?.adminSeenAt || m.at > chat.adminSeenAt)).length,
-      paymentSent: (chat?.messages ?? []).some((m) => m.from === "admin" && m.text.includes(PAYPAL_ADDRESS)),
+      paymentSent: (chat?.messages ?? []).some((m) => m.from === "admin" && (m.text.includes(PAYPAL_ADDRESS) || m.text.includes(PAY_LINK_PATH))),
       paid: booking.anzahlung_paid
         ? { amount: Number(booking.anzahlung ?? 0), method: booking.anzahlung_method as string | null, date: (booking.anzahlung_paid_at as string | null)?.slice(0, 10) ?? null }
         : null,

@@ -3,25 +3,38 @@
  * Gleicher Inhalt wie email-templates/personal-message.tsx: Ändert sich dort ein Satz, hier mitziehen.
  */
 import { hello, t, type EmailLang } from "./email-templates/lang";
+import { PAYPAL_ADDRESS } from "./payment-link";
 
 /** Angaben wie für die E-Mail, schon mit localizeGuestData übersetzt. */
 type Data = {
   lang?: EmailLang; guestName?: string; message?: string; appointmentUrl?: string; includeDepositInfo?: boolean;
   depositAmount?: string;
+  /** PayPal-Link und der Betrag, der dort eingetragen ist. */
+  payUrl?: string; payAmount?: string;
   depositPartnerName?: string; depositPartnerEmail?: string; depositPartnerAmount?: string; depositPartnerPayment?: string;
 };
-
-export const PAYPAL_ADDRESS = "info@herzblutmadl.com";
 
 /**
  * Anzahlungshinweis für E-Mail, WhatsApp und SMS. *Text* steht für fett.
  * shared: Bei Duo geht ein Teil an die Kollegin.
+ * pay: Mit Link muss der Kunde nur noch tippen. Ohne Link steht wie früher die PayPal-Adresse da.
  */
-export function depositText(lang: EmailLang | undefined, amount: string | undefined, shared: boolean) {
+export function depositText(lang: EmailLang | undefined, amount: string | undefined, shared: boolean, pay?: { url?: string; amount?: string }) {
   const known = amount && !/^0([.,]0+)?\s*€$/.test(amount) ? `*${amount}*` : "";
+  const link = pay?.url;
+  const total = known ? t(lang, `Die Anzahlung beträgt insgesamt ${known}. `, `The deposit is ${known} in total. `) : "";
+  const share = pay?.amount ? t(lang, `meinen Anteil von *${pay.amount}*`, `my share of *${pay.amount}*`) : t(lang, "meinen Anteil", "my share");
+  const what = shared ? share : known ? t(lang, `die Anzahlung von ${known}`, `the deposit of ${known}`) : t(lang, "die vereinbarte Anzahlung", "the agreed deposit");
+  const filledIn = pay?.amount
+    ? t(lang, "Betrag und Empfänger sind schon eingetragen", "the amount and recipient are already filled in")
+    : t(lang, "der Empfänger ist schon eingetragen", "the recipient is already filled in");
   return {
+    /** Steht direkt hinter „ask“: der Link oder die PayPal-Adresse. */
+    target: link ?? PAYPAL_ADDRESS,
     title: t(lang, "💳 *Anzahlung – Termin fixieren*", "💳 *Deposit – secure your appointment*"),
-    ask: shared
+    ask: link
+      ? `${shared ? total : ""}${t(lang, `Bitte schick mir ${what} per PayPal. Einfach antippen, ${filledIn}:`, `Please send me ${what} via PayPal. Just tap, ${filledIn}:`)}`
+      : shared
       ? t(lang,
           `${known ? `Die Anzahlung beträgt insgesamt ${known}. ` : ""}Bitte schick mir meinen Anteil davon per PayPal an:`,
           `${known ? `The deposit is ${known} in total. ` : ""}Please send me my share of it via PayPal to:`)
@@ -56,8 +69,8 @@ export function personalMessageText(d: Data, bold: boolean): string {
   ];
 
   if (d.includeDepositInfo) {
-    const deposit = depositText(lang, d.depositAmount, Boolean(d.depositPartnerName || d.depositPartnerAmount || d.depositPartnerPayment || d.depositPartnerEmail));
-    parts.push(marked(`${deposit.title}\n${deposit.ask} ${PAYPAL_ADDRESS}`), deposit.after);
+    const deposit = depositText(lang, d.depositAmount, Boolean(d.depositPartnerName || d.depositPartnerAmount || d.depositPartnerPayment || d.depositPartnerEmail), { url: d.payUrl, amount: d.payAmount });
+    parts.push(`${marked(`${deposit.title}\n${deposit.ask}`)}${d.payUrl ? "\n" : " "}${deposit.target}`, deposit.after);
     const payment = d.depositPartnerPayment || d.depositPartnerEmail;
     if (d.depositPartnerName || d.depositPartnerAmount || payment) {
       parts.push([

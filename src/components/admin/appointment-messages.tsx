@@ -1,3 +1,4 @@
+import { LinkedText } from "@/components/site/LinkedText";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -99,7 +100,7 @@ export function AppointmentPanel({ bookingId, guestName }: { bookingId: string; 
             {data.messages.map((m) => (
               <div key={m.id} className={`flex ${m.from === "admin" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 text-sm text-vanilla ${m.from === "admin" ? "bg-champagne/15" : "border border-champagne/20 bg-background"}`}>
-                  {m.text}
+                  <LinkedText text={m.text} />
                   <div className="mt-1 text-[0.7rem] text-vanilla/50">{m.from === "admin" ? "Du · " : ""}{when(m.at)}</div>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { LinkedText } from "@/components/site/LinkedText";
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -186,7 +187,7 @@ export function ChatWidget() {
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.from === "visitor" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[85%] px-3 py-2 text-sm whitespace-pre-wrap break-words ${m.from === "visitor" ? "bg-champagne/15 text-vanilla" : "bg-card border border-champagne/25 text-vanilla"}`}>
-                  {m.text}
+                  <LinkedText text={m.text} />
                   <div className="mt-1 text-[0.6rem] text-vanilla/40">{m.from === "admin" ? "Lady Vanilla Ice · " : ""}{timeLabel(m.at, lang)}</div>
                 </div>
               </div>

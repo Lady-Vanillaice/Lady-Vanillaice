@@ -1,3 +1,4 @@
+import { LinkedText } from "@/components/site/LinkedText";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -308,7 +309,7 @@ function TaskRow({ task, view, en, tr, busy, onAction }: { task: Task; view: Vie
   }[task.kind];
 
   const hint = {
-    deposit: task.done ? tr("Angekommen, danke.", "Received, thank you.") : tr("Wie du bezahlst, steht in meiner E-Mail an dich.", "My e-mail to you explains how to pay."),
+    deposit: task.done ? tr("Angekommen, danke.", "Received, thank you.") : task.payUrl ? tr("Betrag und Empfänger sind bei PayPal schon eingetragen.", "The amount and recipient are already filled in at PayPal.") : tr("Wie du bezahlst, steht in meiner E-Mail an dich.", "My e-mail to you explains how to pay."),
     envelope: tr("Leg das Geld bitte schon vorher in einen Umschlag. Kartenzahlung geht vor Ort nicht.", "Please put the money in an envelope beforehand. Card payment isn't possible on site."),
     shower: tr("Sag mir, wo du duschst:", "Tell me where you'll shower:"),
     confirm: view.confirmed
@@ -332,6 +333,9 @@ function TaskRow({ task, view, en, tr, busy, onAction }: { task: Task; view: Vie
     <span className="min-w-0 flex-1">
       <span className={`block break-words text-[0.95rem] ${task.done ? "text-vanilla/60" : "text-vanilla"}`}>{title}</span>
       {hint && <span className="mt-0.5 block text-sm leading-relaxed text-vanilla/60">{hint}</span>}
+      {task.payUrl && !task.done && (
+        <a href={en ? `${task.payUrl}?lang=en` : task.payUrl} className="btn-gold mt-3 inline-flex">{tr("Mit PayPal zahlen", "Pay with PayPal")}</a>
+      )}
     </span>
   );
 
@@ -405,7 +409,7 @@ function AppointmentChat({ token, view, en, tr }: { token: string; view: View; e
           {view.messages.map((m) => (
             <div key={m.id} className={`flex ${m.from === "visitor" ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 text-sm text-vanilla ${m.from === "visitor" ? "bg-champagne/15" : "border border-champagne/25 bg-background"}`}>
-                {m.text}
+                <LinkedText text={m.text} />
                 <div className="mt-1 text-[0.7rem] text-vanilla/50">{m.from === "admin" ? "Lady Vanilla Ice · " : ""}{when(m.at)}</div>
               </div>
             </div>

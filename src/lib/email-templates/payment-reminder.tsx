@@ -12,6 +12,8 @@ import {
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
+import { PayButton } from './pay-button'
+import { PAYPAL_ADDRESS } from '../payment-link'
 
 interface Props {
   lang?: EmailLang
@@ -19,9 +21,10 @@ interface Props {
   wishDate?: string
   duration?: string
   depositAmount?: string
+  payUrl?: string
 }
 
-const Email = ({ lang, guestName, wishDate, duration, depositAmount }: Props) => (
+const Email = ({ lang, guestName, wishDate, duration, depositAmount, payUrl }: Props) => (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>{t(lang, 'Erinnerung: Deine Anzahlung steht noch aus.', 'Reminder: your deposit is still open.')}</Preview>
@@ -58,9 +61,11 @@ const Email = ({ lang, guestName, wishDate, duration, depositAmount }: Props) =>
         <Text style={p}>
           {t(lang, 'Bitte überweise die Anzahlung', 'Please send the deposit')}{' '}
           {depositAmount ? <>{t(lang, 'in Höhe von', 'of')} <strong>{depositAmount}</strong>{' '}</> : null}
-          {t(lang, 'zeitnah via PayPal an', 'soon via PayPal to')}{' '}
-          <a href="mailto:Lady-vanillaice@gmx.net" style={link}>Lady-vanillaice@gmx.net</a>.
+          {payUrl
+            ? t(lang, 'zeitnah per PayPal. Tippe einfach auf den Knopf, der Empfänger ist schon eingetragen.', 'soon via PayPal. Just tap the button, the recipient is already filled in.')
+            : <>{t(lang, 'zeitnah via PayPal an', 'soon via PayPal to')} <strong>{PAYPAL_ADDRESS}</strong>.</>}
         </Text>
+        <PayButton url={payUrl} amount={depositAmount} lang={lang} />
 
         <Text style={p}>{t(lang, 'Sobald die Zahlung bei mir eingegangen ist, gehört der Termin Dir und Du erhältst die finale Bestätigung.', 'As soon as I have received the payment, the appointment is yours and you will get the final confirmation.')}</Text>
 

@@ -14,8 +14,9 @@ import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
 import { ArrivalInfo } from './arrival-info'
+import { PayButton } from './pay-button'
+import { PAYPAL_ADDRESS } from '../payment-link'
 
-const PAYPAL_ADDRESS = 'info@herzblutmadl.com'
 
 interface Props {
   lang?: EmailLang
@@ -33,13 +34,15 @@ interface Props {
   confirmationNote?: string
   depositPending?: boolean
   depositPaid?: boolean
+  payUrl?: string
+  payAmount?: string
   depositPartnerName?: string
   depositPartnerEmail?: string
   depositPartnerAmount?: string
   depositPartnerPayment?: string
 }
 
-const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl, arrival }: Props) => (
+const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl, arrival, payUrl, payAmount }: Props) => (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>
@@ -70,9 +73,18 @@ const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, tot
               {t(lang, 'Dein Termin ist erst fest gebucht, wenn deine Anzahlung', 'Your appointment is only booked once your deposit')}
               {depositAmount ? <> {t(lang, 'von', 'of')} <strong>{depositAmount}</strong></> : null} {t(lang, 'bei mir eingegangen ist.', 'has reached me.')}
             </Text>
-            <Text style={depositText}>
-              {t(lang, 'Bitte überweise meinen Anteil zeitnah via PayPal an', 'Please send my share soon via PayPal to')} <strong>{PAYPAL_ADDRESS}</strong>.
-            </Text>
+            {payUrl ? (
+              <Text style={depositText}>
+                {payAmount
+                  ? t(lang, 'Tippe einfach auf den Knopf. Betrag und Empfänger sind bei PayPal schon eingetragen.', 'Just tap the button. The amount and recipient are already filled in at PayPal.')
+                  : t(lang, 'Tippe einfach auf den Knopf und trage meinen Anteil ein. Der Empfänger steht bei PayPal schon da.', 'Just tap the button and enter my share. The recipient is already filled in at PayPal.')}
+              </Text>
+            ) : (
+              <Text style={depositText}>
+                {t(lang, 'Bitte überweise meinen Anteil zeitnah via PayPal an', 'Please send my share soon via PayPal to')} <strong>{PAYPAL_ADDRESS}</strong>.
+              </Text>
+            )}
+            <PayButton url={payUrl} amount={payAmount} lang={lang} />
             <Text style={depositWarn}>{t(lang, '⏳ Ohne Anzahlung wird der Zeitslot nach 24 Stunden automatisch wieder freigegeben.', '⏳ Without a deposit, the time slot is automatically released again after 24 hours.')}</Text>
           </Section>
         ) : null}

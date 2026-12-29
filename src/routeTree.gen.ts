@@ -82,6 +82,7 @@ import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe
 import { Route as JournalIndexRouteImport } from './routes/journal.index'
 import { Route as JournalSlugRouteImport } from './routes/journal.$slug'
 import { Route as TerminTokenRouteImport } from './routes/termin.$token'
+import { Route as ZahlenCodeRouteImport } from './routes/zahlen.$code'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
@@ -493,6 +494,11 @@ const TerminTokenRoute = TerminTokenRouteImport.update({
   path: '/termin/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZahlenCodeRoute = ZahlenCodeRouteImport.update({
+  id: '/zahlen/$code',
+  path: '/zahlen/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -812,6 +818,7 @@ export interface FileRoutesByFullPath {
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/journal/$slug': typeof JournalSlugRoute
   '/termin/$token': typeof TerminTokenRoute
+  '/zahlen/$code': typeof ZahlenCodeRoute
   '/journal/': typeof JournalIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -928,6 +935,7 @@ export interface FileRoutesByTo {
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/journal/$slug': typeof JournalSlugRoute
   '/termin/$token': typeof TerminTokenRoute
+  '/zahlen/$code': typeof ZahlenCodeRoute
   '/journal': typeof JournalIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -1047,6 +1055,7 @@ export interface FileRoutesById {
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/journal/$slug': typeof JournalSlugRoute
   '/termin/$token': typeof TerminTokenRoute
+  '/zahlen/$code': typeof ZahlenCodeRoute
   '/journal/': typeof JournalIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -1166,6 +1175,7 @@ export interface FileRouteTypes {
     | '/email/unsubscribe'
     | '/journal/$slug'
     | '/termin/$token'
+    | '/zahlen/$code'
     | '/journal/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -1282,6 +1292,7 @@ export interface FileRouteTypes {
     | '/email/unsubscribe'
     | '/journal/$slug'
     | '/termin/$token'
+    | '/zahlen/$code'
     | '/journal'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -1400,6 +1411,7 @@ export interface FileRouteTypes {
     | '/email/unsubscribe'
     | '/journal/$slug'
     | '/termin/$token'
+    | '/zahlen/$code'
     | '/journal/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -1518,6 +1530,7 @@ export interface RootRouteChildren {
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   JournalSlugRoute: typeof JournalSlugRoute
   TerminTokenRoute: typeof TerminTokenRoute
+  ZahlenCodeRoute: typeof ZahlenCodeRoute
   JournalIndexRoute: typeof JournalIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -2046,6 +2059,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TerminTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zahlen/$code': {
+      id: '/zahlen/$code'
+      path: '/zahlen/$code'
+      fullPath: '/zahlen/$code'
+      preLoaderRoute: typeof ZahlenCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -2507,6 +2527,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   JournalSlugRoute: JournalSlugRoute,
   TerminTokenRoute: TerminTokenRoute,
+  ZahlenCodeRoute: ZahlenCodeRoute,
   JournalIndexRoute: JournalIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,

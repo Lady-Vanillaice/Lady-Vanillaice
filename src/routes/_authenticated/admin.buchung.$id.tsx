@@ -1,6 +1,8 @@
 import { PrepBanner } from "@/components/admin/prep-banner";
 import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
 import { CustomRequestPanel } from "@/components/admin/custom-request-panel";
+import { PaymentLinkBox } from "@/components/admin/payment-link-box";
+import { ownDeposit } from "@/lib/payment-link";
 import { PartnerConfirmCard } from "@/components/admin/partner-confirm";
 import { createFileRoute, Link, useRouter, useNavigate } from "@tanstack/react-router";
 import { parseSessionType } from "@/lib/session-type";
@@ -1611,6 +1613,14 @@ const depositDateMut = useMutation({
                       />
                     )}
                   </div>
+                  {!booking.anzahlung_paid && <PaymentLinkBox
+                    bookingId={id}
+                    amount={ownDeposit(Number(anzahlungInput.replace(",", ".")) || 0, {
+                      shared: isDuoBooking && depositPartnerEnabled,
+                      amount: depositPartnerAmount.trim() ? Number(depositPartnerAmount.replace(",", ".")) || 0 : null,
+                    })}
+                    english={customerLang === "en"}
+                  />}
                 </>)}
               </div>
 

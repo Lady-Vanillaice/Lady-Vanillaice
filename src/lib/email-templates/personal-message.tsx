@@ -14,7 +14,8 @@ import {
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
-import { boldHeadline, depositHello, depositText, PAYPAL_ADDRESS } from '../personal-message-text'
+import { PayButton } from './pay-button'
+import { boldHeadline, depositHello, depositText } from '../personal-message-text'
 
 interface Props {
   lang?: EmailLang
@@ -28,6 +29,8 @@ interface Props {
   duration?: string
   studio?: string
   studioAddress?: string
+  payUrl?: string
+  payAmount?: string
   depositPartnerName?: string
   depositPartnerEmail?: string
   depositPartnerAmount?: string
@@ -43,8 +46,8 @@ const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 const withBold = (text: string) =>
   text.split(/\*([^*\n]+)\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
 
-const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, appointmentUrl }: Props) => {
-  const deposit = depositText(lang, depositAmount, Boolean(depositPartnerName || depositPartnerAmount || depositPartnerPayment || depositPartnerEmail))
+const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, appointmentUrl, payUrl, payAmount }: Props) => {
+  const deposit = depositText(lang, depositAmount, Boolean(depositPartnerName || depositPartnerAmount || depositPartnerPayment || depositPartnerEmail), { url: payUrl, amount: payAmount })
   return (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
@@ -69,7 +72,8 @@ const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, de
 
         <Section style={depositCard}>
           <Text style={depositTitle}>{withBold(deposit.title)}</Text>
-          <Text style={depositTextStyle}>{withBold(deposit.ask)} <strong>{PAYPAL_ADDRESS}</strong></Text>
+          <Text style={depositTextStyle}>{withBold(deposit.ask)}{payUrl ? null : <> <strong>{deposit.target}</strong></>}</Text>
+          <PayButton url={payUrl} amount={payAmount} lang={lang} />
           <Text style={depositTextStyle}>{deposit.after}</Text>
           <Text style={{ ...depositTextStyle, margin: 0 }}>{deposit.transfer}</Text>
         </Section>

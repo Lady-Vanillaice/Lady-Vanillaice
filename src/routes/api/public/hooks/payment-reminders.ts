@@ -22,6 +22,7 @@ export const Route = createFileRoute('/api/public/hooks/payment-reminders')({
 
         const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
         const { enqueueTransactionalEmail } = await import('@/lib/email/enqueue.server')
+        const { paymentLinkFor } = await import('@/lib/payment-link.server')
 
         const now = Date.now()
         const cutoffOldest = new Date(now - 1000 * 60 * 60 * 24 * 14).toISOString() // 14 days back
@@ -94,6 +95,7 @@ export const Route = createFileRoute('/api/public/hooks/payment-reminders')({
                 wishDate,
                 duration: b.duration ?? undefined,
                 depositAmount,
+                payUrl: await paymentLinkFor(b.id, anzahlungNum),
               },
               idempotencyKey: `payment-reminder-auto-${b.id}`,
             })

@@ -84,8 +84,8 @@ export function localizeGuestData(data: Record<string, any>, lang: CustomerLangu
     for (const key of keys) if (typeof out[key] === "string") out[key] = change(out[key]);
   };
   each(["wishDate", "proposedDate", "duration", "session", "reasonText", "topic"], toEnglish);
-  each(["totalAmount", "depositAmount", "restAmount", "depositPartnerAmount"], amount);
-  each(["appointmentUrl", "chatUrl", "link", "reviewUrl", "acceptUrl", "declineUrl"], englishUrl);
+  each(["totalAmount", "depositAmount", "restAmount", "depositPartnerAmount", "payAmount"], amount);
+  each(["appointmentUrl", "payUrl", "chatUrl", "link", "reviewUrl", "acceptUrl", "declineUrl"], englishUrl);
   if (typeof out.message === "string") out.message = HEADINGS.reduce((text, [from, to]) => text.replace(from, to), out.message);
   if (Array.isArray(out.priceItems)) {
     out.priceItems = out.priceItems.map((item: { label: string; amount: string }) => ({ label: toEnglish(item.label), amount: amount(item.amount) }));

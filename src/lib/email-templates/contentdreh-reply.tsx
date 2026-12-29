@@ -13,6 +13,7 @@ import {
 } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
+import { PayButton } from './pay-button'
 
 interface Props {
   lang?: EmailLang
@@ -21,13 +22,14 @@ interface Props {
   price?: string
   depositAmount?: string
   message?: string
+  payUrl?: string
 }
 
 const EMAIL_ADDRESS = 'Lady-vanillaice@gmx.net'
 const WHATSAPP_NUMBER = '+4915170568230'
 const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 
-const Email = ({ lang, guestName, proposedDate, price, depositAmount, message }: Props) => (
+const Email = ({ lang, guestName, proposedDate, price, depositAmount, message, payUrl }: Props) => (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>{t(lang, 'Antwort auf deine Content-Dreh-Anfrage.', 'Reply to your content shoot request.')}</Preview>
@@ -68,6 +70,7 @@ const Email = ({ lang, guestName, proposedDate, price, depositAmount, message }:
           <strong>{t(lang, 'Anzahlung von 50 %', 'deposit of 50%')}</strong>
           {depositAmount ? ` (${depositAmount})` : ''} via PayPal.
         </Text>
+        <PayButton url={payUrl} amount={depositAmount} lang={lang} />
 
         <Text style={p}>{t(lang, 'Bei Rückfragen oder wenn du den Vorschlag anpassen möchtest, erreichst du mich hier:', 'If you have questions or would like to change the suggestion, you can reach me here:')}</Text>
 

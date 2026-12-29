@@ -5,6 +5,7 @@ import { customerAliasList, splitCustomerAdminNote, splitCustomerProfileExtras }
 import { profileFromMessage, rememberCustomerProfile, rememberProfileAfterRename } from "@/lib/remember-customer-profile";
 import { z } from "zod";
 import { sessionPriceForMinutes } from "@/lib/session-pricing";
+import { parseEuroInput } from "@/lib/latex-surcharge";
 import { loadPriceItems } from "@/lib/email-price-items";
 
 // Admin bootstrap via a client-callable endpoint has been removed to prevent
@@ -459,6 +460,10 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
               ? fmt(data.deposit_partner_amount)
               : undefined,
             depositPartnerPayment: data.deposit_partner_payment ?? undefined,
+            ...(depositPending ? await payFields(booking.id, anzahlungNum, {
+              shared: Boolean(data.deposit_partner_name || data.deposit_partner_email || data.deposit_partner_payment || typeof data.deposit_partner_amount === "number"),
+              amount: data.deposit_partner_amount,
+            }) : {}),
           },
           idempotencyKey: isReservation
             ? `booking-reserved-${booking.id}`
@@ -644,6 +649,7 @@ export const sendPaymentReminder = createServerFn({ method: "POST" })
         wishDate,
         duration: booking.duration ?? undefined,
         depositAmount,
+        payUrl: (await payFields(booking.id, anzahlungNum)).payUrl,
       },
       idempotencyKey: `payment-reminder-${booking.id}-${Date.now()}`,
     });
@@ -653,6 +659,25 @@ export const sendPaymentReminder = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+/** PayPal-Link für Kunden-Mails: Link und der Betrag, der dort schon eingetragen ist. */
+async function payFields(bookingId: string, deposit: number | null | undefined, partner: { shared: boolean; amount?: number | null } = { shared: false }) {
+  const { ownDeposit } = await import("./payment-link");
+  const { paymentLinkFor } = await import("./payment-link.server");
+  const own = ownDeposit(deposit, partner);
+  return { payUrl: await paymentLinkFor(bookingId, own), payAmount: own ? `${own.toLocaleString("de-DE")} €` : undefined };
+}
+
+async function personalPayFields(
+  data: { id: string; includeDepositInfo: boolean; depositOverride?: number | null; depositPartnerName?: string | null; depositPartnerEmail?: string | null; depositPartnerAmount?: number | null; depositPartnerPayment?: string | null },
+  savedDeposit: number | null,
+) {
+  if (!data.includeDepositInfo) return {};
+  return payFields(data.id, data.depositOverride ?? savedDeposit, {
+    shared: Boolean(data.depositPartnerName || data.depositPartnerEmail || data.depositPartnerPayment || typeof data.depositPartnerAmount === "number"),
+    amount: data.depositPartnerAmount,
+  });
+}
 
 const fmtEuro = (n: number) => `${n.toLocaleString("de-DE")} €`;
 
@@ -745,6 +770,7 @@ export const sendPersonalMessage = createServerFn({ method: "POST" })
           ? fmtEuro(data.depositPartnerAmount)
           : undefined,
         depositPartnerPayment: data.depositPartnerPayment ?? undefined,
+        ...(await personalPayFields(data, booking.anzahlung)),
       },
       idempotencyKey: `personal-message-${booking.id}-${Date.now()}`,
     });
@@ -796,6 +822,7 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
           ? fmtEuro(data.depositPartnerAmount)
           : undefined,
         depositPartnerPayment: data.depositPartnerPayment ?? undefined,
+        ...(await personalPayFields(data, booking.anzahlung)),
       },
       lang,
     );
@@ -830,6 +857,8 @@ export const sendContentdrehReply = createServerFn({ method: "POST" })
     if (!booking) throw new Error("Buchung nicht gefunden.");
     if (!booking.guest_email) throw new Error("Keine Email-Adresse hinterlegt.");
 
+    // „1.200 €“ hat Tausenderpunkte. Nicht lesbare Beträge trägt der Kunde bei PayPal selbst ein.
+    const contentDeposit = parseEuroInput((data.depositAmount ?? "").replace(/\.(?=\d{3}(?:\D|$))/g, ""));
     const { enqueueTransactionalEmail } = await import("@/lib/email/enqueue.server");
     const result = await enqueueTransactionalEmail({
       templateName: "contentdreh-reply",
@@ -840,6 +869,7 @@ export const sendContentdrehReply = createServerFn({ method: "POST" })
         price: data.price,
         depositAmount: data.depositAmount || undefined,
         message: data.message || undefined,
+        payUrl: (await payFields(booking.id, contentDeposit)).payUrl,
       },
       idempotencyKey: `contentdreh-reply-${booking.id}-${Date.now()}`,
     });

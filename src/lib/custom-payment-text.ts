@@ -1,7 +1,7 @@
 /** Erste Chat-Nachricht zu einer Custom-Anfrage: Preis und Bitte um Vorauszahlung. */
 import { ANY_PARTNER, parseCustomPartner } from "./custom-partner-choice";
 import { CUSTOM_PRICES, euro, quoteFromMessage, type CustomQuote } from "./custom-prices";
-import { PAYPAL_ADDRESS } from "./personal-message-text";
+import { ownDeposit, PAYPAL_ADDRESS } from "./payment-link";
 
 type Lang = "de" | "en";
 
@@ -22,8 +22,14 @@ function priceLines(q: CustomQuote, lang: Lang) {
   return [...lines, `${label}: ${euro(q.total, lang)}`].join("\n");
 }
 
-/** partnerPayment: Zahlungsweg der Kollegin aus dem privaten Speicher, falls hinterlegt. */
-export function customPaymentMessage(input: { message: string | null | undefined; lang: Lang; partnerPayment?: string | null }) {
+/** Was der Kunde an sie zahlt (bei Duo die Hälfte), null solange der Preis offen ist. */
+export const customOwnAmount = (message: string | null | undefined) => ownDeposit(quoteFromMessage(message)?.ownShare, { shared: false });
+
+/**
+ * partnerPayment: Zahlungsweg der Kollegin aus dem privaten Speicher, falls hinterlegt.
+ * payUrl: PayPal-Link über customOwnAmount(). Fehlt er, steht die PayPal-Adresse da.
+ */
+export function customPaymentMessage(input: { message: string | null | undefined; lang: Lang; partnerPayment?: string | null; payUrl?: string | null }) {
   const { message, lang } = input;
   const t = (de: string, en: string) => (lang === "en" ? en : de);
   const quote = quoteFromMessage(message);
@@ -46,16 +52,24 @@ export function customPaymentMessage(input: { message: string | null | undefined
   const partner = chosenPartner(message);
   const colleague = partner ?? t("meine Kollegin", "my colleague");
   const payment = input.partnerPayment?.trim();
+  const payUrl = input.payUrl && lang === "en" ? `${input.payUrl}?lang=en` : input.payUrl;
   const half = euro(quote.ownShare, lang);
   const ask = quote.isDuo
     ? [
         t(`Bezahlt wird komplett im Voraus, je zur Hälfte an mich und an ${colleague}:`, `Payment is due in full in advance, half to me and half to ${colleague}:`),
-        t(`1. ${half} an mich per PayPal: ${PAYPAL_ADDRESS}`, `1. ${half} to me via PayPal: ${PAYPAL_ADDRESS}`),
+        payUrl
+          ? t(`1. ${half} an mich per PayPal, einfach antippen: ${payUrl}`, `1. ${half} to me via PayPal, just tap: ${payUrl}`)
+          : t(`1. ${half} an mich per PayPal: ${PAYPAL_ADDRESS}`, `1. ${half} to me via PayPal: ${PAYPAL_ADDRESS}`),
         payment
           ? t(`2. ${half} an ${colleague}: ${payment}`, `2. ${half} to ${colleague}: ${payment}`)
           : t(`2. ${half} an ${colleague}. Wohin genau, schreibe ich dir hier im Chat.`, `2. ${half} to ${colleague}. I'll tell you here in the chat where to send it.`),
       ].join("\n")
-    : t(
+    : payUrl
+      ? t(
+          `Bezahlt wird komplett im Voraus. Bitte schick mir ${euro(quote.total)} per PayPal. Einfach antippen, Betrag und Empfänger sind schon eingetragen:\n${payUrl}`,
+          `Payment is due in full in advance. Please send me ${euro(quote.total, "en")} via PayPal. Just tap, the amount and recipient are already filled in:\n${payUrl}`,
+        )
+      : t(
         `Bezahlt wird komplett im Voraus. Bitte schick mir ${euro(quote.total)} per PayPal an: ${PAYPAL_ADDRESS}`,
         `Payment is due in full in advance. Please send me ${euro(quote.total, "en")} via PayPal to: ${PAYPAL_ADDRESS}`,
       );
