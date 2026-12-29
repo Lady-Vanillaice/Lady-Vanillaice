@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, Check, Copy, Download, ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/site/PageHeader";
 import { getSortedPosts, type JournalPost } from "@/lib/journal-posts";
-import { createJournalStatusImage, journalPostLink } from "@/lib/journal-status-image";
+import { createJournalStatusImage, journalPostLink, preloadStatusPhoto } from "@/lib/journal-status-image";
 import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/journal")({
@@ -31,6 +31,10 @@ function AdminJournalPage() {
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSortedPosts(scheduled).forEach(preloadStatusPhoto);
+  }, [scheduled]);
 
   async function copyLink(post: JournalPost) {
     try {

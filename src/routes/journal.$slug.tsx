@@ -4,9 +4,9 @@ import { getPostBySlug, getRelatedPosts, getSortedPosts, type JournalPost } from
 import { useTr, useLang } from "@/i18n";
 import { DuoTermineList } from "@/components/site/duo-termine";
 import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ImageDown } from "lucide-react";
-import { createJournalStatusImage, journalPostLink } from "@/lib/journal-status-image";
+import { createJournalStatusImage, journalPostLink, preloadStatusPhoto } from "@/lib/journal-status-image";
 
 
 export const Route = createFileRoute("/journal/$slug")({
@@ -163,6 +163,8 @@ function JournalStatusTools({ post }: { post: JournalPost }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => preloadStatusPhoto(post), [post]);
+
   async function createStatusImage() {
     setBusy(true);
     setError(null);
@@ -186,8 +188,8 @@ function JournalStatusTools({ post }: { post: JournalPost }) {
           </div>
           <p className="text-sm text-vanilla/65 leading-relaxed max-w-md">
             {tr(
-              "Erstellt ein Hochformat-Statusbild mit Titel, kurzem Einblick und Beitragslink. Auf dem Handy kannst du es direkt teilen, sonst wird es als PNG heruntergeladen. Der Link zum Beitrag geht als Text mit und wird zusätzlich kopiert.",
-              "Creates a vertical status image with the title, a short preview and the article link. Share it from your phone or download the PNG. The article link is added as text and also copied."
+              "Erstellt ein Hochformat-Statusbild mit Titel, Foto (wenn vorhanden), dem Anfang des Beitrags und Beitragslink. Auf dem Handy kannst du es direkt teilen, sonst wird es als PNG heruntergeladen. Der Link zum Beitrag geht als Text mit und wird zusätzlich kopiert.",
+              "Creates a vertical status image with the title, the photo (if there is one), the beginning of the post and the article link. Share it from your phone or download the PNG. The article link is added as text and also copied."
             )}
           </p>
         </div>
