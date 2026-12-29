@@ -12,7 +12,7 @@ import {
   getSlotAvailability,
 } from "@/lib/public-booking.functions";
 import { PageHeader } from "../components/site/PageHeader";
-import { Check, ChevronLeft, ChevronRight, MapPin, Clock, Crown, CheckCircle2, Sparkles, Video } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, MapPin, Crown, CheckCircle2, Sparkles, Video } from "lucide-react";
 import { listCalendarCamTimes, type CalendarCamTime } from "@/lib/calendar-cam.functions";
 import {
   addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay,
@@ -650,13 +650,13 @@ function WaitlistForm({
   minMinutes?: number | null;
 }) {
   const tr = useTr();
+  // Nur die Art des Tages, bewusst ohne Uhrzeit: Sie wirkte an ausgebuchten
+  // Tagen so, als wäre in dieser Zeit noch etwas frei.
   const windowRows = Array.from(
     new Map(
       [...windows]
         .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
         .map((w) => {
-          const startHm = formatMunichTime(w.starts_at) === "23:59" ? "00:00" : formatMunichTime(w.starts_at);
-          const time = `${startHm} – ${formatMunichTime(w.ends_at)}`;
           const optional = Boolean(w.duo_partner?.startsWith("OPTIONAL_DUO::"));
           const partner = (optional ? w.duo_partner?.slice("OPTIONAL_DUO::".length) : w.duo_partner)?.trim() || "";
           const kind = w.is_duo
@@ -666,7 +666,7 @@ function WaitlistForm({
             : w.is_content_shoot
             ? tr("Content-Dreh", "Content shoot")
             : tr("Einzel-Session", "Single session");
-          return [`${time}|${kind}`, { time, kind }] as const;
+          return [kind, { kind }] as const;
         }),
     ).values(),
   );
@@ -737,9 +737,9 @@ function WaitlistForm({
       {windowRows.length > 0 && (
         <div className="mt-2 flex flex-col gap-1 text-xs text-vanilla/70">
           {windowRows.map((row) => (
-            <div key={`${row.time}|${row.kind}`} className="flex items-start gap-1.5">
-              <Clock size={11} className="text-champagne mt-0.5 shrink-0" />
-              <span>{row.time} {tr("Uhr", "")} · {row.kind}</span>
+            <div key={row.kind} className="flex items-start gap-1.5">
+              <Crown size={11} className="text-champagne mt-0.5 shrink-0" />
+              <span>{row.kind}</span>
             </div>
           ))}
         </div>
