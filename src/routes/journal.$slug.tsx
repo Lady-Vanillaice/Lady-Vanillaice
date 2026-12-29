@@ -116,6 +116,18 @@ function renderBlock(block: JournalPost["content"][number], i: number) {
           „{block.text}"
         </blockquote>
       );
+    case "image":
+      return (
+        <img
+          key={i}
+          src={block.src}
+          alt={block.alt}
+          width={block.width}
+          height={block.height}
+          loading="lazy"
+          className="mt-10 mx-auto h-auto w-full max-w-md rounded-lg border border-champagne/20"
+        />
+      );
     case "duo-termine":
       return <DuoTermineList key={i} inBlog />;
     case "dl":
