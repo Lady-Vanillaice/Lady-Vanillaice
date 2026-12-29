@@ -125,7 +125,7 @@ function renderBlock(block: JournalPost["content"][number], i: number) {
           width={block.width}
           height={block.height}
           loading="lazy"
-          className="mt-10 mx-auto h-auto w-full max-w-md rounded-lg border border-champagne/20"
+          className="blog-bild mt-10 mx-auto h-auto w-full max-w-md"
         />
       );
     case "duo-termine":

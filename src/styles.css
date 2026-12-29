@@ -295,6 +295,19 @@ form.bg-card.border.border-champagne\/15.p-5.space-y-3 > label:first-of-type > s
   }
 }
 
+/* Goldrahmen um alle Fotos in Blogbeiträgen */
+.blog-bild {
+  display: block;
+  background:
+    linear-gradient(#0c0906, #0c0906) padding-box,
+    linear-gradient(135deg, #FFF1BF 0%, #B8965E 22%, #F0D78C 42%, #8A6536 62%, #E8CFA0 82%, #9C7440 100%) border-box;
+  border: 6px solid transparent;
+  padding: 5px;
+  box-shadow:
+    0 0 0 1px #3a2a14,
+    0 24px 70px -24px rgba(212, 180, 131, 0.45);
+}
+
 /* Goldrahmen um den Countdown auf der Termin-Seite */
 .termin-frame {
   background:
