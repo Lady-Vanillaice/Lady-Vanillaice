@@ -937,7 +937,8 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
       .from("availability_slots")
       .select("starts_at, ends_at, location, status, is_duo, is_content_shoot, duo_partner, is_hidden")
       .neq("location", "__URLAUB__")
-      .gt("ends_at", now)
+      // Ab heute 0 Uhr, damit die Tageszeit von heute vollständig bleibt.
+      .gt("ends_at", getBerlinCalendarDayBounds(now).dayStart.toISOString())
       .order("starts_at", { ascending: true })
       .limit(500),
   ]);
@@ -983,10 +984,22 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
   // offenes Zeitfenster mehr (alles gebucht oder nachträglich unsichtbar
   // gemacht). Wunsch der Person: dann immer rot/ausgebucht. Diese Tage kommen als „ausgebucht“ in den Kalender,
   // damit Kunden sich auf die Warteliste setzen können.
+  // Ganze eingetragene Zeit pro Tag: frühester Beginn bis spätestes Ende, auch
+  // gebuchte und unsichtbare Zeiten. Steht öffentlich an ausgebuchten Tagen.
+  const dayRanges = new Map<string, { starts_at: string; ends_at: string }>();
+  for (const row of occupiedResult.data ?? []) {
+    const key = getBerlinCalendarDayKey(row.starts_at);
+    const range = dayRanges.get(key);
+    dayRanges.set(key, {
+      starts_at: range && new Date(range.starts_at) <= new Date(row.starts_at) ? range.starts_at : row.starts_at,
+      ends_at: range && new Date(range.ends_at) >= new Date(row.ends_at) ? range.ends_at : row.ends_at,
+    });
+  }
   const buildSoldOutEntries = (publicDayKeys: Set<string>) => {
     const vacationDayKeys = new Set(vacationEntries.map((v) => v.starts_at.slice(0, 10)));
     const byDayRows = new Map<string, any[]>();
     for (const row of occupiedResult.data ?? []) {
+      if (new Date(row.ends_at).getTime() <= nowMs) continue;
       const key = getBerlinCalendarDayKey(row.starts_at);
       if (publicDayKeys.has(key) || vacationDayKeys.has(key)) continue;
       const list = byDayRows.get(key) ?? [];
@@ -1027,6 +1040,7 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
         reserved_until: null as string | null,
         longest_free_minutes: 0,
         is_sold_out_day: true,
+        day_range: dayRanges.get(dayKey) ?? null,
       });
     }
     return entries;
@@ -1231,6 +1245,7 @@ export const listUpcomingSlots = createServerFn({ method: "GET" }).handler(async
       is_fully_booked: !daySlots.some((s) => s.status === "open" && !s.is_fully_booked),
       is_reserved: false,
       longest_free_minutes: Math.max(0, ...daySlots.map((s) => longestFreeBySlot.get(s.id) ?? 0)),
+      day_range: dayRanges.get(dayKey) ?? null,
     };
   });
 

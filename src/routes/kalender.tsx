@@ -12,7 +12,7 @@ import {
   getSlotAvailability,
 } from "@/lib/public-booking.functions";
 import { PageHeader } from "../components/site/PageHeader";
-import { Check, ChevronLeft, ChevronRight, MapPin, Crown, CheckCircle2, Sparkles, Video } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, MapPin, Clock, Crown, CheckCircle2, Sparkles, Video } from "lucide-react";
 import { listCalendarCamTimes, type CalendarCamTime } from "@/lib/calendar-cam.functions";
 import {
   addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay,
@@ -43,6 +43,7 @@ type Slot = {
   reserved_until?: string | null;
   is_vacation?: boolean;
   longest_free_minutes?: number | null;
+  day_range?: { starts_at: string; ends_at: string } | null;
   windows?: Array<{
     id: string;
     starts_at: string;
@@ -548,6 +549,7 @@ function KalenderPage() {
                 <WaitlistForm
                   date={selectedKey}
                   dateLabel={format(selectedDay, "dd.MM.yyyy")}
+                  dayRange={selectedDaySlot?.day_range ?? null}
                   windows={(selectedDaySlot?.windows?.length ? selectedDaySlot.windows : selectedDaySlot ? [selectedDaySlot] : [])
                     .map((w) => ({ starts_at: w.starts_at, ends_at: w.ends_at, is_duo: w.is_duo, duo_partner: w.duo_partner, is_content_shoot: w.is_content_shoot }))}
                   specialTitle={selectedSpecial?.title ?? null}
@@ -639,6 +641,7 @@ function WaitlistForm({
   dateLabel,
   locations = [],
   windows = [],
+  dayRange = null,
   specialTitle = null,
   minMinutes = null,
 }: {
@@ -646,12 +649,11 @@ function WaitlistForm({
   dateLabel: string;
   locations?: string[];
   windows?: WaitlistWindow[];
+  dayRange?: { starts_at: string; ends_at: string } | null;
   specialTitle?: string | null;
   minMinutes?: number | null;
 }) {
   const tr = useTr();
-  // Nur die Art des Tages, bewusst ohne Uhrzeit: Sie wirkte an ausgebuchten
-  // Tagen so, als wäre in dieser Zeit noch etwas frei.
   const windowRows = Array.from(
     new Map(
       [...windows]
@@ -670,6 +672,11 @@ function WaitlistForm({
         }),
     ).values(),
   );
+  // Ganze eingetragene Zeit des Tages (auch gebuchte Zeiten), nicht nur die Reste.
+  const startHm = dayRange ? formatMunichTime(dayRange.starts_at) : "";
+  const dayTime = dayRange
+    ? `${startHm === "23:59" ? "00:00" : startHm} – ${formatMunichTime(dayRange.ends_at)}${tr(" Uhr", "")}`
+    : "";
   const join = useServerFn(joinCalendarWaitlist);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -736,12 +743,10 @@ function WaitlistForm({
       )}
       {windowRows.length > 0 && (
         <div className="mt-2 flex flex-col gap-1 text-xs text-vanilla/70">
-          {windowRows.map((row) => (
-            <div key={row.kind} className="flex items-start gap-1.5">
-              <Crown size={11} className="text-champagne mt-0.5 shrink-0" />
-              <span>{row.kind}</span>
-            </div>
-          ))}
+          <div className="flex items-start gap-1.5">
+            <Clock size={11} className="text-champagne mt-0.5 shrink-0" />
+            <span>{[dayTime, ...windowRows.map((row) => row.kind)].filter(Boolean).join(" · ")}</span>
+          </div>
         </div>
       )}
       {minMinutes != null && (
