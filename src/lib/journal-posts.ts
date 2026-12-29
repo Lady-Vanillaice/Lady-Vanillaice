@@ -675,6 +675,14 @@ export const journalPosts: JournalPost[] = [
         type: "p",
         text: "Vor Kurzem durfte ich zum ersten Mal in das Thema Klinik hineinschnuppern. Ich hatte vorher natürlich bestimmte Bilder im Kopf: Nadeln, Katheter, Schmerzen. Doch schon bei diesem ersten Einblick wurde mir klar, wie viel mehr dahintersteckt. Klinik-Play kann sehr körperlich sein — es kann aber genauso von Atmosphäre, Rollen und der Spannung einer Untersuchung leben.",
       },
+      {
+        type: "image",
+        src: "/blog/klinik.jpg",
+        alt: "Lady Vanilla Ice im weißen Kittel mit Klinik-Instrumenten",
+        width: 1366,
+        height: 2048,
+        caption: "Klinik",
+      },
       { type: "h2", text: "Klinik ist nicht automatisch Nadel und Schmerz" },
       {
         type: "p",
