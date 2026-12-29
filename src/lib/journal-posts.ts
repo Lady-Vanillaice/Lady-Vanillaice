@@ -45,6 +45,14 @@ export const journalPosts: JournalPost[] = [
     readingMinutes: 3,
     content: [
       { type: "p", text: "Wenn du bei mir einen Termin möchtest, bitte ich dich um eine Anzahlung. Für manche ist das selbstverständlich, andere zögern an genau dieser Stelle. Deshalb erkläre ich dir hier, warum sie mir so wichtig ist und was du selbst davon hast." },
+      {
+        type: "image",
+        src: "/blog/anzahlung.jpg",
+        alt: "Lady Vanilla Ice mit schwarzer Mütze und Peitsche schaut genervt zur Seite",
+        width: 2000,
+        height: 1333,
+        caption: "Anzahlung",
+      },
       { type: "h2", text: "Deine Session beginnt lange vor dem Termin" },
       { type: "p", text: "Du siehst am Ende 60, 90 oder 120 Minuten. Für mich ist es deutlich mehr. Ich schaufle mir die Zeit für dich frei, lese deine Wünsche und Grenzen und mache mir Gedanken, was zu dir passt. Diese Zeit gehört dann dir. Ich vergebe sie an niemand anderen und plane meinen Tag um dich herum." },
       { type: "p", text: "Mit deiner Anzahlung sagst du mir: Ich meine es ernst und ich komme. Erst dann kann ich mich wirklich auf dich einstellen." },
