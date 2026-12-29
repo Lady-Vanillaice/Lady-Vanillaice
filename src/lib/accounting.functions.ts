@@ -97,5 +97,15 @@ export const updateBookingAccounting = createServerFn({ method: "POST" })
       await activateDeferredBooking(supabaseAdmin, data.id, context.userId);
     }
 
+    // Abgesagt oder „Neuer Termin“: Die Zeit taucht sofort wieder im Kalender auf.
+    if (bookingStatus !== "confirmed" && booking.slot_id) {
+      try {
+        const { releaseCancelledHiddenSlot } = await import("./slot-sync.server");
+        await releaseCancelledHiddenSlot(fixDb, booking.slot_id);
+      } catch (slotErr) {
+        console.error("Zeit konnte nicht freigegeben werden", slotErr);
+      }
+    }
+
     return { ok: true, newlyFixed: await countdownIfNewlyFixed(fixDb, data.id, wasFixed) };
   });

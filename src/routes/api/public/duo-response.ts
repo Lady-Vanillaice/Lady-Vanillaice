@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/public/duo-response")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: booking, error } = await supabaseAdmin
           .from("bookings")
-          .select("id, status, duration, message")
+          .select("id, status, duration, message, slot_id")
           .eq("id", id)
           .maybeSingle();
 
@@ -81,6 +81,15 @@ export const Route = createFileRoute("/api/public/duo-response")({
         if (updateError) {
           console.error("Failed to store duo price response", updateError);
           return responsePage("Fehler beim Speichern", "Bitte versuche es später erneut oder kontaktiere mich direkt.", false);
+        }
+
+        if (!accepted && booking.slot_id) {
+          try {
+            const { releaseCancelledHiddenSlot } = await import("@/lib/slot-sync.server");
+            await releaseCancelledHiddenSlot(supabaseAdmin, booking.slot_id);
+          } catch (slotErr) {
+            console.error("Zeit konnte nicht freigegeben werden", slotErr);
+          }
         }
 
         return accepted

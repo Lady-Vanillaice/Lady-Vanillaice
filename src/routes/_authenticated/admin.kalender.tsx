@@ -24,6 +24,8 @@ import {
   splitCalendarSlot,
 } from "@/lib/calendar-reshape.functions";
 import { useState } from "react";
+import { freeParts, isCoveredLeftover, mergeBase, mergeRuns, type Range } from "@/lib/calendar-admin-windows";
+import { isFreePhase, parsePlan, planPhaseTimes } from "@/lib/session-plan";
 import { PageHeader } from "@/components/site/PageHeader";
 import { JumpCalendar, scrollToId } from "@/components/admin/JumpCalendar";
 import { PartnerSinglesForDay } from "@/components/admin/partner-singles";
@@ -70,6 +72,10 @@ const BOOKING_LINK = "https://lady-vanillaice.com/buchung";
 function slotStartHm(value: string) {
   const hm = format(new Date(value), "HH:mm");
   return hm === "23:59" ? "00:00" : hm;
+}
+
+function rangeLabel(range: Range) {
+  return `${slotStartHm(new Date(range.s).toISOString())}–${format(new Date(range.e), "HH:mm")}`;
 }
 
 function berlinDayKey(value: string | Date) {
@@ -202,10 +208,12 @@ function AdminKalenderPage() {
   });
 
   const mergeMut = useMutation({
-    mutationFn: (value: { day_key: string; slot_ids: string[] }) =>
-      mergeCalendarSlotsFn({ data: value }),
-    onSuccess: (result) => {
-      alert(result.message);
+    mutationFn: async (value: { day_key: string; runs: string[][]; visible: boolean }) => {
+      for (const slot_ids of value.runs) {
+        await mergeCalendarSlotsFn({ data: { day_key: value.day_key, slot_ids, visible: value.visible } });
+      }
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["admin-slots"] });
     },
     onError: (error) =>
@@ -270,6 +278,42 @@ function AdminKalenderPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-slots"] }),
   });
 
+  // Termine, die Zeit in den Zeitfenstern belegen. Abgesagte, abgelehnte und
+  // nach 24 Std. nicht angezahlte zählen nicht, ihre Zeit erscheint wieder.
+  const busyQ = useQuery({
+    queryKey: ["admin-slots", "busy"],
+    queryFn: async (): Promise<Range[]> => {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("requested_start, duration_minutes, status, updated_at, admin_note, anzahlung_paid")
+        .in("status", ["pending", "waiting_deposit", "confirmed"])
+        .not("slot_id", "is", null)
+        .not("duration_minutes", "is", null)
+        .gte("requested_start", new Date(Date.now() - 24 * 60 * 60_000).toISOString());
+      if (error) throw error;
+      return (data ?? []).flatMap((booking) => {
+        if (!booking.requested_start || !booking.duration_minutes) return [];
+        const expired =
+          booking.status === "waiting_deposit" &&
+          !booking.anzahlung_paid &&
+          Boolean(booking.updated_at) &&
+          new Date(booking.updated_at).getTime() + 24 * 60 * 60_000 <= Date.now();
+        if (expired) return [];
+        const plan = parsePlan(booking.admin_note);
+        if (plan) {
+          return planPhaseTimes(booking.requested_start, plan)
+            .filter((phase) => !isFreePhase(phase))
+            .map((phase) => ({ s: phase.s, e: phase.e }));
+        }
+        const s = new Date(booking.requested_start).getTime();
+        return [{ s, e: s + booking.duration_minutes * 60_000 }];
+      });
+    },
+  });
+  const busyRanges = busyQ.data ?? [];
+  // Belegte Zeiten sind ausgeblendet, bis sie hier ausdrücklich eingeblendet werden.
+  const [showBooked, setShowBooked] = useState(false);
+
   const allSlots = slotsQ.data ?? [];
   const vacationSlots = allSlots.filter((slot) => slot.location === "__URLAUB__");
   const regularSlots = allSlots.filter((slot) => slot.location !== "__URLAUB__");
@@ -277,7 +321,57 @@ function AdminKalenderPage() {
   // Im Tab „Zeitfenster“ nur noch freie (offene) Zeitfenster zeigen.
   // Gebuchte/reservierte Zeitfenster stehen im Terminplan. Wird ein Termin
   // storniert, ist sein Zeitfenster wieder offen und erscheint hier erneut.
-  const availableSlots = regularSlots.filter((slot) => slot.status === "open");
+  const openSlots = regularSlots.filter((slot) => slot.status === "open");
+  const mergeableSlots = openSlots.filter((slot) => !isCoveredLeftover(slot, openSlots));
+  const isTaken = (slot: Slot) => manualBookedIds.has(slot.id) || freeParts(slot, busyRanges).length === 0;
+  const takenCount = mergeableSlots.filter(isTaken).length;
+  const availableSlots = mergeableSlots.filter((slot) => showBooked || !isTaken(slot));
+
+  const startMerge = (dayKey: string) => {
+    const daySlots = openSlots.filter((slot) => berlinDayKey(slot.starts_at) === dayKey);
+    const locked = daySlots.filter((slot) => manualBookedIds.has(slot.id));
+    const candidates = daySlots.filter(
+      (slot) => !manualBookedIds.has(slot.id) && !isCoveredLeftover(slot, daySlots),
+    );
+    const visibleOnes = candidates.filter((slot) => !slot.is_hidden);
+    const hiddenOnes = candidates.filter((slot) => slot.is_hidden);
+    let runs = mergeRuns(candidates, locked);
+    let visible = visibleOnes.length > 0;
+    if (visibleOnes.length > 0 && runs.some((run) => run.some((slot) => slot.is_hidden))) {
+      const times = hiddenOnes
+        .map((slot) => `${slotStartHm(slot.starts_at)}–${format(new Date(slot.ends_at), "HH:mm")}`)
+        .join(", ");
+      if (!confirm(`Unsichtbar ist gerade: ${times} Uhr.\n\nOK = mit verbinden und öffentlich zeigen.\nAbbrechen = unsichtbar lassen und nicht mit verbinden.`)) {
+        runs = mergeRuns(visibleOnes, [...locked, ...hiddenOnes]);
+      }
+    } else if (visibleOnes.length === 0) {
+      visible = false;
+    }
+    if (runs.length === 0) {
+      alert("Es bleibt nur ein Zeitfenster übrig, da gibt es nichts zu verbinden. Es wurde nichts geändert.");
+      return;
+    }
+    const lines = runs.map((run) => {
+      const base = mergeBase(run);
+      const end = Math.max(...run.map((slot) => new Date(slot.ends_at).getTime()));
+      const mixed = run.some(
+        (slot) =>
+          slot.location !== base.location ||
+          slot.is_duo !== base.is_duo ||
+          slot.duo_partner !== base.duo_partner ||
+          slot.is_content_shoot !== base.is_content_shoot,
+      );
+      const kind = base.is_content_shoot
+        ? "Content"
+        : base.is_duo
+          ? base.duo_partner?.startsWith("OPTIONAL_DUO::") ? "Flex" : "Duo"
+          : "Single";
+      return `${slotStartHm(run[0].starts_at)}–${format(new Date(end), "HH:mm")} Uhr${mixed ? `\nDie Einstellungen sind unterschiedlich. Es gelten die vom längsten Zeitfenster: ${kind}, ${realLocation(base.location)}.` : ""}`;
+    });
+    if (confirm(`Verbinden zu:\n${lines.join("\n")}\n\nTermine bleiben unverändert. Lücken dazwischen werden buchbar.`)) {
+      mergeMut.mutate({ day_key: dayKey, runs: runs.map((run) => run.map((slot) => slot.id)), visible });
+    }
+  };
   const bookedCountByDay = new Map<string, number>();
   for (const slot of regularSlots) {
     if (slot.status === "open") continue;
@@ -407,12 +501,25 @@ function AdminKalenderPage() {
                 }}
               />
             )}
-            {slotsQ.isLoading && (
+            {takenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowBooked((value) => !value)}
+                aria-expanded={showBooked}
+                className="flex w-full items-center justify-between gap-3 border border-champagne/15 bg-card px-4 py-3 text-left text-sm text-vanilla/70"
+              >
+                <span>
+                  {takenCount} belegte {takenCount === 1 ? "Zeit" : "Zeiten"} {showBooked ? "eingeblendet" : "ausgeblendet"}
+                </span>
+                <span className="shrink-0 text-xs text-champagne">{showBooked ? "Ausblenden" : "Anzeigen"}</span>
+              </button>
+            )}
+            {(slotsQ.isLoading || manualBookedQ.isLoading || busyQ.isLoading) && (
               <p className="text-vanilla/50 text-sm">Lade…</p>
             )}
-            {availableSlots.length === 0 && (
+            {!slotsQ.isLoading && availableSlots.length === 0 && (
               <p className="text-vanilla/50 text-sm border border-dashed border-champagne/20 p-6 text-center">
-                Noch keine Zeitfenster angelegt.
+                {takenCount > 0 ? "Alle Zeitfenster sind belegt." : "Noch keine Zeitfenster angelegt."}
               </p>
             )}
             {groupedSlots.map((group) => (
@@ -442,7 +549,13 @@ function AdminKalenderPage() {
                       </span>
                       <span className="mt-0.5 block text-xs text-vanilla/60">
                         {group.slots
-                          .map((slot) => `${slotStartHm(slot.starts_at)}–${format(new Date(slot.ends_at), "HH:mm")}`)
+                          .flatMap((slot) => {
+                            const parts = freeParts(slot, busyRanges);
+                            return parts.length
+                              ? parts
+                              : [{ s: new Date(slot.starts_at).getTime(), e: new Date(slot.ends_at).getTime() }];
+                          })
+                          .map(rangeLabel)
                           .join(" · ")}
                         {group.slots.some((slot) => slot.is_duo) && (
                           <span className="text-champagne"> · Duo</span>
@@ -468,7 +581,9 @@ function AdminKalenderPage() {
                           type="button"
                           onClick={() =>
                             manualBookedMut.mutate({
-                              ids: group.slots.map((slot) => slot.id),
+                              ids: openSlots
+                                .filter((slot) => berlinDayKey(slot.starts_at) === group.dayKey)
+                                .map((slot) => slot.id),
                               booked: !allBooked,
                             })
                           }
@@ -518,22 +633,10 @@ function AdminKalenderPage() {
                       {group.slots.length === 1 ? "Zeitfenster" : "Zeitfenster"}{" "}
                       an diesem Tag
                     </p>
-                    {openDays.has(group.dayKey) && group.slots.length >= 2 && (
+                    {openDays.has(group.dayKey) && group.slots.filter((slot) => !manualBookedIds.has(slot.id)).length >= 2 && (
                       <button
                         type="button"
-                        onClick={() => {
-                          const first = group.slots[0];
-                          const last = group.slots[group.slots.length - 1];
-                          const confirmed = confirm(
-                            `Alle ${group.slots.length} Zeitfenster von ${slotStartHm(first.starts_at)} bis ${format(new Date(last.ends_at), "HH:mm")} Uhr verbinden? Vorhandene Buchungszeiten bleiben unverändert. Bisherige Lücken werden anschließend buchbar.`,
-                          );
-                          if (confirmed) {
-                            mergeMut.mutate({
-                              day_key: group.dayKey,
-                              slot_ids: group.slots.map((slot) => slot.id),
-                            });
-                          }
-                        }}
+                        onClick={() => startMerge(group.dayKey)}
                         disabled={mergeMut.isPending || splitMut.isPending}
                         className="btn-outline-gold !py-2 !px-3 !text-[0.58rem] max-w-full whitespace-normal text-center disabled:opacity-40"
                       >
@@ -603,6 +706,15 @@ function AdminKalenderPage() {
                               </span>
                             )}
                           </div>
+                          {(() => {
+                            const parts = freeParts(s, busyRanges);
+                            const whole = parts.length === 1 && parts[0].e - parts[0].s === new Date(s.ends_at).getTime() - new Date(s.starts_at).getTime();
+                            return whole ? null : (
+                              <div className="mt-1 text-xs text-champagne">
+                                {parts.length ? `Noch frei: ${parts.map(rangeLabel).join(" · ")}` : "Komplett gebucht"}
+                              </div>
+                            );
+                          })()}
                           <div className="text-[0.7rem] text-vanilla/45 mt-0.5 italic">
                             Kein einzelner Buchungsslot — Kunden wählen darin
                             Startzeit und Dauer frei ab 30 Min.

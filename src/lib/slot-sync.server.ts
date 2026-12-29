@@ -103,31 +103,47 @@ export async function syncBookedSlotsToBookings(db: Db) {
   return changed;
 }
 
-// Storno: Ein verstecktes Termin-Zeitfenster (z. B. aus „Termin eintragen“), an
-// dem kein aktiver Termin mehr hängt, wird wieder als verfügbar freigegeben.
-// Gibt es ein direkt angrenzendes offenes Zeitfenster, wird dieses verlängert;
-// sonst wird das Zeitfenster selbst sichtbar und offen.
-export async function releaseCancelledHiddenSlot(db: Db, slotId: string) {
+type SlotBooking = { status: string | null; updated_at: string | null; anzahlung_paid?: boolean | null };
+
+// Hängt an diesen Buchungen noch ein Termin, der die Zeit wirklich braucht?
+// Abgesagt, abgelehnt, zurück auf „offen“ oder 24 Std. ohne Anzahlung = nein.
+function holdsTime(rows: SlotBooking[]) {
+  return rows.some(
+    (b) =>
+      ["pending", "waiting_deposit", "confirmed"].includes(b.status ?? "") &&
+      (Boolean(b.anzahlung_paid) || isActiveBlockingBooking(b)),
+  );
+}
+
+// Buchung kommt nicht zustande: Hängt an dem Zeitfenster kein aktiver Termin
+// mehr, wird seine Zeit wieder freigegeben. Bei versteckten Termin-Zeitfenstern
+// (z. B. aus „Termin eintragen“) wird ein direkt angrenzendes offenes
+// Zeitfenster verlängert; sonst wird das Zeitfenster selbst sichtbar und offen.
+// Von Hand unsichtbar gemachte (offene) Zeitfenster bleiben unsichtbar.
+// bookingRemoved: Die Buchung wurde gerade gelöscht oder umgehängt.
+export async function releaseCancelledHiddenSlot(db: Db, slotId: string, options: { bookingRemoved?: boolean } = {}) {
   const { data: slot, error } = await db
     .from("availability_slots")
     .select("id, starts_at, ends_at, status, is_hidden, location")
     .eq("id", slotId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!slot || !slot.is_hidden || slot.location === "__URLAUB__") return false;
-  if (new Date(slot.ends_at).getTime() <= Date.now()) return false;
+  if (!slot || slot.status === "open" || slot.location === "__URLAUB__") return false;
 
   const { data: bookings, error: bookingsErr } = await db
     .from("bookings")
-    .select("id, status, updated_at")
+    .select("id, status, updated_at, anzahlung_paid")
     .eq("slot_id", slotId);
   if (bookingsErr) throw new Error(bookingsErr.message);
-  const rows = (bookings ?? []) as Array<{ status: string | null; updated_at: string | null }>;
-  // Nur Zeitfenster, an denen wirklich ein (stornierter) Termin hing. Von Hand
-  // unsichtbar angelegte Zeitfenster ohne Termin bleiben unsichtbar.
-  if (rows.length === 0) return false;
-  if (!rows.some((b) => b.status === "cancelled" || b.status === "declined")) return false;
-  if (rows.some((b) => ["pending", "waiting_deposit", "confirmed"].includes(b.status ?? "") && isActiveBlockingBooking(b))) return false;
+  const rows = (bookings ?? []) as SlotBooking[];
+  if (rows.length === 0 && !options.bookingRemoved) return false;
+  if (holdsTime(rows)) return false;
+
+  if (!slot.is_hidden || new Date(slot.ends_at).getTime() <= Date.now()) {
+    const { error: openErr } = await db.from("availability_slots").update({ status: "open" }).eq("id", slotId);
+    if (openErr) throw new Error(openErr.message);
+    return true;
+  }
 
   const startMs = new Date(slot.starts_at).getTime();
   const endMs = new Date(slot.ends_at).getTime();
@@ -140,8 +156,15 @@ export async function releaseCancelledHiddenSlot(db: Db, slotId: string) {
     .lte("starts_at", slot.ends_at)
     .gte("ends_at", slot.starts_at);
   if (nErr) throw new Error(nErr.message);
-  const list = (neighbours ?? []) as Array<{ id: string; starts_at: string; ends_at: string }>;
   const ms = (value: string) => new Date(value).getTime();
+  const all = (neighbours ?? []) as Array<{ id: string; starts_at: string; ends_at: string }>;
+  const { loadManualBookedSlotIds, addManualBookedSlotIds } = await import("./slot-manual-booked.functions");
+  const manualBooked = await loadManualBookedSlotIds();
+  // An von Hand als „Belegt“ markierte Zeitfenster nicht anhängen, sonst
+  // bliebe die frei gewordene Zeit unbemerkt belegt.
+  const list = all.filter(
+    (row) => !manualBooked.has(row.id) || (ms(row.starts_at) <= startMs && ms(row.ends_at) >= endMs),
+  );
   if (list.some((row) => ms(row.starts_at) <= startMs && ms(row.ends_at) >= endMs)) {
     // Bereits von einem offenen Zeitfenster abgedeckt.
     if (slot.status !== "open") {
@@ -158,6 +181,8 @@ export async function releaseCancelledHiddenSlot(db: Db, slotId: string) {
     const { error: updErr } = await db.from("availability_slots").update({ starts_at: slot.starts_at }).eq("id", right.id);
     if (updErr) throw new Error(updErr.message);
   } else {
+    // Ist der ganze restliche Tag von Hand auf „Belegt“ gestellt, bleibt er es auch.
+    if (await isDayManuallyBooked(db, slot.starts_at, manualBooked)) await addManualBookedSlotIds([slotId]);
     const { error: updErr } = await db
       .from("availability_slots")
       .update({ status: "open", is_hidden: false })
@@ -171,9 +196,29 @@ export async function releaseCancelledHiddenSlot(db: Db, slotId: string) {
   return true;
 }
 
+const berlinDay = (value: string) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
+
+async function isDayManuallyBooked(db: Db, startsAt: string, manualBooked: Set<string>) {
+  const center = new Date(startsAt).getTime();
+  const { data, error } = await db
+    .from("availability_slots")
+    .select("id, starts_at")
+    .eq("status", "open")
+    .eq("is_hidden", false)
+    .gt("ends_at", new Date().toISOString())
+    .gte("starts_at", new Date(center - 24 * 60 * 60_000).toISOString())
+    .lte("starts_at", new Date(center + 24 * 60 * 60_000).toISOString());
+  if (error) throw new Error(error.message);
+  const sameDay = ((data ?? []) as Array<{ id: string; starts_at: string }>).filter(
+    (row) => berlinDay(row.starts_at) === berlinDay(startsAt),
+  );
+  return sameDay.length > 0 && sameDay.every((row) => manualBooked.has(row.id));
+}
+
 // Repariert frühere Stornos: kommende versteckte Termin-Zeitfenster ohne
 // aktiven Termin werden wieder freigegeben.
-// Läuft bei jedem Laden des öffentlichen Kalenders. Damit das schnell bleibt,
+// Läuft alle 10 Minuten (Cron) und beim Laden des öffentlichen Kalenders. Damit das schnell bleibt,
 // werden Zeitfenster, Termine und offene Zeitfenster mit je EINER Abfrage
 // geladen; nur Zeitfenster, die wirklich noch freigegeben werden müssen,
 // werden danach einzeln bearbeitet.
@@ -183,6 +228,7 @@ export async function releaseAllCancelledHiddenSlots(db: Db) {
     .from("availability_slots")
     .select("id, starts_at, ends_at, status, location")
     .eq("is_hidden", true)
+    .in("status", ["held", "booked"])
     .gt("ends_at", nowIso)
     .limit(300);
   if (error) throw new Error(error.message);
@@ -192,11 +238,11 @@ export async function releaseAllCancelledHiddenSlots(db: Db) {
 
   const { data: bookings, error: bookingsErr } = await db
     .from("bookings")
-    .select("slot_id, status, updated_at")
+    .select("slot_id, status, updated_at, anzahlung_paid")
     .in("slot_id", hidden.map((slot) => slot.id));
   if (bookingsErr) throw new Error(bookingsErr.message);
-  const bySlot = new Map<string, Array<{ status: string | null; updated_at: string | null }>>();
-  for (const b of (bookings ?? []) as Array<{ slot_id: string | null; status: string | null; updated_at: string | null }>) {
+  const bySlot = new Map<string, SlotBooking[]>();
+  for (const b of (bookings ?? []) as Array<SlotBooking & { slot_id: string | null }>) {
     if (!b.slot_id) continue;
     const list = bySlot.get(b.slot_id) ?? [];
     list.push(b);
@@ -204,33 +250,11 @@ export async function releaseAllCancelledHiddenSlots(db: Db) {
   }
   const candidates = hidden.filter((slot) => {
     const rows = bySlot.get(slot.id) ?? [];
-    if (rows.length === 0) return false;
-    if (!rows.some((b) => b.status === "cancelled" || b.status === "declined")) return false;
-    if (rows.some((b) => ["pending", "waiting_deposit", "confirmed"].includes(b.status ?? "") && isActiveBlockingBooking(b))) return false;
-    return true;
-  });
-  if (candidates.length === 0) return 0;
-
-  // Schon freigegebene (offen + von offenem sichtbarem Zeitfenster abgedeckt) überspringen.
-  const { data: openRows, error: openErr } = await db
-    .from("availability_slots")
-    .select("id, starts_at, ends_at")
-    .eq("status", "open")
-    .eq("is_hidden", false)
-    .gt("ends_at", nowIso)
-    .limit(1000);
-  if (openErr) throw new Error(openErr.message);
-  const ms = (value: string) => new Date(value).getTime();
-  const open = (openRows ?? []) as Array<{ id: string; starts_at: string; ends_at: string }>;
-  const todo = candidates.filter((slot) => {
-    if (slot.status !== "open") return true;
-    const s = ms(slot.starts_at);
-    const e = ms(slot.ends_at);
-    return !open.some((row) => ms(row.starts_at) <= s && ms(row.ends_at) >= e);
+    return rows.length > 0 && !holdsTime(rows);
   });
 
   let released = 0;
-  for (const slot of todo) {
+  for (const slot of candidates) {
     try {
       if (await releaseCancelledHiddenSlot(db, slot.id)) released += 1;
     } catch (err) {

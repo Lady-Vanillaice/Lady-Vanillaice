@@ -401,30 +401,9 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
     if (booking.slot_id && ["declined", "cancelled", "open"].includes(data.status)) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: blockers } = await supabaseAdmin
-          .from("bookings")
-          .select("id, status, updated_at")
-          .eq("slot_id", booking.slot_id)
-          .in("status", ["pending", "waiting_deposit", "confirmed"]);
-
-        const hasActiveBlocker = (blockers ?? []).some((b) => {
-          if (b.status !== "waiting_deposit") return true;
-          if (!b.updated_at) return true;
-          return new Date(b.updated_at).getTime() + 24 * 60 * 60_000 > Date.now();
-        });
-
-        if (!hasActiveBlocker) {
-          await supabaseAdmin
-            .from("availability_slots")
-            .update({ status: "open" })
-            .eq("id", booking.slot_id)
-            .neq("status", "open");
-          // Storno/Absage: versteckte Termin-Zeitfenster wieder als verfügbar freigeben.
-          if (["declined", "cancelled"].includes(data.status)) {
-            const { releaseCancelledHiddenSlot } = await import("./slot-sync.server");
-            await releaseCancelledHiddenSlot(supabaseAdmin, booking.slot_id);
-          }
-        }
+        // Kommt der Termin nicht zustande, taucht die Zeit sofort wieder auf.
+        const { releaseCancelledHiddenSlot } = await import("./slot-sync.server");
+        await releaseCancelledHiddenSlot(supabaseAdmin, booking.slot_id);
       } catch (slotErr) {
         console.error("Failed to reopen slot after booking status change", slotErr);
       }
@@ -616,36 +595,10 @@ export const deleteBooking = createServerFn({ method: "POST" })
       console.error("Termin-Seite konnte nicht gelöscht werden", pageErr);
     }
 
-    // Prüfen, ob noch eine andere aktive Buchung denselben Slot verwendet.
+    // Zeit wieder freigeben, wenn kein anderer aktiver Termin daran hängt.
     if (booking.slot_id) {
-      const { data: remainingBookings, error: remainingErr } =
-        await supabaseAdmin
-          .from("bookings")
-          .select("id")
-          .eq("slot_id", booking.slot_id)
-          .in("status", ["pending", "waiting_deposit", "confirmed"])
-          .limit(1);
-
-      if (remainingErr) {
-        throw new Error(remainingErr.message);
-      }
-
-      // Nur freigeben, wenn keine andere aktive Buchung mehr existiert.
-      if ((remainingBookings ?? []).length === 0) {
-        const { error: slotErr } = await supabaseAdmin
-          .from("availability_slots")
-          .update({
-            status: "open",
-            is_hidden: false,
-          })
-          .eq("id", booking.slot_id);
-
-        if (slotErr) {
-          throw new Error(
-            `Die Buchung wurde gelöscht, aber der Slot konnte nicht freigegeben werden: ${slotErr.message}`,
-          );
-        }
-      }
+      const { releaseCancelledHiddenSlot } = await import("./slot-sync.server");
+      await releaseCancelledHiddenSlot(supabaseAdmin, booking.slot_id, { bookingRemoved: true });
     }
 
     return { ok: true };

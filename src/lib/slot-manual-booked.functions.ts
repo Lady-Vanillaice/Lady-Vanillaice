@@ -35,6 +35,13 @@ async function saveManualBookedSlotIds(ids: Set<string>) {
   if (error) throw new Error(error.message);
 }
 
+/** Markiert zusätzliche Zeitfenster als „Belegt“ (nur serverseitig benutzen). */
+export async function addManualBookedSlotIds(newIds: string[]) {
+  const ids = await loadManualBookedSlotIds();
+  for (const id of newIds) ids.add(id);
+  await saveManualBookedSlotIds(ids);
+}
+
 /**
  * Wird ein als „Belegt“ markiertes Zeitfenster geteilt (Schere, eingetragener
  * Termin), gilt die Markierung auch für die neuen Teile. Sonst wäre die

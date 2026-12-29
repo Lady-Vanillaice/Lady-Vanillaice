@@ -54,8 +54,10 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
         const { enqueueTransactionalEmail } = await import("@/lib/email/enqueue.server");
 
         try {
-          const { syncBookedSlotsToBookings } = await import("@/lib/slot-sync.server");
+          const { syncBookedSlotsToBookings, releaseAllCancelledHiddenSlots } = await import("@/lib/slot-sync.server");
           await syncBookedSlotsToBookings(supabaseAdmin);
+          // Abgesagt, abgelehnt oder Anzahlung nicht rechtzeitig: Zeit wieder freigeben.
+          await releaseAllCancelledHiddenSlots(supabaseAdmin);
         } catch (syncError) {
           console.error("Slot sync failed", syncError);
         }

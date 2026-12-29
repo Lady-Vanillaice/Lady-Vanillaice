@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { mergeBase } from "./calendar-admin-windows";
+import { isPrivateLocation, markPrivateLocation } from "./slot-location";
 
 const bookingStatusesWithTemporaryExpiry = new Set([
   "pending",
@@ -51,17 +53,6 @@ type CalendarSlot = {
   duo_partner: string | null;
   is_hidden: boolean;
 };
-
-function sameSettings(first: CalendarSlot, second: CalendarSlot) {
-  return (
-    first.location === second.location &&
-    first.buffer_minutes === second.buffer_minutes &&
-    first.is_duo === second.is_duo &&
-    first.is_content_shoot === second.is_content_shoot &&
-    first.duo_partner === second.duo_partner &&
-    first.is_hidden === second.is_hidden
-  );
-}
 
 const splitInput = z.object({
   slot_id: z.string().uuid(),
@@ -250,6 +241,8 @@ export const splitCalendarSlot = createServerFn({ method: "POST" })
 const mergeInput = z.object({
   day_key: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   slot_ids: z.array(z.string().uuid()).min(2).max(50),
+  // Ergebnis öffentlich sichtbar? Fragt der Admin vorher ab, wenn etwas unsichtbar war.
+  visible: z.boolean(),
 });
 
 export const mergeCalendarSlots = createServerFn({ method: "POST" })
@@ -281,12 +274,6 @@ export const mergeCalendarSlots = createServerFn({ method: "POST" })
         "Es können nur Zeitfenster desselben Kalendertages zusammengeführt werden.",
       );
     }
-    if (slots.some((slot) => !sameSettings(slots[0], slot))) {
-      throw new Error(
-        "Studio, Puffer, Sichtbarkeit, Duo- und Content-Einstellungen müssen übereinstimmen.",
-      );
-    }
-
     const { loadManualBookedSlotIds } = await import("./slot-manual-booked.functions");
     const manualBooked = await loadManualBookedSlotIds();
     if (slots.some((slot) => manualBooked.has(slot.id) !== manualBooked.has(slots[0].id))) {
@@ -304,8 +291,20 @@ export const mergeCalendarSlots = createServerFn({ method: "POST" })
       (metas ?? []).map((meta) => [meta.slot_id, meta.internal_note ?? null]),
     );
 
-    const anchor = slots[0];
-    const redundantIds = slots.slice(1).map((slot) => slot.id);
+    // Unterschiedliche Einstellungen: Es gelten die des längsten Zeitfensters.
+    // Vorsichtshalber gilt der größte Puffer, und ein verstecktes Studio bleibt versteckt.
+    const anchor = mergeBase(slots);
+    const redundantIds = slots.filter((slot) => slot.id !== anchor.id).map((slot) => slot.id);
+    const mergedSettings = {
+      location: markPrivateLocation(anchor.location, slots.some((slot) => isPrivateLocation(slot.location))),
+      buffer_minutes: Math.max(...slots.map((slot) => slot.buffer_minutes ?? 30)),
+      is_hidden: !data.visible,
+    };
+    const originalSettings = {
+      location: anchor.location,
+      buffer_minutes: anchor.buffer_minutes,
+      is_hidden: anchor.is_hidden,
+    };
     const startsAt = slots[0].starts_at;
     const endsAt = slots.reduce(
       (latest, slot) =>
@@ -370,7 +369,7 @@ export const mergeCalendarSlots = createServerFn({ method: "POST" })
 
     const { error: updateAnchorError } = await supabaseAdmin
       .from("availability_slots")
-      .update({ starts_at: startsAt, ends_at: endsAt, status: "open" })
+      .update({ starts_at: startsAt, ends_at: endsAt, status: "open", ...mergedSettings })
       .eq("id", anchor.id);
     if (updateAnchorError) {
       await restoreAnchorNote();
@@ -388,6 +387,7 @@ export const mergeCalendarSlots = createServerFn({ method: "POST" })
           starts_at: anchor.starts_at,
           ends_at: anchor.ends_at,
           status: anchor.status,
+          ...originalSettings,
         })
         .eq("id", anchor.id);
       await restoreAnchorNote();
@@ -411,6 +411,7 @@ export const mergeCalendarSlots = createServerFn({ method: "POST" })
           starts_at: anchor.starts_at,
           ends_at: anchor.ends_at,
           status: anchor.status,
+          ...originalSettings,
         })
         .eq("id", anchor.id);
       await restoreAnchorNote();

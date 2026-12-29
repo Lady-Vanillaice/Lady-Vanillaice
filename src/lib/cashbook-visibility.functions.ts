@@ -65,21 +65,8 @@ export const hideBookingFromCashbook = createServerFn({ method: "POST" })
     await cleanupCashbook();
 
     if (booking.slot_id) {
-      const { data: remaining, error: remainingErr } = await supabaseAdmin
-        .from("bookings")
-        .select("id")
-        .eq("slot_id", booking.slot_id)
-        .in("status", ["pending", "waiting_deposit", "confirmed"])
-        .limit(1);
-      if (remainingErr) throw new Error(remainingErr.message);
-
-      if ((remaining ?? []).length === 0) {
-        const { error: slotErr } = await supabaseAdmin
-          .from("availability_slots")
-          .update({ status: "open", is_hidden: false })
-          .eq("id", booking.slot_id);
-        if (slotErr) throw new Error(`Termin gelöscht, aber Zeitraum konnte nicht freigegeben werden: ${slotErr.message}`);
-      }
+      const { releaseCancelledHiddenSlot } = await import("./slot-sync.server");
+      await releaseCancelledHiddenSlot(supabaseAdmin, booking.slot_id, { bookingRemoved: true });
     }
 
     return { ok: true, deleted: true };
