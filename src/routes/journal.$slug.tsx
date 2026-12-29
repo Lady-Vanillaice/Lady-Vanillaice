@@ -117,16 +117,30 @@ function renderBlock(block: JournalPost["content"][number], i: number) {
         </blockquote>
       );
     case "image":
+      // Gleicher Rahmen wie bei den Bildern auf der Duo-Seite, Schrift in Gold unten im Bild.
       return (
-        <img
+        <figure
           key={i}
-          src={block.src}
-          alt={block.alt}
-          width={block.width}
-          height={block.height}
-          loading="lazy"
-          className="blog-bild mt-10 mx-auto h-auto w-full max-w-md"
-        />
+          className="relative mt-10 mx-auto w-full max-w-md border-2 border-champagne/30 p-2 bg-anthracite/40 shadow-[0_0_0_1px_rgba(212,180,131,0.15),0_12px_40px_-12px_rgba(0,0,0,0.5)]"
+        >
+          <div className="relative overflow-hidden border border-champagne/15">
+            <img
+              src={block.src}
+              alt={block.alt}
+              width={block.width}
+              height={block.height}
+              loading="lazy"
+              className="w-full h-auto block"
+            />
+            {block.caption && (
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-anthracite via-anthracite/80 to-transparent pt-8 pb-4 px-2">
+                <span className="block text-center font-script gold-text text-2xl md:text-3xl whitespace-nowrap tracking-wide">
+                  {block.caption}
+                </span>
+              </figcaption>
+            )}
+          </div>
+        </figure>
       );
     case "duo-termine":
       return <DuoTermineList key={i} inBlog />;

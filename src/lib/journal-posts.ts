@@ -15,8 +15,8 @@ export type JournalPost = {
     | { type: "quote"; text: string }
     // Zeigt immer die gerade freien Duo-Termine aus dem Kalender.
     | { type: "duo-termine" }
-    // Foto im Beitrag, Datei liegt in public/. Breite/Höhe verhindern Springen beim Laden.
-    | { type: "image"; src: string; alt: string; width: number; height: number }
+    // Foto im Beitrag, Datei liegt in public/. caption = goldene Schrift unten im Bild. Breite/Höhe verhindern Springen beim Laden.
+    | { type: "image"; src: string; alt: string; width: number; height: number; caption?: string }
     | { type: "dl"; items: { term: string; definition: string }[] }
   >;
 };
