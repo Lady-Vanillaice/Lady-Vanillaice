@@ -1,3 +1,13 @@
+/** Themen zum Filtern im Blog. Reihenfolge = Reihenfolge der Knöpfe. */
+export const journalTopics = [
+  { id: "einsteiger", de: "Für Einsteiger", en: "For beginners" },
+  { id: "buchung", de: "Buchung & Benimm", en: "Booking & etiquette" },
+  { id: "praktiken", de: "Praktiken & Fetische", en: "Practices & fetishes" },
+  { id: "einblicke", de: "Über mich & Studio", en: "About me & studio" },
+] as const;
+
+export type JournalTopic = (typeof journalTopics)[number]["id"];
+
 export type JournalPost = {
   slug: string;
   title: string;
@@ -6,6 +16,8 @@ export type JournalPost = {
   date: string; // ISO
   readingMinutes: number;
   category: "Ratgeber" | "Session-Report" | "Perspektive";
+  /** Themen für den Filter im Blog, bei neuen Beiträgen immer setzen (mehrere möglich). */
+  topics?: JournalTopic[];
   // Content as an array of blocks — rendered by JournalPostView.
   content: Array<
     | { type: "p"; text: string }
@@ -24,6 +36,7 @@ export type JournalPost = {
 export const journalPosts: JournalPost[] = [
   {
     slug: "warum-die-anzahlung-so-wichtig-ist",
+    topics: ["buchung"],
     title: "Warum die Anzahlung so wichtig ist",
     eyebrow: "Perspektive",
     category: "Perspektive",
@@ -72,6 +85,7 @@ export const journalPosts: JournalPost[] = [
   },
   {
     slug: "domina-wuensche-ansprechen",
+    topics: ["einsteiger", "buchung"],
     title: "Wie sage ich einer Domina, was ich mir wünsche?",
     eyebrow: "Ratgeber",
     category: "Ratgeber",
@@ -142,6 +156,7 @@ export const journalPosts: JournalPost[] = [
   },
   {
     slug: "strapon-prostata-anfaenger",
+    topics: ["praktiken"],
     title: "Strapon und Prostata: Was Anfänger wissen sollten",
     eyebrow: "Ratgeber",
     category: "Ratgeber",
@@ -204,6 +219,7 @@ export const journalPosts: JournalPost[] = [
   },
   {
     "slug": "was-mich-als-domina-ausmacht",
+    topics: ["einblicke"],
     "title": "Was mich von anderen Dominas unterscheidet",
     "eyebrow": "Perspektive",
     "category": "Perspektive",
@@ -268,6 +284,7 @@ export const journalPosts: JournalPost[] = [
 
   {
     "slug": "studio-60-muenchen-warum-ich-es-liebe",
+    topics: ["einblicke"],
     "title": "Studio 60 in München – warum ich dieses BDSM-Studio so liebe",
     "eyebrow": "Perspektive",
     "category": "Perspektive",
@@ -337,6 +354,7 @@ export const journalPosts: JournalPost[] = [
 
   {
     slug: "erstes-mal-domina-ablauf",
+    topics: ["einsteiger"],
     title: "Das erste Mal bei einer Domina – so läuft eine Session wirklich ab",
     eyebrow: "Ratgeber",
     category: "Ratgeber",
@@ -387,6 +405,7 @@ export const journalPosts: JournalPost[] = [
   },
   {
     slug: "unterschied-domina-vs-escort",
+    topics: ["einsteiger"],
     title: "Domina vs. Escort – warum das nicht dasselbe ist",
     eyebrow: "Perspektive",
     category: "Perspektive",
@@ -426,6 +445,7 @@ export const journalPosts: JournalPost[] = [
   },
   {
     slug: "bdsm-lexikon-wichtige-begriffe",
+    topics: ["einsteiger", "praktiken"],
     title: "BDSM-Lexikon: Die wichtigsten Begriffe und ihre Bedeutung",
     eyebrow: "Ratgeber",
     category: "Ratgeber",
@@ -642,6 +662,7 @@ export const journalPosts: JournalPost[] = [
   },
   {
     slug: "klinik-fetisch-mehr-als-nadeln",
+    topics: ["praktiken"],
     title: "Klinik-Fetisch: Mehr als Nadeln und Katheter",
     eyebrow: "Perspektive",
     category: "Perspektive",
@@ -717,4 +738,68 @@ export function getPostBySlug(slug: string, scheduled: JournalPost[] = []): Jour
 
 export function getSortedPosts(scheduled: JournalPost[] = []): JournalPost[] {
   return [...journalPosts, ...scheduled].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Kleinschreibung, Umlaute und Akzente angleichen, damit "Wünsche" und "wuensche" dasselbe finden. */
+function normalizeSearch(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function blockText(block: JournalPost["content"][number]): string {
+  switch (block.type) {
+    case "p":
+    case "h2":
+    case "quote":
+      return block.text;
+    case "ul":
+    case "ol":
+      return block.items.join(" ");
+    case "dl":
+      return block.items.map((item) => `${item.term} ${item.definition}`).join(" ");
+    case "image":
+      return `${block.caption ?? ""} ${block.alt}`;
+    default:
+      return "";
+  }
+}
+
+/**
+ * Filtert nach Thema und Suchwörtern. Alle Wörter müssen vorkommen. Treffer im
+ * Titel stehen oben, dann im Kurztext, dann im Beitrag selbst.
+ */
+export function filterPosts(posts: JournalPost[], query: string, topic?: JournalTopic): JournalPost[] {
+  const inTopic = topic ? posts.filter((post) => post.topics?.includes(topic)) : posts;
+  const words = normalizeSearch(query).split(/[^a-z0-9]+/).filter(Boolean);
+  if (words.length === 0) return inTopic;
+  return inTopic
+    .map((post) => {
+      const title = normalizeSearch(post.title);
+      const excerpt = normalizeSearch(post.excerpt);
+      const body = normalizeSearch(post.content.map(blockText).join(" "));
+      let score = 0;
+      for (const word of words) {
+        if (title.includes(word)) score += 100;
+        else if (excerpt.includes(word)) score += 10;
+        else if (body.includes(word)) score += 1;
+        else return { post, score: 0 };
+      }
+      return { post, score };
+    })
+    .filter((hit) => hit.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((hit) => hit.post);
+}
+
+/** Weiterlesen: zuerst Beiträge zum selben Thema, dann die neuesten. */
+export function getRelatedPosts(post: JournalPost, posts: JournalPost[], count = 2): JournalPost[] {
+  const others = posts.filter((other) => other.slug !== post.slug);
+  const related = others.filter((other) => other.topics?.some((topic) => post.topics?.includes(topic)));
+  return [...related, ...others.filter((other) => !related.includes(other))].slice(0, count);
 }

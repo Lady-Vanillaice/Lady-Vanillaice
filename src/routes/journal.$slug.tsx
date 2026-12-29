@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { PageHeader } from "../components/site/PageHeader";
-import { getPostBySlug, getSortedPosts, type JournalPost } from "../lib/journal-posts";
+import { getPostBySlug, getRelatedPosts, getSortedPosts, type JournalPost } from "../lib/journal-posts";
 import { useTr, useLang } from "@/i18n";
 import { DuoTermineList } from "@/components/site/duo-termine";
 import { getPublishedScheduledPosts } from "@/lib/scheduled-posts.functions";
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/journal/$slug")({
     const scheduled = await getPublishedScheduledPosts();
     const post = getPostBySlug(params.slug, scheduled);
     if (!post) throw notFound();
-    const others = getSortedPosts(scheduled).filter((p) => p.slug !== post.slug).slice(0, 2);
+    const others = getRelatedPosts(post, getSortedPosts(scheduled));
     return { post, others };
   },
   head: ({ loaderData }) => {
