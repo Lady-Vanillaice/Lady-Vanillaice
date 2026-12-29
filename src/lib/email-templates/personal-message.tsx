@@ -97,8 +97,7 @@ const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, de
           </>
         ) : null}
 
-        {/* Bei offener Anzahlung folgt der Countdown-Link erst mit dem festen Termin. */}
-        {includeDepositInfo ? null : <AppointmentLink url={appointmentUrl} lang={lang} />}
+        <AppointmentLink url={appointmentUrl} lang={lang} pending={includeDepositInfo} />
 
         <Hr style={hr} />
 

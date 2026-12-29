@@ -1,3 +1,4 @@
+import { berlinDayKey } from "@/lib/berlin-day";
 import { LinkedText } from "@/components/site/LinkedText";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -107,7 +108,8 @@ function AppointmentPage() {
         </header>
 
         {active && view.start && <Countdown start={view.start} end={view.end} tr={tr} />}
-        {view.start && <Details view={view} en={en} tr={tr} />}
+        {view.reservedDay && <DaysCountdown day={view.reservedDay} tr={tr} />}
+        {(view.start || view.reservedDay) && <Details view={view} en={en} tr={tr} />}
 
         {active && (
           <div className="border border-champagne/25 bg-card p-4 sm:p-5">
@@ -168,22 +170,10 @@ function Divider() {
   );
 }
 
-function Countdown({ start, end, tr }: { start: string; end: string | null; tr: Tr }) {
-  const now = useNow();
-  const left = now === null ? null : Math.max(0, new Date(start).getTime() - now);
-  const running = left === 0 && (!end || now! < new Date(end).getTime());
-  const total = left === null ? null : Math.floor(left / 1000);
-  const days = total === null ? null : Math.floor(total / 86400);
-  const two = (value: number | null) => (value === null ? "––" : String(value).padStart(2, "0"));
-  const clock: [string, string][] = [
-    [two(total === null ? null : Math.floor((total % 86400) / 3600)), tr("Stunden", "Hours")],
-    [two(total === null ? null : Math.floor((total % 3600) / 60)), tr("Minuten", "Minutes")],
-    [two(total === null ? null : total % 60), tr("Sekunden", "Seconds")],
-  ];
-  const lastDay = days === 0;
-
+/** Goldrahmen für beide Countdowns. */
+function CountdownFrame({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div role="timer" aria-label={tr("Zeit bis zu deinem Termin", "Time until your appointment")} className="termin-frame relative !mt-12 px-4 pb-12 pt-14 text-center sm:px-8 sm:pb-14 sm:pt-16">
+    <div role="timer" aria-label={label} className="termin-frame relative !mt-12 px-4 pb-12 pt-14 text-center sm:px-8 sm:pb-14 sm:pt-16">
       <svg width="0" height="0" aria-hidden="true" className="absolute">
         <defs>
           <linearGradient id="termin-gold" x1="0" y1="0" x2="1" y2="1">
@@ -199,7 +189,50 @@ function Countdown({ start, end, tr }: { start: string; end: string | null; tr: 
       <span aria-hidden="true" className="absolute left-1/2 top-0 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#D4B483] bg-[#120d08] shadow-[0_0_30px_rgba(212,180,131,0.35)] outline outline-1 outline-offset-4 outline-[#D4B483]/40">
         <Crown size={28} strokeWidth={1.3} className="text-[#F0D78C]" />
       </span>
+      {children}
+    </div>
+  );
+}
 
+/** Anzahlung noch offen: nur die Tage, denn Stunden und Minuten würden die Uhrzeit verraten. */
+function DaysCountdown({ day, tr }: { day: string; tr: Tr }) {
+  const now = useNow();
+  const days = now === null ? null : Math.max(0, Math.round((Date.parse(day) - Date.parse(berlinDayKey(new Date(now)))) / 86_400_000));
+  return (
+    <CountdownFrame label={tr("Tage bis zu deinem Termin", "Days until your appointment")}>
+      <p className="font-display text-xl italic text-vanilla/80">{days === 0 ? tr("Du gehörst mir", "You are mine") : tr("Du gehörst mir in", "You are mine in")}</p>
+      {days === 0 ? (
+        <div className="gold-text my-6 font-display text-6xl sm:text-7xl">{tr("Heute", "Today")}</div>
+      ) : (
+        <>
+          <div className="gold-text mt-1 font-display text-[8.5rem] font-medium leading-[0.95] tabular-nums lining-nums sm:text-[11rem]">{days ?? "–"}</div>
+          <div className="mb-6 font-display text-3xl text-[#E8CFA0]">{days === 1 ? tr("Tag", "day") : tr("Tagen", "days")}</div>
+        </>
+      )}
+      <Divider />
+      <p className="mx-auto mt-6 max-w-xs text-sm leading-relaxed text-vanilla/70">
+        {tr("Die genaue Uhrzeit und der Countdown bis auf die Sekunde erscheinen hier, sobald deine Anzahlung da ist.", "The exact time and the countdown to the second will appear here as soon as your deposit has arrived.")}
+      </p>
+    </CountdownFrame>
+  );
+}
+
+function Countdown({ start, end, tr }: { start: string; end: string | null; tr: Tr }) {
+  const now = useNow();
+  const left = now === null ? null : Math.max(0, new Date(start).getTime() - now);
+  const running = left === 0 && (!end || now! < new Date(end).getTime());
+  const total = left === null ? null : Math.floor(left / 1000);
+  const days = total === null ? null : Math.floor(total / 86400);
+  const two = (value: number | null) => (value === null ? "––" : String(value).padStart(2, "0"));
+  const clock: [string, string][] = [
+    [two(total === null ? null : Math.floor((total % 86400) / 3600)), tr("Stunden", "Hours")],
+    [two(total === null ? null : Math.floor((total % 3600) / 60)), tr("Minuten", "Minutes")],
+    [two(total === null ? null : total % 60), tr("Sekunden", "Seconds")],
+  ];
+  const lastDay = days === 0;
+
+  return (
+    <CountdownFrame label={tr("Zeit bis zu deinem Termin", "Time until your appointment")}>
       {running ? (
         <div className="gold-text py-10 font-display text-5xl sm:text-6xl">{tr("Es ist so weit", "It's time")}</div>
       ) : (
@@ -222,13 +255,14 @@ function Countdown({ start, end, tr }: { start: string; end: string | null; tr: 
           </div>
         </>
       )}
-    </div>
+    </CountdownFrame>
   );
 }
 
 function Details({ view, en, tr }: { view: View; en: boolean; tr: Tr }) {
   const locale = en ? "en-GB" : "de-DE";
-  const start = new Date(view.start!);
+  // Vor der Anzahlung gibt es nur den Tag (mittags, damit er in jeder Zeitzone stimmt).
+  const start = new Date(view.start ?? `${view.reservedDay}T12:00:00Z`);
   const time = (d: Date) => d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
   const hours = view.minutes ? view.minutes / 60 : null;
   const duration = view.minutes
@@ -249,7 +283,9 @@ function Details({ view, en, tr }: { view: View; en: boolean; tr: Tr }) {
       <div className="flex gap-3">
         <Clock size={18} className="mt-0.5 shrink-0 text-champagne" />
         <span>
-          {time(start)}{view.end ? `–${time(new Date(view.end))}` : ""}{en ? "" : " Uhr"}
+          {view.reservedDay
+            ? <span className="text-vanilla/70">{tr("Die Uhrzeit siehst du hier, sobald deine Anzahlung da ist.", "You'll see the time here once your deposit has arrived.")}</span>
+            : <>{time(start)}{view.end ? `–${time(new Date(view.end))}` : ""}{en ? "" : " Uhr"}</>}
           <span className="block text-sm text-vanilla/60">{[duration, view.isDuo ? tr("Duo-Session", "Duo session") : null].filter(Boolean).join(" · ")}</span>
         </span>
       </div>
@@ -309,7 +345,7 @@ function TaskRow({ task, view, en, tr, busy, onAction }: { task: Task; view: Vie
   }[task.kind];
 
   const hint = {
-    deposit: task.done ? tr("Angekommen, danke.", "Received, thank you.") : task.payUrl ? tr("Betrag und Empfänger sind bei PayPal schon eingetragen.", "The amount and recipient are already filled in at PayPal.") : tr("Wie du bezahlst, steht in meiner E-Mail an dich.", "My e-mail to you explains how to pay."),
+    deposit: task.done ? tr("Angekommen, danke.", "Received, thank you.") : task.payUrl ? task.payOpen ? tr("Trag bei PayPal bitte den Betrag ein, den ich dir geschrieben habe. Der Empfänger steht schon da.", "At PayPal, please enter the amount I sent you. The recipient is already filled in.") : tr("Betrag und Empfänger sind bei PayPal schon eingetragen.", "The amount and recipient are already filled in at PayPal.") : tr("Wie du bezahlst, steht in meiner E-Mail an dich.", "My e-mail to you explains how to pay."),
     envelope: tr("Leg das Geld bitte schon vorher in einen Umschlag. Kartenzahlung geht vor Ort nicht.", "Please put the money in an envelope beforehand. Card payment isn't possible on site."),
     shower: tr("Sag mir, wo du duschst:", "Tell me where you'll shower:"),
     confirm: view.confirmed

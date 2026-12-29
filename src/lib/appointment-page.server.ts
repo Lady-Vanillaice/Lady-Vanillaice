@@ -153,8 +153,9 @@ export type AppointmentTask = {
   kind: "deposit" | "confirm" | "envelope" | "shower" | "extra";
   text?: string;
   amount?: number | null;
-  /** Offene Anzahlung: Link zu PayPal. */
+  /** Offene Anzahlung: Link zu PayPal. payOpen = den Betrag trägt der Kunde dort selbst ein. */
   payUrl?: string;
+  payOpen?: boolean;
   done: boolean;
 };
 
@@ -210,10 +211,10 @@ export async function buildAppointmentView(db: SupabaseClient, page: Appointment
   const tasks: AppointmentTask[] = [];
   if (phase === "fixed" || phase === "reserved") {
     if (deposit > 0 && !booking.deposit_exemption_reason) {
-      // Bei Duo kann die Anzahlung geteilt sein, da steht der richtige Betrag nur in ihrer Nachricht.
+      // Bei Duo kann die Anzahlung geteilt sein, der richtige Betrag steht nur in ihrer Nachricht. Dann ohne Betrag.
       const isDuo = parseSessionType(booking.admin_note)?.isDuo ?? Boolean(booking.slot?.is_duo);
-      const payUrl = depositOpen && !isDuo ? await (await import("./payment-link.server")).paymentLinkFor(booking.id, deposit) : undefined;
-      tasks.push({ id: "deposit", kind: "deposit", amount: deposit, payUrl, done: !depositOpen });
+      const payUrl = depositOpen ? await (await import("./payment-link.server")).paymentLinkFor(booking.id, isDuo ? null : deposit) : undefined;
+      tasks.push({ id: "deposit", kind: "deposit", amount: deposit, payUrl, payOpen: isDuo, done: !depositOpen });
     }
     if (!restPaid && restInCash) {
       tasks.push({ id: "envelope", kind: "envelope", amount: rest > 0 ? rest : null, done: Boolean(page.done.envelope) });

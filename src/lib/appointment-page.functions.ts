@@ -47,8 +47,13 @@ async function pageView(ctx: NonNullable<Awaited<ReturnType<typeof openPage>>>, 
   const view = await ctx.pages.buildAppointmentView(ctx.db, ctx.page, ctx.booking);
   const { customerLanguage } = await import("./customer-language.server");
   const { firstName } = await import("./countdown-share");
+  const { berlinDayKey } = await import("./berlin-day");
+  // Vor der Anzahlung bekommt der Kunde nur den Tag. Die Uhrzeit verlässt den Server erst, wenn der Termin fest ist.
+  const reservedDay = view.phase === "reserved" && view.start ? berlinDayKey(view.start) : null;
   return {
     ...view,
+    ...(reservedDay ? { start: null, end: null } : {}),
+    reservedDay,
     guestName: firstName(view.guestName),
     /** Eingestellte Sprache des Kunden, null = nichts eingestellt */
     lang: await customerLanguage(ctx.db, ctx.booking.guest_email),

@@ -1,13 +1,14 @@
 import React from 'react'
 import { Button, Section, Text } from '@react-email/components'
 import { t, type EmailLang } from './lang'
+import { countdownPending } from '../personal-message-text'
 
-/** Kasten mit dem Link zur Termin-Seite (Countdown, Ort, Aufgaben, Chat). */
-export const AppointmentLink = ({ url, lang }: { url?: string; lang?: EmailLang }) =>
+/** Kasten mit dem Link zur Termin-Seite (Countdown, Ort, Aufgaben, Chat). pending: Anzahlung offen, dort stehen dann nur die Tage. */
+export const AppointmentLink = ({ url, lang, pending = false }: { url?: string; lang?: EmailLang; pending?: boolean }) =>
   url ? (
     <Section style={box}>
       <Text style={title}>{t(lang, '⏳ Dein Countdown läuft', '⏳ Your countdown is running')}</Text>
-      <Text style={text}>{t(lang, 'Freu dich schon auf mich: Hier siehst du, wie lange du noch warten musst, dazu Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.', 'Start looking forward to me: here you can see how much longer you have to wait, plus the time, the place and everything you need to do until then. You can also write to me there and confirm your appointment the day before.')}</Text>
+      <Text style={text}>{pending ? countdownPending(lang) : t(lang, 'Freu dich schon auf mich: Hier siehst du, wie lange du noch warten musst, dazu Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.', 'Start looking forward to me: here you can see how much longer you have to wait, plus the time, the place and everything you need to do until then. You can also write to me there and confirm your appointment the day before.')}</Text>
       <Button href={url} style={btn}>{t(lang, 'Countdown ansehen', 'See the countdown')}</Button>
     </Section>
   ) : null

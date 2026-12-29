@@ -144,7 +144,7 @@ const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, tot
         </Section>
 
         <ArrivalInfo arrival={arrival} lang={lang} />
-        <AppointmentLink url={appointmentUrl} lang={lang} />
+        <AppointmentLink url={appointmentUrl} lang={lang} pending={depositPending && !depositPaid} />
 
         <Hr style={hr} />
 

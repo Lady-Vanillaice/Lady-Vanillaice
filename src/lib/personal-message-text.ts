@@ -46,6 +46,11 @@ export function depositText(lang: EmailLang | undefined, amount: string | undefi
   };
 }
 
+/** Text zum Countdown-Link, solange die Anzahlung offen ist. */
+export const countdownPending = (lang: EmailLang | undefined) => t(lang,
+  "Hier siehst du, wie viele Tage du noch warten musst. Sobald deine Anzahlung da ist, läuft er bis auf die Sekunde genau.",
+  "Here you can see how many days you still have to wait. As soon as your deposit has arrived, it runs to the exact second.");
+
 /** Bei offener Anzahlung ist die Anrede lockerer: „Hallo Max 🖤“. */
 export const depositHello = (lang: EmailLang | undefined, name?: string) => `${hello(lang, name).replace(/,\s*$/, "")} 🖤`;
 
@@ -83,11 +88,10 @@ export function personalMessageText(d: Data, bold: boolean): string {
     parts.push(deposit.transfer);
   }
 
-  // Bei offener Anzahlung bleibt die Nachricht kurz, der Countdown-Link folgt mit dem festen Termin.
-  if (d.appointmentUrl && !d.includeDepositInfo) {
+  if (d.appointmentUrl) {
     parts.push([
       strong(t(lang, "⏳ Dein Countdown läuft", "⏳ Your countdown is running")),
-      t(lang,
+      d.includeDepositInfo ? countdownPending(lang) : t(lang,
         "Freu dich schon auf mich: Hier siehst du, wie lange du noch warten musst, dazu Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.",
         "Start looking forward to me: here you can see how much longer you have to wait, plus the time, the place and everything you need to do until then. You can also write to me there and confirm your appointment the day before."),
       d.appointmentUrl,
