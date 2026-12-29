@@ -39,12 +39,12 @@ export function Header() {
     { to: "/kalender", label: t<string>("nav.calendar") },
     { to: "/leistungen", label: t<string>("nav.services") },
     { to: "/duo-sessions", label: "Duo" },
-    { to: "/erfahrungsberichte", label: t<string>("nav.reviews") },
   ] as const;
 
   const navBottom = [
     { to: "/geschenke-wuensche", label: tr("Geschenke", "Gifts") },
     { to: "/journal", label: t<string>("nav.journal") },
+    { to: "/erfahrungsberichte", label: t<string>("nav.reviews") },
     { to: "/faq", label: t<string>("nav.faq") },
     { to: "/kontakt", label: t<string>("nav.contact") },
   ] as const;
