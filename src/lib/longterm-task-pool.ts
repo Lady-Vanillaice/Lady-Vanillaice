@@ -9,7 +9,10 @@
  *  - `tags`: fällt weg, wenn es zu seinen Tabus passt (z. B. Schmerz, Füße)
  * Jede Aufgabe bekommt ein Kunde höchstens einmal („nie dieselbe“).
  * Neue Aufgaben einfach unten anhängen – die id darf sich nie ändern.
+ * Hat ein Kunde alle festen Aufgaben gehabt, baut longterm-task-kit.ts immer
+ * weitere zusammen. Der Vorrat ist also nie leer.
  */
+import { KIT_ORDERS, KIT_PROOFS, KIT_RULES, kitParts } from "./longterm-task-kit";
 
 export type Utensil = "kaefig" | "strom" | "box" | "fesseln";
 export type Like =
@@ -293,6 +296,168 @@ export const TASK_POOL: PoolTask[] = [
     requiresLike: "stiefel",
     text: "Übung für später: Putz heute alle deine eigenen Schuhe, bis sie glänzen. Auf den Knien.\nFoto aller Schuhe in einer Reihe. Ich will sehen, ob du gut genug bist, irgendwann meine Stiefel anfassen zu dürfen.",
   },
+
+  // ---------- Nachschub 31.12.2026: für alle ----------
+  {
+    id: "stundenplan",
+    likes: ["regeln"],
+    text: "Heute gehört jede volle Stunde mir. Von 17 bis 22 Uhr schickst du mir pünktlich zur vollen Stunde ein einziges Wort: was du gerade fühlst.\nSechs Nachrichten, sechs verschiedene Wörter. Vergessen oder doppelt = Strafbuch.",
+  },
+  {
+    id: "erlaubnis-tag",
+    likes: ["regeln", "ungewissheit"],
+    text: "Heute Abend ab 19 Uhr fragst du mich um Erlaubnis: für Süßes, für Alkohol, fürs Fernsehen. Jede Frage beginnt mit „Darf ich, Lady …“\nAntworte ich nicht, heißt das Nein.",
+  },
+  {
+    id: "stuhl-weg",
+    likes: ["regeln"],
+    text: "Heute Abend sind Sofa und Sessel für dich verboten. Du sitzt auf dem Boden, bis du ins Bett gehst.\nMöbel sind ein Privileg. Schreib mir um 22 Uhr, wie oft du fast vergessen hättest, wo dein Platz ist.",
+  },
+  {
+    id: "brief-zukunft",
+    likes: ["regeln"],
+    text: "Schreib mit der Hand einen Brief an dich selbst in einem Jahr: Was hat Lady Vanilla Ice aus dir gemacht?\nMindestens eine Seite. Foto an mich, dann verschließt du ihn im Umschlag. Ich sage dir, wann du ihn öffnen darfst.",
+  },
+  {
+    id: "drei-luegen",
+    likes: ["ungewissheit"],
+    text: "Schick mir heute drei Sätze über deine geheimsten Fantasien. Zwei sind wahr, einer ist gelogen.\nIch rate. Liege ich richtig, bekommst du eine Strafe. Liege ich falsch, überlege ich mir erst recht eine.",
+  },
+  {
+    id: "umschlaege",
+    likes: ["ungewissheit"],
+    text: "Nimm 5 Zettel. Schreib auf jeden eine kleine Strafe, die du wirklich fürchtest. Falte sie, leg sie in ein Glas und schick mir ein Foto davon.\nAb jetzt steht das Glas bereit. Wann du ziehen musst, erfährst du von mir.",
+  },
+  {
+    id: "umschlag-ziehen",
+    after: "umschlaege",
+    likes: ["ungewissheit"],
+    text: "Hol das Glas mit deinen Zetteln. Heute ziehst du.\nFoto vom gezogenen Zettel an mich, bevor du anfängst. Du erledigst die Strafe noch heute Abend und schreibst mir danach: „Danke für meine Strafe, Lady.“",
+  },
+  {
+    id: "alphabet",
+    likes: ["regeln"],
+    text: "Heute schreibst du mir ein Alphabet der Unterwerfung: zu jedem Buchstaben von A bis Z ein Wort, das zu deinem Dienst bei mir passt.\nMit der Hand, ordentlich untereinander. Foto bis 22 Uhr.",
+  },
+  {
+    id: "handschlag",
+    likes: ["regeln"],
+    text: "Übe heute deine Begrüßung für mich: eintreten, stehen bleiben, Blick senken, hinknien, „Guten Tag, Lady Vanilla Ice.“\n20 Wiederholungen, jede ruhiger als die davor. Bei der nächsten Session sehe ich sofort, ob du geübt hast.",
+  },
+  {
+    id: "verzicht",
+    likes: ["regeln", "keusch"],
+    text: "Nenn mir heute drei Dinge, auf die du nur schwer verzichten kannst.\nIch suche eines aus. Darauf verzichtest du ab sofort, bis ich es dir zurückgebe.",
+  },
+  {
+    id: "geheimwort",
+    likes: ["ungewissheit"],
+    text: "Das Wort des Tages ist „Eis“. Jedes Mal, wenn du es heute hörst, liest oder denkst, schreibst du einen Strich auf einen Zettel.\nHeute Abend kniest du für jeden Strich eine Minute, mindestens 5, höchstens 20. Foto vom Zettel an mich.",
+  },
+  {
+    id: "frueh-aufstehen",
+    likes: ["regeln"],
+    text: "Morgen stehst du 45 Minuten früher auf als sonst. Diese Zeit gehört mir.\nErst Bett machen, dann 10 Minuten knien, dann schreibst du mir: „Guten Morgen, Lady, dein Sklave ist wach.“ Ich sehe die Uhrzeit.",
+  },
+  {
+    id: "komplimente",
+    likes: ["regeln"],
+    text: "Schreib mir heute 10 Gründe, warum du ausgerechnet mir gehorchst und keiner anderen.\nKeine Floskeln. Ist einer davon langweilig, schreibst du morgen 10 neue.",
+  },
+  {
+    id: "interview",
+    likes: ["regeln"],
+    text: "Verhör. Beantworte mir ehrlich und in ganzen Sätzen:\n1) Wann hast du zuletzt nicht gehorcht?\n2) Wovor hast du bei mir am meisten Respekt?\n3) Was hast du mir bisher verschwiegen?\nDu hast bis 21 Uhr Zeit. Ausweichen erkenne ich.",
+  },
+  {
+    id: "vertrag",
+    likes: ["regeln"],
+    after: "regelwerk",
+    text: "Schreib mit der Hand deinen eigenen Sklavenvertrag: 5 Pflichten für dich, 5 Rechte für mich.\nUnterschreib nur mit Initialen, Foto an mich. Bei der nächsten Session bringst du ihn mit. Vielleicht unterschreibe ich.",
+  },
+  {
+    id: "strafbuch-kontrolle",
+    after: "strafbuch",
+    likes: ["regeln"],
+    text: "Kontrolle. Foto von allen Seiten deines Strafbuchs an mich, sofort wenn du das liest.\nFür jeden offenen Eintrag kniest du heute 3 Minuten (höchstens 20). Ist es leer, schreibst du mir eine Seite darüber, warum ich dir das glauben soll.",
+  },
+
+  // ---------- Nachschub: Käfig und Box ----------
+  {
+    id: "kaefig-tagebuch",
+    needs: ["kaefig"],
+    likes: ["keusch"],
+    text: "Heute führst du ein Käfig-Tagebuch. Käfig an, und dreimal am Tag notierst du mit Uhrzeit: Was hast du gedacht, was hast du gespürt, wie sehr willst du raus?\nHeute Abend Foto der Seite an mich.",
+  },
+  {
+    id: "kaefig-tausch",
+    needs: ["kaefig"],
+    likes: ["keusch", "ungewissheit"],
+    text: "Käfig an. Jetzt handeln wir: Schreib mir ein Angebot, was du tun würdest, um 24 Stunden früher rauszukommen.\nIst es gut, denke ich nach. Ist es schlecht, kommen 24 Stunden dazu.",
+  },
+  {
+    id: "box-ehrlich",
+    needs: ["kaefig", "box"],
+    likes: ["keusch", "regeln"],
+    text: "Käfig an, Schlüssel in die Box, Timer auf 24 Stunden. Screenshot der App an mich.\nIn der Zeit schickst du mir drei Nachrichten, wann immer du am liebsten aufmachen würdest. Jede beginnt mit: „Ich bleibe verschlossen, Lady, weil …“",
+  },
+  {
+    id: "box-handy",
+    needs: ["box"],
+    likes: ["regeln", "ungewissheit"],
+    text: "Heute kommt nicht der Schlüssel in die Box, sondern etwas, das du abends ständig benutzt: Fernbedienung, Controller oder Süßigkeiten.\nTimer auf 24 Stunden, Foto vor dem Schließen. Morgen schreibst du mir, was du mit der Zeit für mich angefangen hast.",
+  },
+
+  // ---------- Nachschub: Reizstrom ----------
+  {
+    id: "strom-lesen",
+    needs: ["strom"],
+    likes: ["strom", "regeln"],
+    text: "Reizstrom an, niedrige Stufe, Intervall (nur unterhalb der Hüfte). Dabei liest du 10 Minuten laut aus einem Buch vor.\nJedes Mal, wenn deine Stimme zittert, beginnst du den Satz neu. Nimm eine Minute davon auf und schick sie mir.",
+  },
+  {
+    id: "strom-muenze",
+    needs: ["strom"],
+    likes: ["strom", "ungewissheit"],
+    text: "Reizstrom an, niedrige Stufe (nur unterhalb der Hüfte). Wirf zehnmal eine Münze.\nKopf: ein kurzer Impuls. Zahl: 30 Sekunden warten und nicht wissen, was als Nächstes kommt.\nDanach schickst du mir das Ergebnis und sagst mir, was schlimmer war.",
+  },
+
+  // ---------- Nachschub: Fesseln ----------
+  {
+    id: "fessel-schreiben",
+    needs: ["fesseln"],
+    likes: ["fesselung", "regeln"],
+    text: "Fessle dir die Hände locker vorne zusammen (Schere in Reichweite) und schreib so eine halbe Seite: „Warum ich in Fesseln ruhiger werde.“\nFoto vom Text an mich. Ich will sehen, wie sehr du dich bemüht hast.",
+  },
+  {
+    id: "fessel-wahl",
+    needs: ["fesseln"],
+    likes: ["fesselung", "ungewissheit"],
+    text: "Leg alle deine Fesseln nebeneinander und schick mir ein Foto. Schreib dazu eine Nummer unter jede.\nIch nenne dir eine Zahl. Diese trägst du heute Abend 20 Minuten an den Fußgelenken, kniend, mit der Schere griffbereit.",
+  },
+
+  // ---------- Nachschub: Nylon, Lack und Leder, Stiefel ----------
+  {
+    id: "nylon-beschreiben",
+    requiresLike: "nylon",
+    text: "Beschreib mir heute in mindestens 200 Wörtern den Moment, in dem du zum ersten Mal gemerkt hast, was Nylon mit dir macht.\nWo warst du, was hast du gesehen, was hast du gefühlt? Ich will jedes Detail.",
+  },
+  {
+    id: "nylon-schlafen",
+    requiresLike: "nylon",
+    after: "nylon-kaufen",
+    text: "Heute Nacht schläfst du in Nylons. Bevor du das Licht ausmachst, schreibst du mir: „Ich trage heute Nacht Nylon für meine Lady.“\nMorgen früh erzählst du mir in 3 Sätzen, wie du geschlafen hast.",
+  },
+  {
+    id: "outfit-lady",
+    requiresLike: "latex",
+    text: "Heute darfst du träumen: Beschreib mir mein Outfit für unsere nächste Session, von Kopf bis Fuß. Lack, Leder oder Latex, jedes Teil mit Begründung.\nMindestens 150 Wörter. Ob ich mich danach richte, siehst du erst, wenn die Tür aufgeht.",
+  },
+  {
+    id: "stiefel-pflegeplan",
+    requiresLike: "stiefel",
+    text: "Lern heute, wie man Lederstiefel richtig pflegt. Schreib mir danach eine Anleitung in 7 Schritten, mit der Hand und in deinen eigenen Worten.\nBei der nächsten Session frage ich dich ab. Vielleicht darfst du es dann zeigen.",
+  },
 ];
 
 /* ---------- Auswahl ---------- */
@@ -340,8 +505,8 @@ function hash(s: string) {
   return (h >>> 0) / 4294967295;
 }
 
-/** Wählt eine passende, für diesen Kunden noch nie benutzte Aufgabe. */
-export function pickPoolTask(profile: CustomerProfile, used: string[], seed: string): PoolTask | null {
+/** Wählt eine passende, für diesen Kunden noch nie benutzte Aufgabe. Findet immer eine. */
+export function pickPoolTask(profile: CustomerProfile, used: string[], seed: string): PoolTask {
   const { utensils, likes, tabus } = profileTraits(profile);
   const usedSet = new Set(used);
   const candidates = TASK_POOL.filter((t) =>
@@ -352,7 +517,7 @@ export function pickPoolTask(profile: CustomerProfile, used: string[], seed: str
     (!t.requiresLike || likes.has(t.requiresLike)) &&
     !(t.tags ?? []).some((tag) => tabus.has(tag)),
   );
-  if (!candidates.length) return null;
+  if (!candidates.length) return buildKitTask(profile, used, seed);
   const score = (t: PoolTask) =>
     (t.likes ?? []).filter((l) => likes.has(l)).length +
     (t.requiresLike ? 1.5 : 0) +
@@ -360,4 +525,47 @@ export function pickPoolTask(profile: CustomerProfile, used: string[], seed: str
     hash(`${seed}|${t.id}`) * 2.5 +
     (used.length === 0 && t.id === "regelwerk" ? 10 : 0);
   return candidates.sort((a, b) => score(b) - score(a))[0];
+}
+
+/**
+ * Baut eine neue Aufgabe aus Auftrag + Bedingung + Beweis. Teile, die der Kunde
+ * am längsten nicht hatte, kommen zuerst; dieselbe Kombination kommt nie doppelt,
+ * solange noch eine neue übrig ist (Tausende pro Kunde).
+ */
+export function buildKitTask(profile: CustomerProfile, used: string[], seed: string): PoolTask {
+  const { utensils, likes, tabus } = profileTraits(profile);
+  const usedSet = new Set(used);
+  // Wie oft und wann zuletzt ein Teil dran war (Schlüssel: Stelle + id).
+  const count = new Map<string, number>();
+  const last = new Map<string, number>();
+  used.forEach((id, at) => kitParts(id)?.forEach((part, slot) => {
+    const key = `${slot}|${part}`;
+    count.set(key, (count.get(key) ?? 0) + 1);
+    last.set(key, at + 1);
+  }));
+  const rank = <T extends { id: string }>(parts: T[], slot: number, bonus: (p: T) => number = () => 0) => {
+    const value = (p: T) => {
+      const key = `${slot}|${p.id}`;
+      return (count.get(key) ?? 0) * 1000 + (last.get(key) ?? 0) - bonus(p) - hash(`${seed}|${key}`);
+    };
+    return [...parts].sort((a, b) => value(a) - value(b));
+  };
+  const orders = rank(
+    KIT_ORDERS.filter((o) =>
+      (!o.after || usedSet.has(o.after)) &&
+      (o.needs ?? []).every((n) => utensils.has(n)) &&
+      (!o.requiresLike || likes.has(o.requiresLike)) &&
+      !(o.tags ?? []).some((tag) => tabus.has(tag))),
+    0,
+    (o) => ((o.likes ?? []).filter((l) => likes.has(l)).length + (o.requiresLike ? 1.5 : 0) + (o.needs?.length ? 1 : 0)) * 0.4,
+  );
+  const rules = rank(KIT_RULES, 1);
+  const proofs = rank(KIT_PROOFS, 2);
+  const make = (o: (typeof orders)[number], r: (typeof rules)[number], p: (typeof proofs)[number]): PoolTask =>
+    ({ id: `kit:${o.id}:${r.id}:${p.id}`, text: `${o.text}\n${r.text}\n${p.text}` });
+  for (const o of orders) for (const r of rules) for (const p of proofs) {
+    const task = make(o, r, p);
+    if (!usedSet.has(task.id)) return task;
+  }
+  return make(orders[0], rules[0], proofs[0]);
 }

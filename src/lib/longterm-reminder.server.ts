@@ -177,7 +177,6 @@ export async function ensureAutoTaskIdeas(db: any) {
     const used = parseUsed(ideas[usedKey(c.kunde)]);
     for (const d of open) {
       const task = pickPoolTask(profile, used, `${c.kunde}|${d}`);
-      if (!task) break;
       ideas[ideaKey(c.kunde, d)] = task.text;
       used.push(task.id);
       changed = true;
@@ -217,7 +216,6 @@ export async function rerollTaskIdea(db: any, kunde: string, date: string) {
   const used = parseUsed(ideas[usedKey(kunde)]);
   const profile = await loadProfile(db, kunde);
   const task = pickPoolTask(profile, used, `${kunde}|${date}|${used.length}`);
-  if (!task) throw new Error("Alle passenden Aufgaben sind schon verbraucht. Sag Claude Bescheid, dann kommen neue dazu.");
   used.push(task.id);
   ideas[ideaKey(kunde, date)] = task.text;
   ideas[usedKey(kunde)] = JSON.stringify(used);
