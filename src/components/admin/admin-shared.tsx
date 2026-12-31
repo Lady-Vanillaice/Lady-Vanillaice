@@ -1,6 +1,7 @@
 import { PrepBanner } from "@/components/admin/prep-banner";
-import { ContactChoice } from "@/components/admin/customer-contact-field";
-import { sourceWay, type ContactWay } from "@/lib/customer-contact";
+import { ContactChoice, useContact } from "@/components/admin/customer-contact-field";
+import { guessContactWay, messageApp, messageLink, phoneWay, sourceWay, type ContactWay } from "@/lib/customer-contact";
+import { whatsappNumber } from "@/lib/countdown-share";
 import { LanguageChoice } from "@/components/admin/customer-language-field";
 import type { CustomerLanguage } from "@/lib/customer-language";
 import { CustomPartnerEditor } from "@/components/admin/custom-partner-editor";
@@ -19,6 +20,7 @@ import {
   CalendarPlus,
   Calendar,
   MapPin,
+  MessageCircle,
   MessageSquare,
   CheckCircle2,
   ChevronDown,
@@ -238,6 +240,25 @@ function bookingWhen(b: Booking, slot?: Slot) {
   return `${format(new Date(start), "dd.MM.yyyy · HH:mm")}${end ? ` – ${format(end, "HH:mm")}` : ""}`;
 }
 
+/** Hat der Kunde WhatsApp angegeben? Die Nummer kann auch nur im Buchungstext stehen. */
+function GivenWhatsApp({ b }: { b: Booking }) {
+  const number = whatsappNumber(b.guest_phone, b.message);
+  const way = guessContactWay({ phone: b.guest_phone, message: b.message, email: b.guest_email });
+  const viaWhatsApp = sourceWay(b.message?.match(/^Quelle:\s*(.+)$/m)?.[1]) === "whatsapp";
+  if (!number && !viaWhatsApp) return <span className="text-vanilla/45"><MessageCircle size={12} className="inline mr-1.5" />Kein WhatsApp angegeben</span>;
+  return <span className="text-green-300"><MessageCircle size={12} className="inline mr-1.5" />{messageApp(phoneWay(way))}{number ? `: ${b.guest_phone?.trim() || `+${number}`}` : " (ohne Nummer)"}</span>;
+}
+
+/** Aufgeklappt: Nummer antippen öffnet direkt den Chat. */
+function WhatsAppLink({ b, number }: { b: Booking; number: string }) {
+  const way = phoneWay(useContact({ bookingId: b.id, email: b.guest_email, phone: number }).way);
+  return (
+    <a {...messageLink(way, { number })} className="inline-block text-green-300 hover:underline">
+      <MessageCircle size={12} className="inline mr-1.5" />{messageApp(way)}: {b.guest_phone?.trim() || `+${number}`}
+    </a>
+  );
+}
+
 export function BookingCard({
   b,
   slot,
@@ -257,6 +278,7 @@ export function BookingCard({
 }) {
   const [open, setOpen] = useState(false);
   const when = bookingWhen(b, slot);
+  const number = whatsappNumber(b.guest_phone, b.message);
   const place = b.studio_override?.trim() || (slot ? realLocation(slot.location) : "");
   const hiddenPlace = slot && isPrivateLocation(slot.location) && <span className="ml-1 text-champagne/70">(öffentlich verborgen)</span>;
 
@@ -271,6 +293,7 @@ export function BookingCard({
         </span>
         <span className="mt-2 block text-sm text-vanilla/80"><Calendar size={12} className="inline mr-1.5 text-champagne" />{when || "Noch kein Datum"}</span>
         {place && <span className="mt-1 block text-sm text-vanilla/65"><MapPin size={12} className="inline mr-1.5 text-champagne" />{place}{hiddenPlace}</span>}
+        <span className="mt-1 block text-sm"><GivenWhatsApp b={b} /></span>
       </button>
     );
   }
@@ -285,7 +308,8 @@ export function BookingCard({
         <div>
           <div className="font-display text-xl text-vanilla">{b.guest_name}</div>
           <a href={`mailto:${b.guest_email}`} className="text-xs text-champagne hover:underline">{b.guest_email}</a>
-          {b.guest_phone && <div className="text-xs text-vanilla/70 mt-0.5">{b.guest_phone}</div>}
+          <div className="mt-1 text-sm">{number ? <WhatsAppLink b={b} number={number} /> : <GivenWhatsApp b={b} />}</div>
+          {!number && b.guest_phone && <div className="text-xs text-vanilla/70 mt-0.5">{b.guest_phone}</div>}
         </div>
         <BookingStatusBadge status={b.status} />
       </div>
