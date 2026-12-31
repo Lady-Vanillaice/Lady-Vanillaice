@@ -95,6 +95,8 @@ export const updateBookingAccounting = createServerFn({ method: "POST" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { activateDeferredBooking } = await import("./deferred-booking.server");
       await activateDeferredBooking(supabaseAdmin, data.id, context.userId);
+      const { linkBookingToDaySlot } = await import("./slot-sync.server");
+      await linkBookingToDaySlot(supabaseAdmin, data.id);
     }
 
     // Abgesagt oder „Neuer Termin“: Die Zeit taucht sofort wieder im Kalender auf.

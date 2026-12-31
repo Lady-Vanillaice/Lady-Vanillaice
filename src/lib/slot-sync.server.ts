@@ -263,3 +263,60 @@ export async function releaseAllCancelledHiddenSlots(db: Db) {
   }
   return released;
 }
+
+// Anfragen ohne ausgewähltes Zeitfenster (freies Formular /buchung) hängen an
+// keinem Kalendertag, deshalb sieht der Kalender sie nicht. Beim Reservieren
+// oder Bestätigen wird die Anfrage hier an das passende offene Zeitfenster des
+// Tages gehängt. Belegt wird dann nur ihre eigene Uhrzeit, nicht das Zeitfenster.
+export async function linkBookingToDaySlot(db: Db, bookingId: string) {
+  const { data: booking, error } = await db
+    .from("bookings")
+    .select("id, slot_id, status, requested_start, duration_minutes")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!booking || booking.slot_id || !booking.requested_start || !booking.duration_minutes) return null;
+  if (!["waiting_deposit", "confirmed"].includes(booking.status)) return null;
+  const startMs = new Date(booking.requested_start).getTime();
+  const endMs = startMs + booking.duration_minutes * 60_000;
+  if (endMs <= Date.now()) return null;
+
+  const dayMs = 24 * 60 * 60_000;
+  const { data: slots, error: slotsErr } = await db
+    .from("availability_slots")
+    .select("id, starts_at, ends_at")
+    .eq("status", "open")
+    .eq("is_hidden", false)
+    .eq("is_content_shoot", false)
+    .lt("starts_at", new Date(endMs + dayMs).toISOString())
+    .gt("ends_at", new Date(startMs - dayMs).toISOString());
+  if (slotsErr) throw new Error(slotsErr.message);
+  const slotId = pickDaySlot((slots ?? []) as DaySlot[], startMs, endMs);
+  if (!slotId) return null;
+
+  const { error: linkErr } = await db
+    .from("bookings")
+    .update({ slot_id: slotId })
+    .eq("id", bookingId)
+    .is("slot_id", null);
+  if (linkErr) throw new Error(linkErr.message);
+  return slotId;
+}
+
+type DaySlot = { id: string; starts_at: string; ends_at: string };
+
+// Zuerst das Zeitfenster mit der größten Überschneidung, sonst das zeitlich
+// nächste, das am selben Berliner Tag beginnt.
+export function pickDaySlot(slots: DaySlot[], startMs: number, endMs: number): string | null {
+  const day = berlinDay(new Date(startMs).toISOString());
+  const ranked = slots
+    .map((slot) => ({
+      id: slot.id,
+      sameDay: berlinDay(slot.starts_at) === day,
+      // Positiv = Überschneidung, negativ = Abstand.
+      overlap: Math.min(endMs, new Date(slot.ends_at).getTime()) - Math.max(startMs, new Date(slot.starts_at).getTime()),
+    }))
+    .filter((slot) => slot.sameDay || slot.overlap > 0)
+    .sort((a, b) => b.overlap - a.overlap);
+  return ranked[0]?.id ?? null;
+}

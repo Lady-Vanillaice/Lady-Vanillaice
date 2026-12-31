@@ -1020,7 +1020,7 @@ const depositDateMut = useMutation({
             {booking.status === "waiting_deposit" && !booking.slot_id && (
               <div className="mb-4 border border-champagne/40 bg-champagne/[0.06] p-3 text-xs leading-relaxed text-vanilla/80">
                 <Hourglass size={12} className="inline mr-1 text-champagne" />
-                <strong className="text-champagne">Anzahlung offen</strong> — dieser Termin ist noch <strong>nicht im Kalender blockiert</strong>. Trage bei der Zahlung das Datum ein und tippe dann auf „Anzahlung eingegangen“.
+                <strong className="text-champagne">Anzahlung offen</strong> — dieser Termin ist noch <strong>nicht im Kalender blockiert</strong>, weil an diesem Tag kein offenes Zeitfenster eingetragen ist. Trage bei der Zahlung das Datum ein und tippe dann auf „Anzahlung eingegangen“.
                 <button type="button" onClick={() => openTab("payment")} className="mt-2 block text-champagne underline underline-offset-4">Zur Zahlung</button>
               </div>
             )}
@@ -1760,7 +1760,7 @@ const depositDateMut = useMutation({
                     {reminderMut.isPending ? "Sende…" : "Zahlungserinnerung senden"}
                   </button>
                 )}
-                {(booking.anzahlung || 0) > 0 && !booking.anzahlung_paid && (booking.status === "confirmed" || (booking.status === "waiting_deposit" && !booking.slot_id)) && (
+                {(booking.anzahlung || 0) > 0 && !booking.anzahlung_paid && (booking.status === "confirmed" || booking.status === "waiting_deposit") && (
                   <button
                     type="button"
                     disabled={depositPaidMut.isPending || !anzahlungPaidDate}
@@ -1770,7 +1770,7 @@ const depositDateMut = useMutation({
                       const internalEmail = /@intern\.local$/i.test(booking.guest_email ?? "");
                       const question = [
                         "Anzahlung als eingegangen markieren?",
-                        deferred ? "Der Termin wird jetzt im Kalender blockiert." : null,
+                        deferred ? "Der Termin wird jetzt im Kalender blockiert." : booking.status === "waiting_deposit" ? "Der Termin ist dann fest bestätigt." : null,
                         internalEmail ? null : "Der Gast bekommt die finale Bestätigung mit Hinweis auf den Restbetrag vor Ort.",
                       ].filter(Boolean).join(" ");
                       if (confirm(question)) {

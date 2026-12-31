@@ -93,8 +93,11 @@ export const updateBookingSchedule = createServerFn({ method: "POST" })
           starts_at: requestedStart.toISOString(),
           ends_at: requestedEnd.toISOString(),
         });
+        return { ok: true, slot_id: null };
       }
-      return { ok: true, slot_id: null };
+      // Reservierte Anfrage ohne Zeitfenster: neue Uhrzeit im Kalender belegen.
+      const { linkBookingToDaySlot } = await import("./slot-sync.server");
+      return { ok: true, slot_id: await linkBookingToDaySlot(supabaseAdmin, data.id) };
     }
 
     const { data: blockers, error: blockersErr } = await supabaseAdmin

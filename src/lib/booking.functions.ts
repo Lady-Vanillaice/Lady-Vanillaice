@@ -396,6 +396,13 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
       await activateDeferredBooking(deferredDb, data.id, context.userId);
     }
 
+    // Anfrage ohne Zeitfenster reserviert oder bestätigt: Uhrzeit im Kalender belegen.
+    if (!booking.slot_id && (data.status === "confirmed" || data.status === "waiting_deposit")) {
+      const { supabaseAdmin: linkDb } = await import("@/integrations/supabase/client.server");
+      const { linkBookingToDaySlot } = await import("./slot-sync.server");
+      await linkBookingToDaySlot(linkDb, data.id);
+    }
+
     // A reserved/confirmed booking blocks only its requested hours via the
     // bookings row. The availability window itself stays open so other hours
     // on the same day remain bookable.
@@ -1260,6 +1267,14 @@ export const markDepositPaid = createServerFn({ method: "POST" })
 })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
+
+    // Reservierung bezahlt: fest bestätigt, sonst liefe die Reservierung nach 24 Std. ab.
+    const { error: confirmErr } = await context.supabase
+      .from("bookings")
+      .update({ status: "confirmed" })
+      .eq("id", data.id)
+      .eq("status", "waiting_deposit");
+    if (confirmErr) throw new Error(confirmErr.message);
 
     // Ohne echte E-Mail-Adresse (manuell eingetragen) keine Bestätigungsmail.
     if (/@intern\.local$/i.test(booking.guest_email ?? "")) {
