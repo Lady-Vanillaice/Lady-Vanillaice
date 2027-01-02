@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appointmentUrlFor, bookingStart, loadAppointmentBooking } from "./appointment-page.server";
+import { missingShareInfo } from "./customer-profile-share.server";
 import { firstName, isFixedUpcoming, realEmail } from "./countdown-share";
 
 export async function isBookingFixed(db: SupabaseClient, bookingId: string): Promise<boolean> {
@@ -40,6 +41,7 @@ export async function sendCountdownMail(db: SupabaseClient, bookingId: string): 
         wishDate: new Date(start).toLocaleString("de-DE", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Berlin" }) + " Uhr",
         duration: booking.duration ?? undefined,
         appointmentUrl,
+        missingInfo: await missingShareInfo(db, booking),
       },
       idempotencyKey: `countdown-${bookingId}-${start}`,
       metadata: mark,

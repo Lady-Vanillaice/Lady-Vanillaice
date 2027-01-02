@@ -278,6 +278,13 @@ async function loadAppointmentUrl(bookingId: string) {
   return appointmentUrlFor(supabaseAdmin as any, bookingId);
 }
 
+/** Vorlieben, Tabus, Safeword: was der Kunde auf der Termin-Seite noch eintragen soll. */
+async function loadMissingInfo(bookingId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { missingShareInfoFor } = await import("./customer-profile-share.server");
+  return missingShareInfoFor(supabaseAdmin as any, bookingId);
+}
+
 /** Anfahrt (z. B. Royal Suite) für Bestätigungs-Mails, nur bei festem Termin. */
 async function loadArrival(bookingId: string, note?: string | null, justPaid = false) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -457,6 +464,7 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
             restAmount,
             priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
             appointmentUrl: await loadAppointmentUrl(booking.id),
+            missingInfo: await loadMissingInfo(booking.id),
             arrival: depositPending ? undefined : await loadArrival(booking.id, data.confirmation_note),
             confirmationNote: data.confirmation_note?.trim() ? data.confirmation_note.trim() : undefined,
             depositPending,
@@ -771,6 +779,7 @@ export const sendPersonalMessage = createServerFn({ method: "POST" })
         includeDepositInfo: data.includeDepositInfo,
         ...amounts,
         appointmentUrl: await loadAppointmentUrl(data.id),
+        missingInfo: await loadMissingInfo(data.id),
         depositPartnerName: data.depositPartnerName ?? undefined,
         depositPartnerEmail: data.depositPartnerEmail ?? undefined,
         depositPartnerAmount: typeof data.depositPartnerAmount === "number"
@@ -823,6 +832,7 @@ export const previewPersonalMessage = createServerFn({ method: "POST" })
         includeDepositInfo: data.includeDepositInfo,
         ...amounts,
         appointmentUrl: await loadAppointmentUrl(data.id),
+        missingInfo: await loadMissingInfo(data.id),
         depositPartnerName: data.depositPartnerName ?? undefined,
         depositPartnerEmail: data.depositPartnerEmail ?? undefined,
         depositPartnerAmount: typeof data.depositPartnerAmount === "number"
@@ -1337,6 +1347,7 @@ export const markDepositPaid = createServerFn({ method: "POST" })
           restAmount,
           priceItems: await loadPriceItems(context.supabase, booking.id, totalAmount),
           appointmentUrl: await loadAppointmentUrl(booking.id),
+            missingInfo: await loadMissingInfo(booking.id),
           arrival: await loadArrival(booking.id, booking.confirmation_note, true),
           confirmationNote: booking.confirmation_note?.trim() ? booking.confirmation_note.trim() : undefined,
           depositPending: false,

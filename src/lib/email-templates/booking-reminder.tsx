@@ -1,5 +1,6 @@
 import React from 'react'
 import { Body, Container, Head, Heading, Hr, Html, Preview, Section, Text } from '@react-email/components'
+import type { MissingInfo } from '../countdown-share'
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
@@ -8,6 +9,7 @@ import { ArrivalInfo } from './arrival-info'
 interface Props {
   lang?: EmailLang
   appointmentUrl?: string
+  missingInfo?: MissingInfo
   guestName?: string
   wishDate?: string
   duration?: string
@@ -17,7 +19,7 @@ interface Props {
   session?: string
 }
 
-const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, session, appointmentUrl, arrival }: Props) => (
+const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, session, appointmentUrl, missingInfo, arrival }: Props) => (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>{t(lang, 'Erinnerung an deinen Termin morgen bei Lady Vanilla Ice.', 'Reminder of your appointment tomorrow with Lady Vanilla Ice.')}</Preview>
@@ -36,7 +38,7 @@ const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, ses
           {session ? <Text style={row}><strong style={label}>Session:</strong> {session}</Text> : null}
         </Section>
         <ArrivalInfo arrival={arrival} lang={lang} />
-        <AppointmentLink url={appointmentUrl} lang={lang} />
+        <AppointmentLink url={appointmentUrl} lang={lang} missing={missingInfo} />
         <Text style={p}>{t(lang, 'Bitte sei pünktlich, aber nicht zu früh. Falls sich bei deiner Anreise etwas ändert, gib mir bitte kurz Bescheid.', 'Please be on time, but not too early. If anything changes with your journey, please let me know.')}</Text>
         <Text style={signature}>— Lady Vanilla Ice</Text>
       </Container>

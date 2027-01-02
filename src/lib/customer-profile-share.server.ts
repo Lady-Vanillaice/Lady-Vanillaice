@@ -15,6 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { appointmentStore, readStoredJson } from "./appointment-page.server";
 import { combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
 import { cleanShared, formText, isOwnForm, replaceFormSection, SHARE_FIELDS, SHARE_LABEL, textParts, type ShareField, type ShareValues } from "./customer-profile-share";
+import type { MissingInfo } from "./countdown-share";
 import { addDetectedWishes } from "./special-wishes";
 
 const RELEASE_SLUG = "profil-freigaben";
@@ -162,6 +163,30 @@ export async function requestShareChange(db: SupabaseClient, booking: Booking, i
 export async function adminShareView(db: SupabaseClient, booking: Booking) {
   const { note, current, visible, hidden, pending } = await loadShare(db, booking, true);
   return { current, visible, hidden, pending, customer: note?.pseudonym ?? null, isNew: !note };
+}
+
+/**
+ * Was noch fehlt, für den Hinweis in den Nachrichten mit dem Countdown-Link. Verborgene Texte zählen als eingetragen,
+ * ebenso was er gerade zur Bestätigung geschickt hat. Wirft nie: Im Zweifel geht die Nachricht ohne Hinweis raus.
+ */
+export async function missingShareInfo(db: SupabaseClient, booking: Booking): Promise<MissingInfo> {
+  try {
+    const bucket = await store(db);
+    const [pending, state] = await Promise.all([
+      readStoredJson<Pending>(bucket, pendingPath(booking.id)),
+      readStoredJson<State>(bucket, statePath(booking.id)),
+    ]);
+    const current = noteValues(await findNote(db, booking, state, true));
+    return SHARE_FIELDS.filter((f) => !(current[f] || pending?.fields[f] || formText(booking.message, f)));
+  } catch (error) {
+    console.error("Fehlende Angaben nicht lesbar", error);
+    return [];
+  }
+}
+
+export async function missingShareInfoFor(db: SupabaseClient, bookingId: string): Promise<MissingInfo> {
+  const { data } = await db.from("bookings").select("id, guest_name, guest_email, message").eq("id", bookingId).maybeSingle();
+  return data ? missingShareInfo(db, data as unknown as Booking) : [];
 }
 
 export type ShareTodo = { id: string; guestName: string; at: string };

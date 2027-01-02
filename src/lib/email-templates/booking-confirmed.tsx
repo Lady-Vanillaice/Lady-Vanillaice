@@ -10,6 +10,7 @@ import {
   Section,
   Text,
 } from '@react-email/components'
+import type { MissingInfo } from '../countdown-share'
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
@@ -21,6 +22,7 @@ import { PAYPAL_ADDRESS } from '../payment-link'
 interface Props {
   lang?: EmailLang
   appointmentUrl?: string
+  missingInfo?: MissingInfo
   guestName?: string
   wishDate?: string
   duration?: string
@@ -42,7 +44,7 @@ interface Props {
   depositPartnerPayment?: string
 }
 
-const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl, arrival, payUrl, payAmount }: Props) => (
+const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, totalAmount, depositAmount, restAmount, confirmationNote, depositPending, depositPaid, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, priceItems, appointmentUrl, missingInfo, arrival, payUrl, payAmount }: Props) => (
   <Html lang={lang ?? 'de'} dir="ltr">
     <Head />
     <Preview>
@@ -144,7 +146,7 @@ const Email = ({ lang, guestName, wishDate, duration, studio, studioAddress, tot
         </Section>
 
         <ArrivalInfo arrival={arrival} lang={lang} />
-        <AppointmentLink url={appointmentUrl} lang={lang} pending={depositPending && !depositPaid} />
+        <AppointmentLink url={appointmentUrl} lang={lang} pending={depositPending && !depositPaid} missing={missingInfo} />
 
         <Hr style={hr} />
 

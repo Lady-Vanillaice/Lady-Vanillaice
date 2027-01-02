@@ -9,6 +9,7 @@ import type { CustomerLanguage } from "./customer-language";
 import type { ContactWay } from "./customer-contact";
 import { customerContact } from "./customer-contact.server";
 import { customerLanguage } from "./customer-language.server";
+import { missingShareInfo } from "./customer-profile-share.server";
 import { countdownWhatsappText, isFixedUpcoming, isFromJolie, realEmail, whatsappNumber } from "./countdown-share";
 
 export type CountdownTodo = { id: string; guestName: string; start: string; phone: string; shareText: string; lang: CustomerLanguage; way: ContactWay };
@@ -36,7 +37,7 @@ export async function listCountdownTodos(db: SupabaseClient): Promise<CountdownT
     return {
       id: b.id, guestName, start, lang, way,
       phone: whatsappNumber(b.guest_phone, b.message),
-      shareText: countdownWhatsappText(guestName, start, true, appointmentUrl(page.token), lang),
+      shareText: countdownWhatsappText(guestName, start, true, appointmentUrl(page.token), lang, await missingShareInfo(db, b)),
     };
   }));
   return todos.filter((t): t is CountdownTodo => Boolean(t));

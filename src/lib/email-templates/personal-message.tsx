@@ -11,6 +11,7 @@ import {
   Section,
   Text,
 } from '@react-email/components'
+import type { MissingInfo } from '../countdown-share'
 import type { TemplateEntry } from './registry'
 import { hello, t, type EmailLang } from './lang'
 import { AppointmentLink } from './appointment-link'
@@ -20,6 +21,7 @@ import { boldHeadline, depositHello, depositText } from '../personal-message-tex
 interface Props {
   lang?: EmailLang
   appointmentUrl?: string
+  missingInfo?: MissingInfo
   guestName?: string
   message?: string
   depositAmount?: string
@@ -46,7 +48,7 @@ const WHATSAPP_LINK = 'https://wa.me/4915170568230'
 const withBold = (text: string) =>
   text.split(/\*([^*\n]+)\*/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
 
-const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, appointmentUrl, payUrl, payAmount }: Props) => {
+const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, depositPartnerEmail, depositPartnerAmount, depositPartnerPayment, includeDepositInfo = false, appointmentUrl, missingInfo, payUrl, payAmount }: Props) => {
   const deposit = depositText(lang, depositAmount, Boolean(depositPartnerName || depositPartnerAmount || depositPartnerPayment || depositPartnerEmail), { url: payUrl, amount: payAmount })
   return (
   <Html lang={lang ?? 'de'} dir="ltr">
@@ -97,7 +99,7 @@ const Email = ({ lang, guestName, message, depositAmount, depositPartnerName, de
           </>
         ) : null}
 
-        <AppointmentLink url={appointmentUrl} lang={lang} pending={includeDepositInfo} />
+        <AppointmentLink url={appointmentUrl} lang={lang} pending={includeDepositInfo} missing={missingInfo} />
 
         <Hr style={hr} />
 

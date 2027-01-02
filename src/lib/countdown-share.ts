@@ -39,30 +39,49 @@ export function firstName(name: string | null | undefined): string {
   return plain.split(" ")[0] || full;
 }
 
-export function countdownWhatsappText(name: string, start: string | null, fixed: boolean, url: string, lang: CustomerLanguage = "de"): string {
+/** Was der Kunde auf der Termin-Seite noch eintragen soll. */
+export type MissingInfo = ("vorlieben" | "tabus" | "safeword")[];
+
+/** Satz für WhatsApp, SMS und E-Mail. Fehlt nichts, bleibt er weg. */
+export function missingInfoText(missing: MissingInfo | null | undefined, lang: CustomerLanguage = "de"): string | null {
+  if (!missing?.length) return null;
+  const words = lang === "en"
+    ? { vorlieben: "your preferences", tabus: "your taboos", safeword: "your safeword" }
+    : { vorlieben: "deine Vorlieben", tabus: "deine Tabus", safeword: "dein Safeword" };
+  const list = missing.map((field) => words[field]);
+  const text = list.length > 1 ? `${list.slice(0, -1).join(", ")} ${lang === "en" ? "and" : "und"} ${list.at(-1)}` : list[0];
+  return lang === "en"
+    ? `I still need ${text} from you. Please enter this on the same page.`
+    : `Mir ${list.length > 1 || missing[0] !== "safeword" ? "fehlen" : "fehlt"} noch ${text}. Trag das bitte auf derselben Seite ein.`;
+}
+
+export function countdownWhatsappText(name: string, start: string | null, fixed: boolean, url: string, lang: CustomerLanguage = "de", missing?: MissingInfo): string {
+  const ask = missingInfoText(missing, lang);
   if (lang === "en") {
     const helloEn = `Hello ${firstName(name)}`.trim();
     const link = `${url}?lang=en`;
     const whenEn = start
       ? new Date(start).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })
       : null;
-    if (!fixed) return `${helloEn}, here is your appointment page with a countdown and everything you still need to do: ${link}`;
+    if (!fixed) return `${helloEn}, here is your appointment page with a countdown and everything you still need to do: ${link}${ask ? `\n\n${ask}` : ""}`;
     return [
       `${helloEn},`,
       `your appointment is set${whenEn ? `: ${whenEn}` : ""}. ⏳ Your countdown starts now, and you may already look forward to me.`,
       `Here you can see how much longer you have to wait and what you need to do until then:\n${link}`,
+      ask,
       "Lady Vanilla Ice",
-    ].join("\n\n");
+    ].filter(Boolean).join("\n\n");
   }
   const hello = `Hallo ${firstName(name)}`.trim();
   const when = start
     ? new Date(start).toLocaleString("de-DE", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }) + " Uhr"
     : null;
-  if (!fixed) return `${hello}, hier ist deine Termin-Seite mit Countdown und allem, was du noch erledigen musst: ${url}`;
+  if (!fixed) return `${hello}, hier ist deine Termin-Seite mit Countdown und allem, was du noch erledigen musst: ${url}${ask ? `\n\n${ask}` : ""}`;
   return [
     `${hello},`,
     `dein Termin steht fest${when ? `: ${when}` : ""}. ⏳ Ab jetzt läuft dein Countdown, und du darfst dich schon auf mich freuen.`,
     `Hier siehst du, wie lange du noch warten musst und was du bis dahin erledigen sollst:\n${url}`,
+    ask,
     "Lady Vanilla Ice",
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
 }

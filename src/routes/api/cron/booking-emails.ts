@@ -130,6 +130,7 @@ export const Route = createFileRoute("/api/cron/booking-emails")({
               templateData: {
                 ...common,
                 appointmentUrl: await appointmentUrlFor(supabaseAdmin as any, booking.id),
+                missingInfo: await (await import("@/lib/customer-profile-share.server")).missingShareInfoFor(supabaseAdmin as any, booking.id),
                 arrival: (await arrivalForBooking(supabaseAdmin as any, { ...booking, slot })) ?? undefined,
               },
               idempotencyKey: `booking-reminder-24h-${booking.id}`,

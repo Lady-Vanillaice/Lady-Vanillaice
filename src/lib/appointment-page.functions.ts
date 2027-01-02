@@ -253,6 +253,9 @@ async function adminView(db: any, bookingId: string) {
   const { way, email } = await customerContact(db, { phone: booking.guest_phone, message: booking.message, email: booking.guest_email });
   const url = pages.appointmentUrl(page.token);
   const fixedUpcoming = share.isFixedUpcoming(booking);
+  const missing = view.phase === "fixed" || view.phase === "reserved"
+    ? await (await import("./customer-profile-share.server")).missingShareInfo(db, booking)
+    : [];
   return {
     url,
     guestName: view.guestName,
@@ -260,7 +263,7 @@ async function adminView(db: any, bookingId: string) {
     phone: share.whatsappNumber(booking.guest_phone, booking.message),
     fixedUpcoming,
     linkSent: pages.linkSent(page, view.start),
-    shareText: share.countdownWhatsappText(view.guestName, view.start, fixedUpcoming, url, lang),
+    shareText: share.countdownWhatsappText(view.guestName, view.start, fixedUpcoming, url, lang, missing),
     lang,
     way,
     email,

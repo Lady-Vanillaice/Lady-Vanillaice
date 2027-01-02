@@ -3,11 +3,12 @@
  * Gleicher Inhalt wie email-templates/personal-message.tsx: Ändert sich dort ein Satz, hier mitziehen.
  */
 import { hello, t, type EmailLang } from "./email-templates/lang";
+import { missingInfoText, type MissingInfo } from "./countdown-share";
 import { PAYPAL_ADDRESS } from "./payment-link";
 
 /** Angaben wie für die E-Mail, schon mit localizeGuestData übersetzt. */
 type Data = {
-  lang?: EmailLang; guestName?: string; message?: string; appointmentUrl?: string; includeDepositInfo?: boolean;
+  lang?: EmailLang; guestName?: string; message?: string; appointmentUrl?: string; missingInfo?: MissingInfo; includeDepositInfo?: boolean;
   depositAmount?: string;
   /** PayPal-Link und der Betrag, der dort eingetragen ist. */
   payUrl?: string; payAmount?: string;
@@ -94,8 +95,9 @@ export function personalMessageText(d: Data, bold: boolean): string {
       d.includeDepositInfo ? countdownPending(lang) : t(lang,
         "Freu dich schon auf mich: Hier siehst du, wie lange du noch warten musst, dazu Uhrzeit, Ort und alles, was du bis dahin erledigen sollst. Dort kannst du mir auch schreiben und deinen Termin am Vortag bestätigen.",
         "Start looking forward to me: here you can see how much longer you have to wait, plus the time, the place and everything you need to do until then. You can also write to me there and confirm your appointment the day before."),
+      missingInfoText(d.missingInfo, lang),
       d.appointmentUrl,
-    ].join("\n"));
+    ].filter(Boolean).join("\n"));
   }
   if (!d.includeDepositInfo) parts.push(t(lang,
     "Wenn du noch Fragen hast oder vorab etwas mit mir besprechen möchtest, schreib mir einfach hier.",
