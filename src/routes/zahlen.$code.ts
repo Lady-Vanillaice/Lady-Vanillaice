@@ -77,14 +77,30 @@ export const Route = createFileRoute("/zahlen/$code")({
           if (PREVIEW_BOT.test(request.headers.get("user-agent") ?? "")) return page("share", lang);
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const returnUrl = `https://www.lady-vanillaice.com/zahlen/${params.code}?danke=1${lang === "en" ? "&lang=en" : ""}`;
+          const toPaypal = (amount: number | null) =>
+            new Response(null, { status: 302, headers: { ...HEADERS, Location: paypalCheckoutUrl({ amount, returnUrl }) } });
+
+          // Restbetrag nach einer Absage am selben Tag: gilt nur, solange die Stornierung besteht und etwas offen ist.
+          if (payment.kind === "rest") {
+            const { appointmentStore, loadAppointmentBooking, readStoredJson } = await import("@/lib/appointment-page.server");
+            const { activeCancel, bookingMoney, cancelDue } = await import("@/lib/appointment-cancel.server");
+            const cancelledBooking = await loadAppointmentBooking(supabaseAdmin, payment.bookingId);
+            if (!cancelledBooking) return page("gone", lang, 404);
+            if (bookingMoney(cancelledBooking).restPaid) return page("paid", lang);
+            const store = await appointmentStore(supabaseAdmin, false);
+            const saved = store ? await readStoredJson<any>(store, `booking/${payment.bookingId}.json`) : null;
+            const due = cancelDue(activeCancel(saved, cancelledBooking), cancelledBooking);
+            return due > 0 ? toPaypal(payment.amount === null ? null : due) : page("gone", lang);
+          }
+
           const { data: booking, error } = await supabaseAdmin
             .from("bookings").select("status, anzahlung_paid, anzahlung_paid_at").eq("id", payment.bookingId).maybeSingle();
           if (error) throw new Error(error.message);
           if (booking?.anzahlung_paid || booking?.anzahlung_paid_at) return page("paid", lang);
           if (!booking || ["declined", "cancelled"].includes(booking.status)) return page("gone", lang, booking ? 200 : 404);
 
-          const returnUrl = `https://www.lady-vanillaice.com/zahlen/${params.code}?danke=1${lang === "en" ? "&lang=en" : ""}`;
-          return new Response(null, { status: 302, headers: { ...HEADERS, Location: paypalCheckoutUrl({ amount: payment.amount, returnUrl }) } });
+          return toPaypal(payment.amount);
         } catch (error) {
           console.error("Zahlungslink fehlgeschlagen", error);
           return page("error", lang, 503);

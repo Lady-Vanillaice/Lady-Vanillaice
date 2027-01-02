@@ -40,6 +40,7 @@ import { MessageAppButton, MessageAppPreview } from "@/components/admin/personal
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { firstName, whatsappNumber } from "@/lib/countdown-share";
 import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, onHoldText, studioShortName } from "@/lib/customer-texts";
+import { CancellationNotice } from "@/components/admin/cancellations";
 import { AppointmentBadges, AppointmentPanel, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
 import { FoldCard, SAVE_BUTTON } from "@/components/admin/fold-card";
@@ -985,6 +986,8 @@ const depositDateMut = useMutation({
               </div>
             );
           })()}
+
+          <CancellationNotice bookingId={id} />
 
           {customerSpecialRules?.trim() && (
             <aside className="mb-6 border border-champagne/40 bg-champagne/10 p-4 sm:p-5" role="note">

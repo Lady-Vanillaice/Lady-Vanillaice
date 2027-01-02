@@ -120,6 +120,47 @@ export const updateAppointmentTask = createServerFn({ method: "POST" })
     return pageView(ctx);
   });
 
+/** Kunde: Termin selbst stornieren. expected = die Regel, die er beim Bestätigen gesehen hat. */
+export const cancelAppointment = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({
+      token: tokenSchema,
+      lang: langSchema,
+      expected: z.enum(["free", "credit", "forfeit", "full"]),
+      expectedDue: z.number().min(0),
+    }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const en = data.lang === "en";
+    const { enforceRateLimit } = await import("./rate-limit.server");
+    await enforceRateLimit("termin-storno", 10, 60, data.lang);
+    const ctx = await openPage(data.token, data.lang);
+    if (!ctx) throw new Error(en ? "This link is not valid." : "Dieser Link ist nicht gültig.");
+    const view = await ctx.pages.buildAppointmentView(ctx.db, ctx.page, ctx.booking);
+    // Zweimal getippt: schon storniert.
+    if (view.cancelled) return pageView(ctx);
+    if (!view.cancel) throw new Error(en ? "This appointment can't be cancelled here any more. Please write to me." : "Dieser Termin lässt sich hier nicht mehr stornieren. Bitte schreib mir.");
+    const due = view.cancel.outcome === "full" ? view.cancel.due : 0;
+    if (view.cancel.outcome !== data.expected || due !== data.expectedDue) {
+      throw new Error(en ? "The terms have changed in the meantime. Please reload the page and check again." : "Die Bedingungen haben sich inzwischen geändert. Bitte lade die Seite neu und schau noch einmal.");
+    }
+    const cancel = await import("./appointment-cancel.server");
+    const start = ctx.pages.bookingStart(ctx.booking)!;
+    if (!(await cancel.cancelByCustomer(ctx.db, ctx.page, ctx.booking, data.expected))) {
+      throw new Error(en ? "That didn't work. Please reload the page and try again." : "Das hat nicht geklappt. Bitte lade die Seite neu und versuch es noch einmal.");
+    }
+    const { cancelSummary } = await import("./cancellation-rules");
+    const { rule, detail } = cancelSummary({ outcome: data.expected, paid: view.cancel.paid, due });
+    const { sendAdminPush } = await import("./push-notifications.server");
+    await sendAdminPush({
+      title: `${view.guestName} hat storniert`,
+      body: `${new Date(start).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })} Uhr. ${rule}. ${detail}${view.isDuo ? " Duo: Sag bitte auch deiner Kollegin Bescheid." : ""}`,
+      url: "/admin",
+      tag: `storno:${ctx.page.bookingId}`,
+    });
+    return pageView(ctx);
+  });
+
 /** Chat zum Termin holen oder neu anlegen (z. B. wenn der alte nach 3 Monaten gelöscht wurde). */
 async function ensureChat(db: any, page: any, booking: any, lang: "de" | "en") {
   const { chatBucket, readChat, newChat } = await import("./chat.server");
@@ -171,6 +212,8 @@ async function adminView(db: any, bookingId: string) {
   const { way, email } = await customerContact(db, { phone: booking.guest_phone, message: booking.message, email: booking.guest_email });
   const url = pages.appointmentUrl(page.token);
   const fixedUpcoming = share.isFixedUpcoming(booking);
+  const cancel = await import("./appointment-cancel.server");
+  const cancelled = cancel.activeCancel(page, booking);
   return {
     url,
     guestName: view.guestName,
@@ -189,6 +232,7 @@ async function adminView(db: any, bookingId: string) {
     tasks: view.tasks,
     shower: view.shower,
     extraTasks: page.extraTasks,
+    cancellation: cancelled && cancel.adminCancelView(cancelled, booking),
     chatId: chat?.id ?? null,
     messages: messageView(chat),
     unread: (chat?.messages ?? []).filter((m) => m.from === "visitor" && (!chat?.adminSeenAt || m.at > chat.adminSeenAt)).length,
@@ -207,6 +251,25 @@ export const getCountdownTodos = createServerFn({ method: "GET" })
     const db = await adminDb(context);
     const { listCountdownTodos } = await import("./countdown-todo.server");
     return listCountdownTodos(db);
+  });
+
+/** Startseite: Kunden, die selbst storniert haben. */
+export const getCancellations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context);
+    const { listCancellations } = await import("./appointment-cancel.server");
+    return listCancellations(db);
+  });
+
+/** Karte von der Startseite nehmen. Die Stornierung selbst bleibt. */
+export const dismissCancellation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    await (await import("./appointment-cancel.server")).dismissCancellation(db, data.id);
+    return { ok: true };
   });
 
 /** Haken „ist geschickt“ (oder zurücknehmen). Nach dem Umplanen zählt er nicht mehr. */
