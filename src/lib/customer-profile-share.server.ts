@@ -198,7 +198,7 @@ export async function listSharePending(db: SupabaseClient): Promise<ShareTodo[]>
   if (error) throw new Error("Die Änderungswünsche konnten nicht geladen werden.");
   const ids = (data ?? []).filter((f) => f.name.endsWith(".json")).map((f) => f.name.replace(/\.json$/, ""));
   if (!ids.length) return [];
-  const { data: rows, error: rowError } = await db.from("bookings").select("id, guest_name").in("id", ids);
+  const { data: rows, error: rowError } = await db.from("bookings").select("id, guest_name").in("id", ids).in("status", ["confirmed", "waiting_deposit"]);
   if (rowError) throw new Error(rowError.message);
   const at = new Map((data ?? []).map((f) => [f.name.replace(/\.json$/, ""), String(f.updated_at ?? f.created_at ?? "")]));
   return (rows ?? []).map((r: any) => ({ id: r.id, guestName: String(r.guest_name ?? ""), at: at.get(r.id) ?? "" }));

@@ -80,7 +80,8 @@ export const journalPosts: JournalPost[] = [
         type: "ul",
         items: [
           "Bis 48 Stunden vor dem Termin: Deine Anzahlung bleibt erhalten und wird einmalig auf einen neuen Termin angerechnet.",
-          "Weniger als 48 Stunden vorher, bei Nichterscheinen oder mehr als 20 Minuten Verspätung: Der gesamte vereinbarte Tribut ist zu zahlen. Deine Anzahlung wird darauf angerechnet.",
+          "Weniger als 48 Stunden vorher: Deine Anzahlung verfällt.",
+          "Am Tag des Termins, bei Nichterscheinen oder mehr als 20 Minuten Verspätung: Der gesamte vereinbarte Tribut ist zu zahlen. Deine Anzahlung wird darauf angerechnet.",
           "Rückerstattung: Eine Auszahlung der Anzahlung ist ausgeschlossen.",
         ],
       },

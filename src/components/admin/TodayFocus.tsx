@@ -1,3 +1,4 @@
+import { CancellationReminder } from "@/components/admin/cancellations";
 import { PartnerConfirmReminder } from "@/components/admin/partner-confirm";
 import { PrepTodayReminder } from "@/components/admin/prep-today-reminder";
 import { ProfileChangeReminder } from "@/components/admin/profile-share";
@@ -83,6 +84,7 @@ export function TodayFocus() {
   const tile = "block border bg-card p-4 transition hover:border-champagne/70";
   return (
     <div className="mb-6 grid gap-3 sm:grid-cols-2">
+      <CancellationReminder />
       <PartnerConfirmReminder />
       <PrepTodayReminder />
       <ProfileChangeReminder />

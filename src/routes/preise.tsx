@@ -307,8 +307,12 @@ function Preise() {
                     "Up to 48 hours before the appointment: the deposit is retained and can be credited once to a new appointment."
                   )}</li>
                   <li>{tr(
-                    "Bei Absagen unter 48 Stunden, bei Nichterscheinen oder Verspätung ab 20 Minuten: Der gesamte vereinbarte Tribut ist zu zahlen. Deine Anzahlung wird darauf angerechnet.",
-                    "For cancellations within 48 hours, no-shows or arriving more than 20 minutes late: the full agreed tribute is payable. Your deposit is credited towards it."
+                    "Weniger als 48 Stunden vor Termin: Die Anzahlung verfällt.",
+                    "Less than 48 hours before the appointment: the deposit is forfeited."
+                  )}</li>
+                  <li>{tr(
+                    "Bei Absage am Tag des Termins, bei Nichterscheinen oder Verspätung ab 20 Minuten: Der gesamte vereinbarte Tribut ist zu zahlen. Deine Anzahlung wird darauf angerechnet.",
+                    "For cancellations on the day of the appointment, no-shows or arriving more than 20 minutes late: the full agreed tribute is payable. Your deposit is credited towards it."
                   )}</li>
                   <li>{tr(
                     "Eine Rückerstattung ist grundsätzlich ausgeschlossen.",

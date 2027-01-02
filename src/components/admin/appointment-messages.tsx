@@ -13,7 +13,7 @@ import { markAdminChatRead } from "@/lib/chat.functions";
 const when = (iso: string) =>
   new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(iso));
 
-function useAppointment(bookingId: string) {
+export function useAppointment(bookingId: string) {
   const load = useServerFn(getAdminAppointment);
   return useQuery({
     queryKey: ["admin-appointment", bookingId],

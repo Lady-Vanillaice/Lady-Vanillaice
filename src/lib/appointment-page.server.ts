@@ -9,6 +9,8 @@ import { parseSessionType } from "./session-type";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDaysToKey, berlinDayKey } from "./berlin-day";
 import { realLocation } from "./slot-location";
+import { activeCancel, bookingMoney, cancelDue, currentOutcome, type SelfCancel } from "./appointment-cancel.server";
+import { creditUntil, fullPriceApplies } from "./cancellation-rules";
 
 const BUCKET = "private-appointments";
 const SITE = "https://www.lady-vanillaice.com";
@@ -29,6 +31,8 @@ export type AppointmentPage = {
   chatId: string | null;
   /** Kunde ohne E-Mail: Startzeit, für die der Countdown-Link per WhatsApp verschickt wurde. */
   linkSentStart?: string | null;
+  /** Der Kunde hat auf der Seite selbst storniert (Regeln: appointment-cancel.server.ts). */
+  selfCancel?: SelfCancel | null;
 };
 
 const isMissing = (error: any) =>
@@ -115,12 +119,13 @@ export async function deleteAppointmentPage(db: SupabaseClient, bookingId: strin
     if (chats) await deleteChat(chats, page.chatId);
   }
   await bucket.remove([`token/${page.token}.json`, `booking/${bookingId}.json`, ...["pending", "state", "edited"].map((kind) => `profile-${kind}/${bookingId}.json`)]);
+  await bucket.remove([`cancelled/${bookingId}.json`]);
 }
 
 export const appointmentUrl = (token: string) => `${SITE}/termin/${token}`;
 
 const BOOKING_COLUMNS =
-  "id, guest_name, guest_email, guest_phone, message, admin_note, status, requested_start, duration, duration_minutes, anzahlung, anzahlung_paid, anzahlung_method, deposit_exemption_reason, bar, cash_received_at, fully_paid, restzahlung_method, studio_override, studio_address_override, availability_slots(starts_at, ends_at, location, location_address, is_duo)";
+  "id, guest_name, guest_email, guest_phone, message, admin_note, status, requested_start, duration, duration_minutes, anzahlung, anzahlung_paid, anzahlung_method, deposit_exemption_reason, bar, cash_received_at, fully_paid, restzahlung_method, studio_override, studio_address_override, created_at, slot_id, availability_slots(starts_at, ends_at, location, location_address, is_duo)";
 
 export async function loadAppointmentBooking(db: SupabaseClient, bookingId: string): Promise<any | null> {
   const { data, error } = await db.from("bookings").select(BOOKING_COLUMNS).eq("id", bookingId).maybeSingle();
@@ -224,7 +229,40 @@ export async function buildAppointmentView(db: SupabaseClient, page: Appointment
     tasks.push({ id: "confirm", kind: "confirm", done: confirmed });
   }
 
+  const money = bookingMoney(booking);
+  const cancelled = activeCancel(page, booking);
+  const due = cancelDue(cancelled, booking);
+  const isDuoSession = parseSessionType(booking.admin_note)?.isDuo ?? Boolean(booking.slot?.is_duo);
+
   return {
+    /** Was bezahlt ist und was noch offen ist. Ohne eingetragene Preise bleibt die Übersicht weg. */
+    payment: (phase === "fixed" || phase === "reserved") && money.total > 0
+      ? { ...money, restInCash, noDeposit: deposit === 0 || Boolean(booking.deposit_exemption_reason) }
+      : null,
+    /** Selbst stornieren: geht bis zum Beginn. creditUntil nur bei festem Termin, sonst verrät es die Uhrzeit. */
+    cancel: start && (phase === "fixed" || phase === "reserved") && now.getTime() < new Date(start).getTime()
+      ? {
+          outcome: currentOutcome(page, booking, depositOpen, now),
+          creditUntil: phase === "fixed" ? creditUntil(start) : null,
+          creditUsed: page.selfCancel?.outcome === "credit",
+          fullPrice: fullPriceApplies(booking.created_at),
+          paid: money.paid,
+          restPaid: money.restPaid,
+          due: money.restPaid ? 0 : money.rest,
+        }
+      : null,
+    cancelled: cancelled && {
+      outcome: cancelled.outcome,
+      at: cancelled.at,
+      day: berlinDayKey(cancelled.start),
+      total: money.total,
+      paid: money.paid,
+      restPaid: money.restPaid,
+      due,
+      // Bei Duo ist ihr Anteil nicht gespeichert, dann trägt der Kunde den Betrag selbst ein.
+      payUrl: due > 0 ? await (await import("./payment-link.server")).paymentLinkFor(booking.id, isDuoSession ? null : due, "rest") : undefined,
+      payOpen: isDuoSession,
+    },
     guestName: String(booking.guest_name ?? ""),
     /** Custom Content ohne Termin: Preis und Zahlung laufen über den Chat. */
     custom: booking.duration === "Custom Content" ? (booking.anzahlung_paid ? "paid" as const : "open" as const) : null,
