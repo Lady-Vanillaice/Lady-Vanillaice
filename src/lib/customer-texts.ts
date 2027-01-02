@@ -25,6 +25,16 @@ export const reviewText = (lang: CustomerLanguage) =>
       ]
   ).join("\n\n");
 
+/**
+ * Weg zum Studio 60, überall derselbe Text (Termin-Nachricht und Termin-Seite).
+ * Der deutsche Text bleibt EINE Zeile und beginnt mit „Beim Studio 60 kannst du direkt vor Ort parken.“:
+ * daran erkennt calendar-event-text.ts ihn und lässt ihn im Handy-Kalender weg.
+ */
+export const STUDIO60_ARRIVAL = {
+  de: "Beim Studio 60 kannst du direkt vor Ort parken. Am Parkplatz führt eine Treppe nach oben. Ist die Tür dort offen, geh hinein und nimm die Treppe bis ganz nach oben. Ist die Tür zu, geh vom Parkplatz hinaus, dann links und gleich wieder links. Dort führt eine Treppe hinauf zum Eingang. Klingele bei „Studio60“ und geh dann die Treppe bis ganz nach oben. Oben klingelst du bitte noch einmal, ich erwarte dich dort.",
+  en: "You can park directly at Studio 60. There are stairs leading up from the car park. If the door there is open, go in and take the stairs all the way to the top. If the door is closed, leave the car park, turn left and then immediately left again. Stairs there lead up to the entrance. Ring the bell marked “Studio60” and then take the stairs all the way to the top. Please ring once more when you get there; I will be waiting for you.",
+};
+
 /** „Studio60, Gärtnerstraße 60, 80992 München — Raum X“ → „Studio60, München“. Straße und Raum gibt es erst bei festem Termin. */
 export function studioShortName(location: string) {
   const name = location.split(/,|\s[—–-]\s/)[0].trim();
@@ -90,7 +100,7 @@ export function fixedAppointmentTextEn(a: {
     "Address & directions",
     "Here you will find all the important information about the address and how to get there. Please allow enough time for your journey and ring the bell punctually at the agreed time.",
     /studio\s*60/i.test(a.studio)
-      ? "You can park directly at Studio 60. Please do not take the stairs at the entrance, but walk around the building. Take the stairs up there and ring the bell marked “Studio 60”. Then go all the way up to the top floor and ring the bell there once more. I will be waiting for you there."
+      ? STUDIO60_ARRIVAL.en
       : a.directions,
     "",
     "What happens on site",

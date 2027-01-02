@@ -8,6 +8,7 @@ import { Calendar, Check, Clock, Crown, Gift, MapPin, Send } from "lucide-react"
 import { useLang } from "@/i18n";
 import { CancelCard, CancelledCard, PaymentOverview } from "@/components/site/AppointmentCancel";
 import { toEnglish } from "@/lib/email/localize";
+import { STUDIO60_ARRIVAL } from "@/lib/customer-texts";
 import { getAppointmentPage, requestProfileChange, sendAppointmentChat, updateAppointmentTask } from "@/lib/appointment-page.functions";
 
 export const Route = createFileRoute("/termin/$token")({
@@ -326,10 +327,7 @@ function Details({ view, en, tr }: { view: View; en: boolean; tr: Tr }) {
         <details className="border-t border-champagne/15 pt-3 text-sm">
           <summary className="cursor-pointer text-champagne">{tr("So findest du den Eingang", "How to find the entrance")}</summary>
           <p className="mt-2 leading-relaxed text-vanilla/75">
-            {tr(
-              "Du kannst direkt vor Ort parken. Geh nicht die Treppen am Eingang hinauf, sondern einmal um das Haus herum. Nimm dort die Treppe nach oben und klingele bei „Studio 60“. Geh dann bis ganz nach oben ins oberste Stockwerk und klingele dort noch einmal.",
-              "You can park right there. Don't take the stairs at the entrance; walk around the house instead. Take the stairs there and ring at “Studio 60”. Then go all the way up to the top floor and ring once more.",
-            )}
+            {tr(STUDIO60_ARRIVAL.de, STUDIO60_ARRIVAL.en)}
           </p>
         </details>
       )}

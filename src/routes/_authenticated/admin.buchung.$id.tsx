@@ -39,7 +39,7 @@ import { messageApp, messageLink, phoneWay } from "@/lib/customer-contact";
 import { MessageAppButton, MessageAppPreview } from "@/components/admin/personal-message-app";
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { firstName, whatsappNumber } from "@/lib/countdown-share";
-import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, onHoldText, studioShortName } from "@/lib/customer-texts";
+import { MESSAGE_TEMPLATES, STUDIO60_ARRIVAL, contactText, fixedAppointmentTextEn, onHoldText, studioShortName } from "@/lib/customer-texts";
 import { ProfileShareCard } from "@/components/admin/profile-share";
 import { CancellationNotice } from "@/components/admin/cancellations";
 import { AppointmentBadges, AppointmentPanel, SentEmailList } from "@/components/admin/appointment-messages";
@@ -838,7 +838,7 @@ const depositDateMut = useMutation({
       "Adresse & Anfahrt",
       "Hier erhältst du alle wichtigen Informationen zu Adresse und Anfahrt. Bitte plane ausreichend Zeit für deinen Weg ein und klingele pünktlich zur vereinbarten Uhrzeit.",
       isStudio60
-        ? "Beim Studio 60 kannst du direkt vor Ort parken. Gehe bitte nicht die Treppen am Eingang hinauf, sondern einmal um das Haus herum. Nimm dort die Treppe nach oben und klingele bei „Studio 60“. Gehe anschließend bis ganz nach oben ins oberste Stockwerk und klingele dort noch einmal. Ich erwarte dich dort."
+        ? STUDIO60_ARRIVAL.de
         : directions?.de.join(" ") ?? null,
       "",
       "Ablauf vor Ort",
