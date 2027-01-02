@@ -24,6 +24,17 @@ export const cleanShared = (value: string | null | undefined) =>
 export const textParts = (value: string | null | undefined) =>
   (value ?? "").replace(/\r\n?/g, "\n").split(/\n\nNeu aus [^\n]*:\n/).map((part) => part.trim()).filter(Boolean);
 
+/**
+ * Klingt der Text nach einer Bemerkung ÜBER den Kunden („steht auf …“, „kam zu spät“) statt nach seinen Angaben?
+ * Lieber einmal zu oft ja: Dann ist der Text nur verborgen, bis sie ihn in der Buchung freigibt.
+ */
+const REMARK = [
+  /(?<![\p{L}\d])(?:er|ihm|ihn|seine[mnrs]?|he|him|his|anfänger(?:in)?|neuling|schwierig\p{L}*|anstrengend\p{L}*|nerv\p{L}*|zu spät|tropft|gast|kunde|ausgemacht|abgemacht|pornos|bezahlt|zahlt|erste session|war schon bei|jolie)(?![\p{L}\d])/iu,
+  /erfahrung:/i,
+  /^[-\s]*(?:steht|mag|will|kommt|kam|redet|schreit|schaut|hält|braucht|hat|ist|war|trägt|sieht|möchte|kennt|liebt|kann|macht|schreibt|fragt|bringt|sagt|wirkt|riecht|stinkt)(?![\p{L}\d])/imu,
+];
+export const looksPrivate = (text: string) => REMARK.some((re) => re.test(text));
+
 /** Von ihr oder automatisch eingetragene Termine sind kein Text des Kunden. */
 export const isOwnForm = (booking: { message?: string | null; admin_note?: string | null }) =>
   !/Manuell durch Admin|Automatisch (?:von|aus) Jolie|^Quelle:/m.test(booking.message ?? "") && !/Bi-Session mit:/.test(booking.admin_note ?? "");

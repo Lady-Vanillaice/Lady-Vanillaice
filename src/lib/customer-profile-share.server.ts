@@ -1,9 +1,9 @@
 /**
  * Vorlieben, Tabus und Safeword auf der Termin-Seite des Kunden.
  *
- * WICHTIG: In den CRM-Feldern stehen zum Teil private Bemerkungen von ihr. Deshalb sieht der Kunde einen
- * Text nur, wenn er ihn selbst im Buchungsformular geschrieben hat oder sie ihn freigegeben hat.
- * Eine Freigabe gilt genau für diesen Wortlaut. Schreibt sie im CRM etwas dazu, ist der Text wieder verborgen.
+ * Was bei Vorlieben, Tabus und Safeword steht, darf der Kunde normalerweise sehen (Wunsch 02.01.2027).
+ * WICHTIG: Zum Teil stehen dort private Bemerkungen von ihr. Klingt ein Text danach (looksPrivate), ist er verborgen,
+ * außer der Kunde hat ihn selbst im Buchungsformular geschrieben oder sie hat genau diesen Wortlaut freigegeben.
  * Notiz, Gesundheit, Sonderregelungen usw. verlassen den Server hier nie.
  *
  * Freigaben: site_content „profil-freigaben“, nur Prüfsummen (mit der geheimen Kunden-ID, nicht umkehrbar).
@@ -14,7 +14,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appointmentStore, readStoredJson } from "./appointment-page.server";
 import { combineCustomerAdminNote, combineCustomerProfileExtras, splitCustomerAdminNote, splitCustomerProfileExtras } from "./customer-special-rules";
-import { cleanShared, formText, isOwnForm, replaceFormSection, SHARE_FIELDS, SHARE_LABEL, textParts, type ShareField, type ShareValues } from "./customer-profile-share";
+import { cleanShared, formText, isOwnForm, looksPrivate, replaceFormSection, SHARE_FIELDS, SHARE_LABEL, textParts, type ShareField, type ShareValues } from "./customer-profile-share";
 import type { MissingInfo } from "./countdown-share";
 import { addDetectedWishes } from "./special-wishes";
 
@@ -121,7 +121,7 @@ async function loadShare(db: SupabaseClient, booking: Booking, byName = false) {
       const parts = textParts(current[field]);
       const hashes = await hashesFor(note.id, field, current[field]);
       const ok = await Promise.all(parts.map(async (part, i) => {
-        if (released.has(hashes[i])) return true;
+        if (!looksPrivate(part) || released.has(hashes[i])) return true;
         for (const form of own) if (formText(form.message, field)?.replace(/\r\n?/g, "\n").trim() === part && await untouched(form.id)) return true;
         return false;
       }));

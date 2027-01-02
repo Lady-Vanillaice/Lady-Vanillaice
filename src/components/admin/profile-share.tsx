@@ -72,7 +72,7 @@ export function ProfileShareCard({ bookingId }: { bookingId: string }) {
   return (
     <FoldCard icon={HeartHandshake} title="Das sieht er: Vorlieben & Tabus" tone={hidden.length ? "warn" : "normal"}
       info={hidden.length ? `Noch verborgen: ${hidden.map((f) => SHARE_LABEL[f]).join(", ")}` : shown.length ? `${shown.map((f) => SHARE_LABEL[f]).join(", ")} sichtbar` : "Noch nichts eingetragen"}>
-      <p className="text-sm text-vanilla/60">Steht auf seiner Termin-Seite. Deine Notizen, Gesundheit und Sonderregelungen sieht er nie.</p>
+      <p className="text-sm text-vanilla/60">Steht auf seiner Termin-Seite. Deine Notizen, Gesundheit und Sonderregelungen sieht er nie. Bemerkungen über ihn schreibst du am besten immer in die Notiz.</p>
       {shown.map((field) => (
         <div key={field} className="mt-3 text-sm">
           <div className="text-champagne">{SHARE_LABEL[field]}</div>
@@ -81,7 +81,7 @@ export function ProfileShareCard({ bookingId }: { bookingId: string }) {
       ))}
       {hidden.length > 0 && (
         <div className="mt-4 border-t border-champagne/15 pt-4">
-          <p className="text-sm text-amber-200">Das hier sieht er noch nicht, weil es von dir geschrieben sein könnte. Lösch raus, was er nicht lesen soll, und tippe dann auf den Knopf darunter. Dein bisheriger Text bleibt in deiner privaten Notiz.</p>
+          <p className="text-sm text-amber-200">Das hier sieht er noch nicht, weil es nach einer Bemerkung von dir klingt. Lösch raus, was er nicht lesen soll, und tippe dann auf den Knopf darunter. Dein bisheriger Text bleibt in deiner privaten Notiz.</p>
           {hidden.map((field) => (
             <div key={field} className="mt-3">
               <div className="text-sm text-champagne">{SHARE_LABEL[field]}</div>
