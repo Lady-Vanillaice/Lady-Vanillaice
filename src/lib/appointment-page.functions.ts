@@ -43,6 +43,18 @@ async function openPage(token: string, lang: "de" | "en" = "de") {
   return { db, pages, page, booking };
 }
 
+/** Nur bei kommenden Terminen. Ein Fehler hier darf die Termin-Seite nie verhindern. */
+async function customerProfile(ctx: NonNullable<Awaited<ReturnType<typeof openPage>>>, phase: string) {
+  if (phase !== "fixed" && phase !== "reserved") return null;
+  try {
+    const { customerShareView } = await import("./customer-profile-share.server");
+    return await customerShareView(ctx.db, ctx.booking);
+  } catch (error) {
+    console.error("Termin-Seite: Vorlieben nicht lesbar", error);
+    return null;
+  }
+}
+
 async function pageView(ctx: NonNullable<Awaited<ReturnType<typeof openPage>>>, chat?: any) {
   const view = await ctx.pages.buildAppointmentView(ctx.db, ctx.page, ctx.booking);
   const { customerLanguage } = await import("./customer-language.server");
@@ -57,6 +69,8 @@ async function pageView(ctx: NonNullable<Awaited<ReturnType<typeof openPage>>>, 
     guestName: firstName(view.guestName),
     /** Eingestellte Sprache des Kunden, null = nichts eingestellt */
     lang: await customerLanguage(ctx.db, ctx.booking.guest_email),
+    /** Vorlieben, Tabus, Safeword: nur, was er sehen darf (customer-profile-share.server.ts) */
+    profile: await customerProfile(ctx, view.phase),
     messages: messageView(chat === undefined ? await loadChat(ctx.db, ctx.page.chatId) : chat),
   };
 }
@@ -120,6 +134,35 @@ export const updateAppointmentTask = createServerFn({ method: "POST" })
     return pageView(ctx);
   });
 
+const shareSchema = z.object({
+  vorlieben: z.string().max(2000),
+  tabus: z.string().max(2000),
+  safeword: z.string().max(100),
+});
+
+/** Kunde: Vorlieben, Tabus oder Safeword ändern. Gilt erst, wenn sie im Admin bestätigt. */
+export const requestProfileChange = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ token: tokenSchema, lang: langSchema, values: shareSchema }).parse(input))
+  .handler(async ({ data }) => {
+    const { enforceRateLimit } = await import("./rate-limit.server");
+    await enforceRateLimit("termin-profil", 15, 60, data.lang);
+    const ctx = await openPage(data.token, data.lang);
+    if (!ctx) throw new Error(data.lang === "en" ? "This link is not valid." : "Dieser Link ist nicht gültig.");
+    const view = await ctx.pages.buildAppointmentView(ctx.db, ctx.page, ctx.booking);
+    if (view.phase !== "fixed" && view.phase !== "reserved") throw new Error(data.lang === "en" ? "This can't be changed any more." : "Das lässt sich nicht mehr ändern.");
+    const { requestShareChange } = await import("./customer-profile-share.server");
+    if (await requestShareChange(ctx.db, ctx.booking, data.values) === "sent") {
+      const { sendAdminPush } = await import("./push-notifications.server");
+      await sendAdminPush({
+        title: `${view.guestName} möchte etwas ändern`,
+        body: "Vorlieben, Tabus oder Safeword. Hier antippen und bestätigen.",
+        url: `/admin/buchung/${ctx.page.bookingId}`,
+        tag: `profil:${ctx.page.bookingId}`,
+      });
+    }
+    return pageView(ctx);
+  });
+
 /** Chat zum Termin holen oder neu anlegen (z. B. wenn der alte nach 3 Monaten gelöscht wurde). */
 async function ensureChat(db: any, page: any, booking: any, lang: "de" | "en") {
   const { chatBucket, readChat, newChat } = await import("./chat.server");
@@ -155,6 +198,45 @@ export const sendAppointmentChat = createServerFn({ method: "POST" })
   });
 
 /* ---------- ADMIN ---------- */
+
+async function profileContext(context: any, id: string) {
+  const db = await adminDb(context);
+  const { loadAppointmentBooking } = await import("./appointment-page.server");
+  const booking = await loadAppointmentBooking(db, id);
+  if (!booking) throw new Error("Buchung nicht gefunden.");
+  return { db, booking, share: await import("./customer-profile-share.server") };
+}
+
+/** Was der Kunde auf der Termin-Seite sieht und was er ändern möchte. */
+export const getProfileShare = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { db, booking, share } = await profileContext(context, data.id);
+    return share.adminShareView(db, booking);
+  });
+
+/** Änderungswunsch übernehmen/ablehnen oder einen Text für den Kunden freigeben. */
+export const decideProfileShare = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().uuid(), action: z.enum(["accept", "decline", "release"]), values: shareSchema.partial().default({}) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { db, booking, share } = await profileContext(context, data.id);
+    if (data.action === "decline") await share.declineShare(db, booking);
+    else await share.saveShare(db, booking, data.values, data.action === "accept");
+    return share.adminShareView(db, (await profileContext(context, data.id)).booking);
+  });
+
+/** Startseite: offene Änderungswünsche der Kunden. */
+export const getProfileChangeTodos = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context);
+    const { listSharePending } = await import("./customer-profile-share.server");
+    return listSharePending(db);
+  });
 
 async function adminView(db: any, bookingId: string) {
   const pages = await import("./appointment-page.server");

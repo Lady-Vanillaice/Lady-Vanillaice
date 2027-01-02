@@ -917,6 +917,12 @@ export const updateBookingPersonalDetails = createServerFn({ method: "POST" })
     const beforeMarker = markerIndex >= 0 ? base.slice(0, markerIndex).trim() : base;
     const afterMarker = markerIndex >= 0 ? manualMarker : "";
     const message = [beforeMarker, ...sections, afterMarker].filter(Boolean).join("\n\n").slice(0, 2000);
+    // Ab jetzt ist es ihr Text: Auf der Termin-Seite sieht der Kunde ihn erst nach ihrer Freigabe.
+    const before = profileFromMessage(current.message);
+    if ((data.preferences || null) !== before.vorlieben || (data.taboos || null) !== before.tabus) {
+      const [{ supabaseAdmin }, { markFormEdited }] = await Promise.all([import("@/integrations/supabase/client.server"), import("./customer-profile-share.server")]);
+      await markFormEdited(supabaseAdmin as any, data.id);
+    }
     const { error } = await context.supabase.from("bookings").update({ message }).eq("id", data.id);
     if (error) throw new Error(error.message);
     // Vorlieben & Tabus auch dauerhaft beim Kunden merken (für nächste Termine).

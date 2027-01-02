@@ -7,7 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Calendar, Check, Clock, Crown, Gift, MapPin, Send } from "lucide-react";
 import { useLang } from "@/i18n";
 import { toEnglish } from "@/lib/email/localize";
-import { getAppointmentPage, sendAppointmentChat, updateAppointmentTask } from "@/lib/appointment-page.functions";
+import { getAppointmentPage, requestProfileChange, sendAppointmentChat, updateAppointmentTask } from "@/lib/appointment-page.functions";
 
 export const Route = createFileRoute("/termin/$token")({
   validateSearch: (search: Record<string, unknown>): { lang?: "de" | "en" } =>
@@ -125,6 +125,8 @@ function AppointmentPage() {
             {act.error && <p role="alert" className="mt-3 text-sm text-red-300">{errorText(act.error, tr)}</p>}
           </div>
         )}
+
+        {active && view.profile && <ProfileCard token={token} profile={view.profile} en={en} tr={tr} />}
 
         {active && <GiftHint tr={tr} />}
 
@@ -402,6 +404,75 @@ function TaskRow({ task, view, en, tr, busy, onAction }: { task: Task; view: Vie
         </div>
       )}
     </li>
+  );
+}
+
+/** Vorlieben, Tabus und Safeword: ansehen und Änderungen vorschlagen. Übernommen wird erst nach ihrer Bestätigung. */
+function ProfileCard({ token, profile, en, tr }: { token: string; profile: NonNullable<View["profile"]>; en: boolean; tr: Tr }) {
+  const qc = useQueryClient();
+  const send = useServerFn(requestProfileChange);
+  const [draft, setDraft] = useState<typeof profile.values | null>(null);
+  const mut = useMutation({
+    mutationFn: (values: typeof profile.values) => send({ data: { token, lang: en ? "en" : "de", values } }),
+    onMutate: () => qc.cancelQueries({ queryKey: ["appointment-page", token] }),
+    onSuccess: (next) => { setDraft(null); qc.setQueryData(["appointment-page", token], next); },
+  });
+  const fields = [
+    { key: "vorlieben", label: tr("Vorlieben", "Preferences"), max: 2000 },
+    { key: "tabus", label: tr("Tabus", "Taboos"), max: 2000 },
+    { key: "safeword", label: "Safeword", max: 100 },
+  ] as const;
+
+  return (
+    <div className="border border-champagne/25 bg-card p-4 sm:p-5">
+      <h2 className="font-display text-xl text-vanilla">{tr("Deine Vorlieben und Tabus", "Your preferences and taboos")}</h2>
+      <p className="mt-1 text-sm leading-relaxed text-vanilla/60">
+        {tr("Schau bitte noch einmal drüber. Du kannst gerne etwas ergänzen oder löschen.", "Please take another look. Feel free to add or remove anything.")}
+      </p>
+      {profile.pending && !draft && (
+        <p role="status" className="mt-3 border border-champagne/40 bg-champagne/10 px-3 py-2 text-sm text-champagne">
+          {tr("Deine Änderung ist bei mir. Sie gilt, sobald ich sie bestätigt habe.", "I have received your change. It applies once I have confirmed it.")}
+        </p>
+      )}
+      {profile.decision && !draft && (
+        <p role="status" className="mt-3 text-sm text-champagne">
+          {profile.decision === "accepted"
+            ? tr("Ich habe deine Änderung übernommen.", "I have accepted your change.")
+            : tr("Deine letzte Änderung habe ich nicht übernommen. Wenn du Fragen hast, schreib mir unten im Chat.", "I did not accept your last change. If you have questions, write to me in the chat below.")}
+        </p>
+      )}
+      {draft ? (
+        <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); if (!mut.isPending) mut.mutate(draft); }}>
+          {fields.map(({ key, label, max }) => (
+            <label key={key} className="block text-sm text-champagne">
+              {label}
+              {key === "safeword"
+                ? <input className="input-luxe mt-1 w-full !text-base" maxLength={max} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
+                : <textarea className="input-luxe mt-1 w-full !text-base" rows={key === "vorlieben" ? 7 : 4} maxLength={max} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />}
+            </label>
+          ))}
+          <button type="submit" disabled={mut.isPending} className="btn-gold w-full !px-4 !py-3.5 !text-sm !tracking-normal !normal-case disabled:opacity-50">
+            {mut.isPending ? tr("Wird geschickt…", "Sending…") : tr("An Lady Vanilla Ice schicken", "Send to Lady Vanilla Ice")}
+          </button>
+          <button type="button" disabled={mut.isPending} onClick={() => { mut.reset(); setDraft(null); }} className="w-full py-2 text-sm text-vanilla/70 underline underline-offset-4">{tr("Abbrechen", "Cancel")}</button>
+          {mut.error && <p role="alert" className="text-sm text-red-300">{errorText(mut.error, tr)}</p>}
+        </form>
+      ) : (
+        <>
+          <dl className="mt-4 space-y-3">
+            {fields.map(({ key, label }) => (
+              <div key={key}>
+                <dt className="text-sm text-champagne">{label}</dt>
+                <dd className={`mt-0.5 whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed ${profile.values[key] ? "text-vanilla" : "text-vanilla/50"}`}>
+                  {profile.values[key] || tr("Noch nichts eingetragen", "Nothing entered yet")}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <button type="button" onClick={() => setDraft({ ...profile.values })} className="btn-outline-gold mt-5 w-full">{tr("Ergänzen oder ändern", "Add or change")}</button>
+        </>
+      )}
+    </div>
   );
 }
 

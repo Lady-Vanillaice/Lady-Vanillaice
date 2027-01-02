@@ -40,6 +40,7 @@ import { MessageAppButton, MessageAppPreview } from "@/components/admin/personal
 import { CustomerLanguageField, useCustomerLanguage } from "@/components/admin/customer-language-field";
 import { firstName, whatsappNumber } from "@/lib/countdown-share";
 import { MESSAGE_TEMPLATES, contactText, fixedAppointmentTextEn, onHoldText, studioShortName } from "@/lib/customer-texts";
+import { ProfileShareCard } from "@/components/admin/profile-share";
 import { AppointmentBadges, AppointmentPanel, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
 import { FoldCard, SAVE_BUTTON } from "@/components/admin/fold-card";
@@ -992,6 +993,8 @@ const depositDateMut = useMutation({
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-vanilla">{customerSpecialRules}</p>
             </aside>
           )}
+
+          <ProfileShareCard bookingId={id} />
 
           {/* TABS NAV */}
           <div className="sticky top-0 z-30 -mx-4 mb-4 grid grid-cols-4 border-b border-champagne/20 bg-background/95 px-3 backdrop-blur sm:mx-0 sm:px-0">

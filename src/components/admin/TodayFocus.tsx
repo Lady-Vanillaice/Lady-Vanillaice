@@ -1,5 +1,6 @@
 import { PartnerConfirmReminder } from "@/components/admin/partner-confirm";
 import { PrepTodayReminder } from "@/components/admin/prep-today-reminder";
+import { ProfileChangeReminder } from "@/components/admin/profile-share";
 import { CountdownTodoReminder } from "@/components/admin/countdown-todo";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -84,6 +85,7 @@ export function TodayFocus() {
     <div className="mb-6 grid gap-3 sm:grid-cols-2">
       <PartnerConfirmReminder />
       <PrepTodayReminder />
+      <ProfileChangeReminder />
       <CountdownTodoReminder />
       <Link to="/admin/terminplan" className={`${tile} border-champagne/40 sm:col-span-2`}>
         <div className="flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.18em] text-champagne">

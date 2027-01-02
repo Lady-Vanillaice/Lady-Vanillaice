@@ -114,7 +114,7 @@ export async function deleteAppointmentPage(db: SupabaseClient, bookingId: strin
     const chats = await chatBucket(db);
     if (chats) await deleteChat(chats, page.chatId);
   }
-  await bucket.remove([`token/${page.token}.json`, `booking/${bookingId}.json`]);
+  await bucket.remove([`token/${page.token}.json`, `booking/${bookingId}.json`, ...["pending", "state", "edited"].map((kind) => `profile-${kind}/${bookingId}.json`)]);
 }
 
 export const appointmentUrl = (token: string) => `${SITE}/termin/${token}`;
