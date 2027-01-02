@@ -44,6 +44,7 @@ import { ProfileShareCard } from "@/components/admin/profile-share";
 import { CancellationNotice } from "@/components/admin/cancellations";
 import { AppointmentBadges, AppointmentPanel, SentEmailList } from "@/components/admin/appointment-messages";
 import { offerCountdown } from "@/components/admin/countdown-offer";
+import { DepositQuestion } from "@/components/admin/deposit-question";
 import { FoldCard, SAVE_BUTTON } from "@/components/admin/fold-card";
 import { PrivateBookingLocation } from "@/components/admin/PrivateBookingLocation";
 import { getPrivateBookingLocation } from "@/lib/private-booking-location.functions";
@@ -185,6 +186,8 @@ const [overrideDate, setOverrideDate] = useState("");
   const [depositExemptionReason, setDepositExemptionReason] = useState<string>("");
   const [anzahlungPaidDate, setAnzahlungPaidDate] = useState<string>("");
   const [paymentSaved, setPaymentSaved] = useState(false);
+  /** Frage „Ist die Anzahlung schon da?“ vor dem Bestätigen oder vor der Nachricht „Termin fixiert“. */
+  const [depositAsk, setDepositAsk] = useState<"confirm" | "message" | null>(null);
   const [depositPartnerEnabled, setDepositPartnerEnabled] = useState<boolean>(false);
   const [depositPartnerName, setDepositPartnerName] = useState<string>("");
   const [depositPartnerAmount, setDepositPartnerAmount] = useState<string>("");
@@ -643,6 +646,8 @@ const depositDateMut = useMutation({
       decline_reason?: "services_not_offered" | "slot_taken" | "not_yet_offered" | "no_response";
       anzahlung?: number;
       bar?: number;
+      anzahlung_method?: string;
+      anzahlung_paid_at?: string;
       confirmation_note?: string;
       deposit_partner_name?: string | null;
       deposit_partner_email?: string | null;
@@ -655,6 +660,8 @@ const depositDateMut = useMutation({
       decline_reason: v.decline_reason,
       anzahlung: v.anzahlung,
       bar: v.bar,
+      anzahlung_method: v.anzahlung_method,
+      anzahlung_paid_at: v.anzahlung_paid_at,
       confirmation_note: v.confirmation_note,
       deposit_partner_name: v.deposit_partner_name,
       deposit_partner_email: v.deposit_partner_email,
@@ -673,7 +680,48 @@ const depositDateMut = useMutation({
     },
   });
 
-  function confirmBookingWithAmounts() {
+  /** Anzahlung ist da, Termin ist schon bestätigt: nur die Zahlung eintragen. */
+  const depositReceivedMut = useMutation({
+    mutationFn: async (payment: { date: string; method: string }) => {
+      const anzahlung = Number((anzahlungInput || "0").replace(",", ".")) || 0;
+      const bar = Number((barInput || "0").replace(",", ".")) || 0;
+      await savePayment({ data: { id, anzahlung, bar, anzahlung_method: payment.method, deposit_exemption_reason: null } });
+      return updateDepositPaidDateFn({ data: { id, anzahlung_paid_at: payment.date } });
+    },
+    onSuccess: (saved) => {
+      if (saved.newlyFixed) offerCountdown(id);
+      qc.invalidateQueries({ queryKey: ["admin-booking-detail", id] });
+      qc.invalidateQueries({ queryKey: ["admin-bookings"] });
+      qc.invalidateQueries({ queryKey: ["admin-terminplan"], refetchType: "all" });
+      qc.invalidateQueries({ queryKey: ["cashbook"] });
+      router.invalidate();
+    },
+  });
+
+  /** Normale Anzahlung vereinbart, aber noch nicht als bezahlt eingetragen. */
+  const depositUnrecorded = () =>
+    !isCustomContentBooking && !depositExemptionReason && !detailQ.data?.booking?.anzahlung_paid &&
+    (Number((anzahlungInput || "0").replace(",", ".")) || 0) > 0;
+
+  function askDeposit(next: "confirm" | "message") {
+    statusMut.reset();
+    depositReceivedMut.reset();
+    setDepositAsk(next);
+  }
+
+  function depositReceived(payment: { date: string; method: string }) {
+    const next = depositAsk;
+    const onSuccess = () => {
+      setAnzahlungPaidDate(payment.date);
+      setAnzahlungMethod(payment.method);
+      setDepositAsk(null);
+      if (next === "message") createFixedAppointmentMessage(payment);
+    };
+    if (detailQ.data?.booking?.status === "confirmed") depositReceivedMut.mutate(payment, { onSuccess });
+    else confirmBookingWithAmounts(payment, onSuccess);
+  }
+
+  function confirmBookingWithAmounts(payment?: { date: string; method: string }, onSuccess?: () => void) {
     const anzahlung = Number((anzahlungInput || "0").replace(",", ".")) || 0;
     const bar = Number((barInput || "0").replace(",", ".")) || 0;
     const note = confirmationNote.trim();
@@ -681,6 +729,8 @@ const depositDateMut = useMutation({
       status: "confirmed",
       anzahlung,
       bar,
+      anzahlung_method: payment?.method,
+      anzahlung_paid_at: payment?.date,
       confirmation_note: note ? note : undefined,
       deposit_partner_name: depositPartnerEnabled ? depositPartnerName.trim() || null : null,
       deposit_partner_email: null,
@@ -688,7 +738,7 @@ const depositDateMut = useMutation({
         ? Number(depositPartnerAmount.replace(",", "."))
         : null,
       deposit_partner_payment: depositPartnerEnabled ? depositPartnerPayment.trim() || null : null,
-    });
+    }, { onSuccess });
   }
 
   function reserveBookingWithAmounts() {
@@ -788,7 +838,9 @@ const depositDateMut = useMutation({
     setIncludeDepositInfo(true);
   }
 
-  function createFixedAppointmentMessage() {
+  function createFixedAppointmentMessage(payment?: { date: string; method: string }) {
+    const depositMethod = (payment?.method ?? anzahlungMethod).trim();
+    const depositPaidDate = payment?.date ?? anzahlungPaidDate;
     const { dateValue, timeValue } = messageDateTime();
     setIncludeDepositInfo(false);
     const durationValue = Number(overrideDuration || booking.duration_minutes || 0);
@@ -809,7 +861,7 @@ const depositDateMut = useMutation({
         name: booking.guest_name, date: dateValue, time: timeValue, minutes: durationValue,
         studio: studioName.trim() || realLocation(slot?.location)?.trim() || "", address: resolvedAddress,
         duoPartner: isDuoBooking ? duoPartner.trim() : null,
-        deposit: depositValue, depositMethod: anzahlungMethod, depositPaidDate: anzahlungPaidDate, noDeposit: Boolean(depositExemptionReason),
+        deposit: depositValue, depositMethod, depositPaidDate, noDeposit: Boolean(depositExemptionReason),
         rest: cashValue, restPaidDate: barPaidDate, directions: directions?.en.join(" ") ?? null,
       }));
       return;
@@ -828,9 +880,9 @@ const depositDateMut = useMutation({
       "",
       depositExemptionReason
         ? "Anzahlung: nicht erforderlich"
-        : `Anzahlung bereits geleistet: ${depositValue.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €${anzahlungMethod.trim() ? ` per ${anzahlungMethod.trim()}` : ""}`,
-      !depositExemptionReason && anzahlungPaidDate
-        ? `Anzahlung erhalten am: ${format(new Date(`${anzahlungPaidDate}T12:00:00`), "dd.MM.yyyy", { locale: de })}`
+        : `Anzahlung bereits geleistet: ${depositValue.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €${depositMethod ? ` per ${depositMethod}` : ""}`,
+      !depositExemptionReason && depositPaidDate
+        ? `Anzahlung erhalten am: ${format(new Date(`${depositPaidDate}T12:00:00`), "dd.MM.yyyy", { locale: de })}`
         : null,
       `Restbetrag: ${cashValue.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € – bitte bar vor Ort bezahlen.`,
       barPaidDate ? `Vor Ort erhalten am: ${format(new Date(`${barPaidDate}T12:00:00`), "dd.MM.yyyy", { locale: de })}` : null,
@@ -854,6 +906,23 @@ const depositDateMut = useMutation({
   return (
 
     <>
+      {depositAsk && (
+        <DepositQuestion
+          amount={Number((anzahlungInput || "0").replace(",", ".")) || 0}
+          initialDate={anzahlungPaidDate}
+          initialMethod={anzahlungMethod}
+          note={booking.status === "confirmed" ? undefined : "Mit „Ja“ wird der Termin fest bestätigt."}
+          openLabel={depositAsk === "confirm" ? "Noch nicht, trotzdem bestätigen" : "Noch nicht, um Anzahlung bitten"}
+          pending={statusMut.isPending || depositReceivedMut.isPending}
+          error={((statusMut.error ?? depositReceivedMut.error) as Error | null)?.message}
+          onPaid={depositReceived}
+          onOpen={() => {
+            if (depositAsk === "confirm") confirmBookingWithAmounts(undefined, () => setDepositAsk(null));
+            else { setDepositAsk(null); void createDepositMessage(); }
+          }}
+          onClose={() => setDepositAsk(null)}
+        />
+      )}
       <section className="pt-28 pb-16">
         <div className="container-luxe max-w-3xl !px-4 sm:!px-6">
           <Link
@@ -1061,7 +1130,7 @@ const depositDateMut = useMutation({
                 </button>
                 <button
                   disabled={booking.status === "confirmed" || statusMut.isPending}
-                  onClick={() => confirmBookingWithAmounts()}
+                  onClick={() => depositUnrecorded() ? askDeposit("confirm") : confirmBookingWithAmounts()}
                   className="text-sm px-2 py-2.5 border border-champagne/50 bg-champagne/5 text-champagne hover:bg-champagne/15 disabled:opacity-30 inline-flex items-center justify-center gap-1"
                 >
                   <CheckCircle2 size={12} /> Bestätigen
@@ -1835,7 +1904,7 @@ const depositDateMut = useMutation({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={createFixedAppointmentMessage}
+                  onClick={() => depositUnrecorded() ? askDeposit("message") : createFixedAppointmentMessage()}
                   className="text-sm px-3 py-2 border border-champagne/50 bg-champagne/10 text-champagne hover:bg-champagne/20"
                 >
                   Termin fixiert · Zahlung, Adresse & Anfahrt
