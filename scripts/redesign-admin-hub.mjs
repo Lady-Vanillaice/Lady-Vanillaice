@@ -35,6 +35,7 @@ const groups = `const HUB_GROUPS: HubGroup[] = [
   ]},
   { label: "3 · Kunden", hint: "Person finden, Verlauf öffnen, Daten pflegen", cards: [
     { to: "/admin/kunden", title: "Kunden / CRM", description: "Session-Historie, persönliche Notizen, Vorlieben und Tabus.", Icon: Users },
+    { to: "/admin/stammkunden", title: "Stammkunden", description: "Wer war wie oft, wann und wo da, wer ist wieder dran, und Erinnerungen schicken.", Icon: Users },
   ]},
   { label: "4 · Geld & Kassenbuch", hint: "Zahlungen und Buchhaltung", cards: [
     { to: "/admin/kassenbuch", title: "Kassenbuch & Zahlungen", description: "Vorauszahlungen, Anzahlungen, Restzahlungen, Ausgaben und Zahlungsarten.", Icon: Wallet },

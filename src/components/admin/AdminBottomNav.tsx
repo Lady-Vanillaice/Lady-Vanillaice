@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   BarChart3, BookOpen, Calendar, CalendarClock, CalendarPlus, Camera, ChevronRight, Crown, Download, Globe, Heart, Home, KeyRound, LogOut, Luggage, Mail,
-  MessageSquare, MoreHorizontal, Quote, Send, ShieldCheck, Shirt, Sparkles, Users, Video, Wallet, X,
+  MessageSquare, MoreHorizontal, Quote, Repeat, Send, ShieldCheck, Shirt, Sparkles, Users, Video, Wallet, X,
 } from "lucide-react";
 import { useOpenRequests } from "@/components/admin/use-open-requests";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,6 +49,7 @@ const QUICK_ENTRIES: (MenuEntry & { neu?: string })[] = [
 const MORE_ENTRIES: MenuEntry[] = [
   { to: "/admin/kassenbuch", title: "Kassenbuch", Icon: Wallet },
   { to: "/admin/kunden", title: "Kunden", Icon: Users },
+  { to: "/admin/stammkunden", title: "Stammkunden", Icon: Repeat },
   { to: "/admin/packliste", title: "Packliste", Icon: Luggage },
   { to: "/admin/warteliste", title: "Warteliste", Icon: Users },
   { to: "/admin/newsletter", title: "Neue Termine versenden", Icon: Send },

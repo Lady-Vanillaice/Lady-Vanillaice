@@ -8,6 +8,10 @@ export type RegularVisitInput = {
   day: string;
   /** Tag der Eintragung/Anfrage in Berlin, yyyy-MM-dd */
   createdDay: string | null;
+  /** Wo und was, z. B. „Studio60, München · 2 Std. · Duo mit …“ */
+  detail?: string;
+  /** Nummer für WhatsApp/SMS, auch wenn sie nur im Buchungstext steht */
+  number?: string;
 };
 
 export type MonthPart = "anfang" | "mitte" | "ende";
@@ -18,6 +22,13 @@ export type RegularCustomer = {
   name: string;
   /** Besuchstage, ältester zuerst */
   visits: string[];
+  /** Ort, Dauer und Art zu jedem Besuch (gleiche Reihenfolge) */
+  details: string[];
+  /** Alle Kennungen dieses Kunden, neueste zuerst */
+  emails: string[];
+  number: string;
+  /** Tag, an dem sie ihm zuletzt eine Erinnerung geschrieben hat */
+  remindedOn: string | null;
   /** Tage zwischen den Besuchen */
   gaps: number[];
   typicalGap: number;
@@ -37,7 +48,7 @@ export type RegularsReport = {
   typicalGap: number | null;
   /** Besuche der Stammkunden und Arbeitstage (Tage mit Terminen) je Monatsdrittel */
   parts: Record<MonthPart, { visits: number; workdays: number }>;
-  /** Gleicher Vorname, aber nicht sicher dieselbe Person – nicht zusammengezählt. */
+  /** Gleicher Name, aber verschiedene Kontakte: getrennt gezählt. */
   unclear: string[];
   firstDay: string | null;
 };
@@ -73,7 +84,7 @@ function identityKeys(row: RegularVisitInput) {
   return keys;
 }
 
-export function buildRegularsReport(rows: RegularVisitInput[], today: string, pseudonyms: Map<string, string> = new Map()): RegularsReport {
+export function buildRegularsReport(rows: RegularVisitInput[], today: string, pseudonyms: Map<string, string> = new Map(), reminded: Record<string, string> = {}): RegularsReport {
   const parent = rows.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   const firstByKey = new Map<string, number>();
@@ -119,10 +130,15 @@ export function buildRegularsReport(rows: RegularVisitInput[], today: string, ps
       .map((row) => daysBetween(row.createdDay!, row.day));
     const latest = [...group].sort((a, b) => b.day.localeCompare(a.day));
     const saved = latest.map((row) => pseudonyms.get(norm(row.email ?? ""))).find(Boolean);
+    const emails = [...new Set(latest.map((row) => norm(row.email ?? "")).filter(Boolean))];
     customers.push({
       key: `${last}-${id}`,
       name: saved || (latest.find((row) => row.name.trim().includes(" ")) ?? latest[0]).name.trim(),
       visits,
+      details: visits.map((day) => [...new Set(group.filter((row) => row.day === day).map((row) => row.detail).filter(Boolean))].join(" und ")),
+      emails,
+      number: latest.map((row) => row.number).find(Boolean) ?? "",
+      remindedOn: emails.map((email) => reminded[email]).filter(Boolean).sort().at(-1) ?? null,
       gaps,
       typicalGap,
       parts,

@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { ChevronDown, Repeat } from "lucide-react";
 import { getRegularsReport } from "@/lib/regulars.functions";
+import { RegularReminder } from "@/components/admin/regular-reminder";
 import type { MonthPart, RegularCustomer, RegularState } from "@/lib/regulars";
 
 const PARTS: { key: MonthPart; label: string; days: string }[] = [
@@ -12,9 +13,9 @@ const PARTS: { key: MonthPart; label: string; days: string }[] = [
   { key: "ende", label: "Ende", days: "21.–31." },
 ];
 const GROUPS: { state: RegularState; title: string; hint: string }[] = [
+  { state: "ueberfaellig", title: "Länger nicht da als sonst", hint: "Namen antippen und eine Erinnerung schicken." },
   { state: "faellig", title: "Jetzt ungefähr dran", hint: "Nach ihrem Rhythmus müssten sie sich gerade melden." },
   { state: "spaeter", title: "Kommen voraussichtlich später", hint: "Der nächste Besuch wäre erst in einiger Zeit dran." },
-  { state: "ueberfaellig", title: "Länger nicht da als sonst", hint: "Hier könnte sich eine kurze Nachricht lohnen." },
   { state: "gebucht", title: "Haben schon wieder gebucht", hint: "Der nächste Termin steht fest." },
 ];
 
@@ -42,6 +43,7 @@ function CustomerRow({ customer: c }: { customer: RegularCustomer }) {
           <div className="mt-0.5 text-xs text-champagne">
             {c.nextBooked ? `Nächster Termin: ${show(c.nextBooked, "EEEEEE, d. MMM yyyy")}` : `${c.state === "ueberfaellig" ? "War erwartet" : "Erwartet"}: ${range(c.expectedFrom, c.expectedTo)}`}
           </div>
+          {c.remindedOn && <div className="mt-0.5 text-xs text-emerald-300/80">Erinnert am {show(c.remindedOn, "d. MMM yyyy")}</div>}
           {onlyTwo && <div className="mt-0.5 text-[0.65rem] text-vanilla/45">Erst 2 Besuche, daher nur grob geschätzt</div>}
         </div>
         <ChevronDown size={14} className="mt-1 shrink-0 text-champagne transition-transform group-open:rotate-180" />
@@ -50,8 +52,11 @@ function CustomerRow({ customer: c }: { customer: RegularCustomer }) {
         <ul className="space-y-1">
           {c.visits.map((day, i) => (
             <li key={day} className="flex justify-between gap-3">
-              <span>{show(day, "EEEEEE, dd.MM.yyyy")}</span>
-              <span className="text-vanilla/45">{i === 0 ? "erster Besuch" : `${c.gaps[i - 1]} ${c.gaps[i - 1] === 1 ? "Tag" : "Tage"} später`}</span>
+              <span>
+                {show(day, "EEEEEE, dd.MM.yyyy")}
+                {c.details[i] && <span className="block text-vanilla/50">{c.details[i]}</span>}
+              </span>
+              <span className="shrink-0 text-vanilla/45">{i === 0 ? "erster Besuch" : `${c.gaps[i - 1]} ${c.gaps[i - 1] === 1 ? "Tag" : "Tage"} später`}</span>
             </li>
           ))}
         </ul>
@@ -60,12 +65,13 @@ function CustomerRow({ customer: c }: { customer: RegularCustomer }) {
             {c.leadDays === 0 ? "Bucht meist am selben Tag." : `Bucht meist etwa ${c.leadDays} ${c.leadDays === 1 ? "Tag" : "Tage"} vorher.`}
           </p>
         )}
+        {c.state !== "gebucht" && <RegularReminder customer={c} />}
       </div>
     </details>
   );
 }
 
-/** Statistik: Wer war mehrfach da, in welchem Abstand, und wann ist er wieder dran? */
+/** Seite „Stammkunden“: Wer war mehrfach da, in welchem Abstand, und wann ist er wieder dran? */
 export function RegularsCard() {
   const load = useServerFn(getRegularsReport);
   const q = useQuery({ queryKey: ["admin-regulars"], queryFn: () => load() });
@@ -85,14 +91,14 @@ export function RegularsCard() {
     { value: String(customers.length), label: "Waren mehrfach da" },
     { value: typicalGap === null ? "–" : gapText(typicalGap), label: "Üblicher Abstand" },
     { value: String(count("faellig")), label: "Jetzt ungefähr dran" },
-    { value: String(count("gebucht")), label: "Schon wieder gebucht" },
+    { value: String(count("ueberfaellig")), label: "Länger nicht da" },
   ];
 
   return (
-    <section id="stammkunden" className="mb-8 border border-champagne/25 bg-card p-4 sm:p-5">
+    <section className="mb-8 border border-champagne/25 bg-card p-4 sm:p-5">
       <div className="mb-1 flex items-center gap-2">
         <Repeat className="text-champagne" size={17} />
-        <h2 className="font-display text-lg text-champagne">Stammkunden: wann sie wiederkommen</h2>
+        <h2 className="font-display text-lg text-champagne">Wann sie wiederkommen</h2>
       </div>
       <p className="mb-3 text-xs text-vanilla/50">
         Alle, die mindestens zweimal da waren{firstDay ? `, seit ${show(firstDay, "d. MMMM yyyy")}` : ""}. Wird mit jedem Besuch genauer.
@@ -106,6 +112,23 @@ export function RegularsCard() {
           </div>
         ))}
       </div>
+
+      {GROUPS.map((group) => {
+        const list = customers.filter((c) => c.state === group.state);
+        if (list.length === 0) return null;
+        return (
+          <details key={group.state} open={group.state === "ueberfaellig" || group.state === "faellig"} className="mt-3 border-t border-champagne/10 pt-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[0.6rem] uppercase tracking-[0.18em] text-champagne">
+              {group.title} ({list.length})
+              <ChevronDown size={14} />
+            </summary>
+            <p className="mt-2 text-[0.65rem] text-vanilla/45">{group.hint}</p>
+            <div className="mt-2 divide-y divide-champagne/10 border border-champagne/15">
+              {list.map((c) => <CustomerRow key={c.key} customer={c} />)}
+            </div>
+          </details>
+        );
+      })}
 
       {customers.length > 0 && (
         <div className="mt-5">
@@ -132,26 +155,9 @@ export function RegularsCard() {
         </div>
       )}
 
-      {GROUPS.map((group) => {
-        const list = customers.filter((c) => c.state === group.state);
-        if (list.length === 0) return null;
-        return (
-          <details key={group.state} open={group.state === "faellig"} className="mt-3 border-t border-champagne/10 pt-3">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[0.6rem] uppercase tracking-[0.18em] text-champagne">
-              {group.title} ({list.length})
-              <ChevronDown size={14} />
-            </summary>
-            <p className="mt-2 text-[0.65rem] text-vanilla/45">{group.hint}</p>
-            <div className="mt-2 divide-y divide-champagne/10 border border-champagne/15">
-              {list.map((c) => <CustomerRow key={c.key} customer={c} />)}
-            </div>
-          </details>
-        );
-      })}
-
       {unclear.length > 0 && (
         <p className="mt-4 text-[0.65rem] leading-relaxed text-vanilla/45">
-          Gleicher Name, aber unsicher, ob dieselbe Person (nicht zusammengezählt): {unclear.join(", ")}.
+          Gleicher Name, aber verschiedene Kunden (getrennt gezählt): {unclear.join(", ")}.
         </p>
       )}
     </section>

@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 type HubCard = {
-  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder" | "/admin/waesche" | "/admin/chat" | "/admin/sicherung" | "/admin/packliste" | "/admin/keyholding" | "/admin/langzeit" | "/admin/cam";
+  to: "/admin/kalender" | "/admin/warteliste" | "/admin/terminplan" | "/admin/termine" | "/admin/duo" | "/admin/contentdreh" | "/admin/custom" | "/admin/fotoshooting" | "/admin/journal" | "/admin/kassenbuch" | "/admin/erfahrungsberichte" | "/admin/umplanen" | "/admin/kunden" | "/admin/agb" | "/admin/newsletter" | "/admin/statusbilder" | "/admin/waesche" | "/admin/chat" | "/admin/sicherung" | "/admin/packliste" | "/admin/stammkunden" | "/admin/keyholding" | "/admin/langzeit" | "/admin/cam";
   title: string;
   description: string;
   Icon: typeof Calendar;

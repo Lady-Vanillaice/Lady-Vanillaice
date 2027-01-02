@@ -7,6 +7,25 @@ export const contactText = (name: string, lang: CustomerLanguage) =>
     ? `Hello ${firstName(name)}, this is Lady Vanilla Ice. I am writing to you about your booking request.`
     : `Hallo ${firstName(name)}, ich melde mich wegen deiner Buchungsanfrage bei Lady Vanilla Ice.`;
 
+/** Erinnerung an Kunden, die länger nicht da waren (Admin → Stammkunden). */
+export const comeBackText = (name: string, lang: CustomerLanguage) =>
+  (lang === "en"
+    ? [
+        `Hello ${firstName(name)},`,
+        "it is time for your next visit to me. 🖤",
+        "You can find my available dates here:\nhttps://www.lady-vanillaice.com/kalender?lang=en",
+        "Choose a day and write to me.",
+        "Lady Vanilla Ice",
+      ]
+    : [
+        `Hallo ${firstName(name)},`,
+        "es wird Zeit für deinen nächsten Besuch bei mir. 🖤",
+        "Meine freien Termine findest du hier:\nhttps://www.lady-vanillaice.com/kalender",
+        "Such dir einen Tag aus und schreib mir.",
+        "Lady Vanilla Ice",
+      ]
+  ).join("\n\n");
+
 export const reviewText = (lang: CustomerLanguage) =>
   (lang === "en"
     ? [
