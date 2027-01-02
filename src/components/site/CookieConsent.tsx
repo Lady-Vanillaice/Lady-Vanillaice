@@ -42,8 +42,9 @@ export function CookieConsent() {
           <div className="eyebrow mb-2 text-champagne">Datenschutz & Cookies</div>
           <p className="text-sm leading-relaxed text-vanilla/75">
             Diese Website verwendet notwendige Speicherungen für Funktionen wie
-            Anmeldung, Sicherheit und deine Auswahl. Aktuell werden keine
-            zusätzlichen Analyse- oder Werbetracker aktiviert.
+            Anmeldung, Sicherheit und deine Auswahl. Für eine anonyme
+            Besucherstatistik ohne Cookies nutze ich Vercel Web Analytics.
+            Werbetracker werden nicht eingesetzt.
           </p>
           <Link
             to="/datenschutz"

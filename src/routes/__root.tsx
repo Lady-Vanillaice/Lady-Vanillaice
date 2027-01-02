@@ -108,6 +108,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     scripts: [
+      // Vercel Web Analytics (cookielos): Besucher, Quellen und Seiten im Vercel-Dashboard.
+      // Admin-/Login-Seiten werden nicht gezählt, Links werden ohne ?…-Teil gespeichert
+      // (keine Buchungs-Tokens o. Ä. in der Statistik).
+      {
+        children:
+          "window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};" +
+          "window.va('beforeSend',function(e){try{var u=new URL(e.url);" +
+          "if(/^\\/(admin|auth|_authenticated|api|\\.)/.test(u.pathname))return null;" +
+          "u.search='';e.url=u.toString();}catch(x){}return e;});",
+      },
+      { src: "/_vercel/insights/script.js", defer: true },
       {
         type: "application/ld+json",
         children: JSON.stringify({
