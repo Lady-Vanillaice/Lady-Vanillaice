@@ -360,6 +360,8 @@ function KalenderPage() {
                       onClick={() => {
                         if (!isPast && !isVacation && (special || has || cams)) {
                           setSelectedDay(day);
+                          // Die Uhrzeit aus einem Link gilt nur für den verlinkten Tag.
+                          setLinkedStartTime(null);
                         }
                       }}
                       disabled={isPast || isVacation || (!special && !has && !cams)}
@@ -912,6 +914,17 @@ function BookingPanel({
   const slotStartHm = formatMunichTime(slot.starts_at) === "23:59" ? "00:00" : formatMunichTime(slot.starts_at);
   const slotEndHm = formatMunichTime(slot.ends_at);
 
+  // Beim Wechsel des Tages „Von/Bis“ auf die freien Zeiten dieses Tages setzen.
+  // Sonst bleiben die Uhrzeiten des vorigen Tages stehen und es heißt zu
+  // Unrecht „keine passende Lücke frei“.
+  useEffect(() => {
+    setEarliest(slotStartHm);
+    setLatest(slotEndHm);
+    setProposed(null);
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slot.id]);
+
   useEffect(() => {
     if (initialStartTime && /^\d{2}:\d{2}$/.test(initialStartTime)) {
       setEarliest(initialStartTime);
@@ -999,9 +1012,13 @@ function BookingPanel({
     },
     onSuccess: (res) => {
       if (res.ok) {
-        applyingProposalRef.current = true;
-        setEarliest(formatMunichTime(res.start));
-        setLatest(formatMunichTime(res.end));
+        const nextEarliest = formatMunichTime(res.start);
+        const nextLatest = formatMunichTime(res.end);
+        // Nur merken, wenn sich wirklich etwas ändert – sonst würde die nächste
+        // Änderung des Kunden den alten Vorschlag nicht mehr verwerfen.
+        applyingProposalRef.current = nextEarliest !== earliest || nextLatest !== latest;
+        setEarliest(nextEarliest);
+        setLatest(nextLatest);
         setProposed({ start: res.start, end: res.end });
         setError(null);
       } else {
