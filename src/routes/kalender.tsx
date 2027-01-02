@@ -1,4 +1,5 @@
 import { isPartnerDuo, PARTNER_CONSENT_LINE, PARTNER_CONSENT_TEXT } from "@/lib/partner-consent";
+import { PreferencesFold } from "@/components/preferences-fold";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatMinHours, listSlotMinDurations, minMinutesForDay } from "@/lib/slot-min-duration.functions";
 import { isPrivateLocation, PRIVATE_LOCATION_PUBLIC_TEXT } from "@/lib/slot-location";
@@ -1344,11 +1345,9 @@ function BookingPanel({
           <label className="eyebrow block mb-1.5">{tr("WhatsApp (optional)", "WhatsApp (optional)")}</label>
           <input name="phone" type="tel" maxLength={40} className="input-luxe" placeholder="+49 151 23456789" />
         </div>
-        <PreparationPicker slotStart={slot.starts_at} pricesBody={prepPricesBody} value={prepPaket} onChange={setPrepPaket} />
-        <div className="border border-champagne/20 bg-champagne/[0.03] p-4 space-y-4">
+        <PreferencesFold className="p-4 space-y-4">
           <div>
-            <div className="eyebrow text-champagne">{tr("Vorlieben & Grenzen", "Preferences & boundaries")}</div>
-            <p className="mt-1 text-[0.7rem] leading-relaxed text-vanilla/55">{tr("Diese Angaben helfen mir, deine Anfrage schnell und sicher einzuordnen.", "These details help me assess your request quickly and safely.")}</p>
+            <p className="text-[0.7rem] leading-relaxed text-vanilla/55">{tr("Diese Angaben helfen mir, deine Anfrage schnell und sicher einzuordnen.", "These details help me assess your request quickly and safely.")}</p>
           </div>
           <div>
             <label className="eyebrow block mb-1.5">{tr("Spielwelt (optional)", "World of play (optional)")}</label>
@@ -1397,7 +1396,45 @@ function BookingPanel({
               : tr("Gibt es noch etwas, das ich wissen sollte?", "Is there anything else I should know?")}
           />
           </div>
-        </div>
+        </PreferencesFold>
+
+        <PreparationPicker slotStart={slot.starts_at} pricesBody={prepPricesBody} value={prepPaket} onChange={setPrepPaket} />
+
+        {/* LIEGEZEIT_BOOKING_FEATURE */}
+        <details className="border border-champagne/20 bg-champagne/[0.03]">
+          <summary className="cursor-pointer px-4 py-3 text-sm text-champagne hover:text-vanilla transition">
+            {tr("+ Liegezeit hinzufügen (optional)", "+ Add restraint time (optional)")}
+          </summary>
+          <div className="space-y-4 border-t border-champagne/15 p-4">
+            <p className="text-[0.7rem] leading-relaxed text-vanilla/55">
+              {tr("Die Liegezeit liegt innerhalb deiner gebuchten Sessiondauer. Ein möglicher Aufpreis wird anschließend individuell bestätigt.", "The restraint time is included within your booked session duration. Any surcharge will be confirmed individually afterwards.")}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="eyebrow block mb-1.5">{tr("Gewünschte Dauer", "Requested duration")}</label>
+                <select name="liegezeit_duration" defaultValue="" className="input-luxe">
+                  <option value="">{tr("Keine Liegezeit", "No restraint time")}</option>
+                  <option value="30">30 {tr("Minuten", "minutes")}</option>
+                  <option value="60">60 {tr("Minuten", "minutes")}</option>
+                  <option value="90">90 {tr("Minuten", "minutes")}</option>
+                  <option value="120">120 {tr("Minuten", "minutes")}</option>
+                  <option value="custom">{tr("Andere Dauer", "Other duration")}</option>
+                </select>
+              </div>
+              <div>
+                <label className="eyebrow block mb-1.5">{tr("Art", "Type")}</label>
+                <select name="liegezeit_type" defaultValue="unbeaufsichtigt" className="input-luxe">
+                  <option value="unbeaufsichtigt">{tr("Unbeaufsichtigt", "Unsupervised")}</option>
+                  <option value="beaufsichtigt">{tr("Beaufsichtigt", "Supervised")}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="eyebrow block mb-1.5">{tr("Dauer-Hinweis (optional)", "Duration note (optional)")}</label>
+              <input name="liegezeit_note" maxLength={120} className="input-luxe" placeholder={tr("z. B. 45 Minuten", "e.g. 45 minutes")} />
+            </div>
+          </div>
+        </details>
 
         <details className="border border-champagne/20 bg-champagne/[0.03]">
           <summary className="cursor-pointer px-4 py-3 text-sm text-champagne hover:text-vanilla transition">
@@ -1434,43 +1471,6 @@ function BookingPanel({
                   placeholder={tr("z. B. 'auch am Wochenende möglich'", "e.g. 'weekends also possible'")}
                 />
               </div>
-            </div>
-          </div>
-        </details>
-
-
-        {/* LIEGEZEIT_BOOKING_FEATURE */}
-        <details className="border border-champagne/20 bg-champagne/[0.03]">
-          <summary className="cursor-pointer px-4 py-3 text-sm text-champagne hover:text-vanilla transition">
-            {tr("+ Liegezeit hinzufügen (optional)", "+ Add restraint time (optional)")}
-          </summary>
-          <div className="space-y-4 border-t border-champagne/15 p-4">
-            <p className="text-[0.7rem] leading-relaxed text-vanilla/55">
-              {tr("Die Liegezeit liegt innerhalb deiner gebuchten Sessiondauer. Ein möglicher Aufpreis wird anschließend individuell bestätigt.", "The restraint time is included within your booked session duration. Any surcharge will be confirmed individually afterwards.")}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="eyebrow block mb-1.5">{tr("Gewünschte Dauer", "Requested duration")}</label>
-                <select name="liegezeit_duration" defaultValue="" className="input-luxe">
-                  <option value="">{tr("Keine Liegezeit", "No restraint time")}</option>
-                  <option value="30">30 {tr("Minuten", "minutes")}</option>
-                  <option value="60">60 {tr("Minuten", "minutes")}</option>
-                  <option value="90">90 {tr("Minuten", "minutes")}</option>
-                  <option value="120">120 {tr("Minuten", "minutes")}</option>
-                  <option value="custom">{tr("Andere Dauer", "Other duration")}</option>
-                </select>
-              </div>
-              <div>
-                <label className="eyebrow block mb-1.5">{tr("Art", "Type")}</label>
-                <select name="liegezeit_type" defaultValue="unbeaufsichtigt" className="input-luxe">
-                  <option value="unbeaufsichtigt">{tr("Unbeaufsichtigt", "Unsupervised")}</option>
-                  <option value="beaufsichtigt">{tr("Beaufsichtigt", "Supervised")}</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label className="eyebrow block mb-1.5">{tr("Dauer-Hinweis (optional)", "Duration note (optional)")}</label>
-              <input name="liegezeit_note" maxLength={120} className="input-luxe" placeholder={tr("z. B. 45 Minuten", "e.g. 45 minutes")} />
             </div>
           </div>
         </details>
