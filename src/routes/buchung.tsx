@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PreferencesFold } from "@/components/preferences-fold";
 import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { PageHeader } from "../components/site/PageHeader";
@@ -147,8 +146,8 @@ function Buchung() {
                 <div><label className="eyebrow block mb-2">{tr("Wunschtermin — Von", "Preferred date — From")}</label><div className="grid grid-cols-2 gap-2"><input name="date_day" type="date" required onChange={(e) => setWishDay(e.target.value)} className="input-luxe" aria-label={tr("Wunschtermin Datum", "Preferred date")} /><input name="date_time" type="time" required className="input-luxe" aria-label={tr("Wunschtermin Uhrzeit", "Preferred time")} /></div></div>
                 <div><label className="eyebrow block mb-2">{tr("Wunschtermin — Bis", "Preferred date — Until")}</label><div className="grid grid-cols-2 gap-2"><input name="end_date_day" type="date" required className="input-luxe" aria-label={tr("Enddatum", "End date")} /><input name="end_date_time" type="time" required className="input-luxe" aria-label={tr("Endzeit", "End time")} /></div></div>
               </div>
-              <PreferencesFold className="p-5 space-y-5">
-                <div><p className="text-xs leading-relaxed text-vanilla/55">{tr("Je genauer du Wünsche und Grenzen beschreibst, desto besser kann ich mich vorbereiten.", "The more precisely you describe your wishes and boundaries, the better I can prepare.")}</p></div>
+              <div className="border border-champagne/20 bg-champagne/[0.03] p-5 space-y-5">
+                <div><div className="eyebrow text-champagne">{tr("Vorlieben & Grenzen", "Preferences & boundaries")}</div><p className="mt-1 text-xs leading-relaxed text-vanilla/55">{tr("Je genauer du Wünsche und Grenzen beschreibst, desto besser kann ich mich vorbereiten.", "The more precisely you describe your wishes and boundaries, the better I can prepare.")}</p></div>
                 <div>
                   <label className="eyebrow block mb-2">{tr("Spielwelt (optional)", "World of play (optional)")}</label>
                   <select name="play_world" defaultValue="" className="input-luxe">
@@ -167,7 +166,7 @@ function Buchung() {
                 <div><label className="eyebrow block mb-2">{tr("Gesundheitliche Hinweise (optional)", "Health information (optional)")}</label><textarea name="health" rows={2} maxLength={150} className="input-luxe resize-y" placeholder={tr("Zum Beispiel Verletzungen, Allergien oder Kreislaufprobleme", "For example injuries, allergies or circulation problems")} /></div>
                 <div><label className="eyebrow block mb-2">{tr("Gewünschtes Safeword (optional)", "Preferred safeword (optional)")}</label><input name="safeword" maxLength={40} className="input-luxe" placeholder={tr("Zum Beispiel: Rot", "For example: Red")} /></div>
                 <div><label className="eyebrow block mb-2">{tr("Weitere Nachricht (optional)", "Additional message (optional)")}</label><textarea name="message" rows={3} maxLength={250} className="input-luxe resize-y" placeholder={tr("Gibt es noch etwas, das ich wissen sollte?", "Is there anything else I should know?")} /></div>
-              </PreferencesFold>
+              </div>
 
         {/* LIEGEZEIT_BOOKING_FEATURE */}
         <details className="border border-champagne/20 bg-champagne/[0.03]">

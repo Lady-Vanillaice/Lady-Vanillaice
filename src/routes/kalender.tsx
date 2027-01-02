@@ -1,5 +1,4 @@
 import { isPartnerDuo, PARTNER_CONSENT_LINE, PARTNER_CONSENT_TEXT } from "@/lib/partner-consent";
-import { PreferencesFold } from "@/components/preferences-fold";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatMinHours, listSlotMinDurations, minMinutesForDay } from "@/lib/slot-min-duration.functions";
 import { isPrivateLocation, PRIVATE_LOCATION_PUBLIC_TEXT } from "@/lib/slot-location";
@@ -1345,9 +1344,10 @@ function BookingPanel({
           <label className="eyebrow block mb-1.5">{tr("WhatsApp (optional)", "WhatsApp (optional)")}</label>
           <input name="phone" type="tel" maxLength={40} className="input-luxe" placeholder="+49 151 23456789" />
         </div>
-        <PreferencesFold className="p-4 space-y-4">
+        <div className="border border-champagne/20 bg-champagne/[0.03] p-4 space-y-4">
           <div>
-            <p className="text-[0.7rem] leading-relaxed text-vanilla/55">{tr("Diese Angaben helfen mir, deine Anfrage schnell und sicher einzuordnen.", "These details help me assess your request quickly and safely.")}</p>
+            <div className="eyebrow text-champagne">{tr("Vorlieben & Grenzen", "Preferences & boundaries")}</div>
+            <p className="mt-1 text-[0.7rem] leading-relaxed text-vanilla/55">{tr("Diese Angaben helfen mir, deine Anfrage schnell und sicher einzuordnen.", "These details help me assess your request quickly and safely.")}</p>
           </div>
           <div>
             <label className="eyebrow block mb-1.5">{tr("Spielwelt (optional)", "World of play (optional)")}</label>
@@ -1396,7 +1396,7 @@ function BookingPanel({
               : tr("Gibt es noch etwas, das ich wissen sollte?", "Is there anything else I should know?")}
           />
           </div>
-        </PreferencesFold>
+        </div>
 
         <PreparationPicker slotStart={slot.starts_at} pricesBody={prepPricesBody} value={prepPaket} onChange={setPrepPaket} />
 
