@@ -9,6 +9,7 @@ import { CustomRequestPanel } from "@/components/admin/custom-request-panel";
 import { useEffect, useState } from "react";
 import { formatMinHours, setSlotMinDuration } from "@/lib/slot-min-duration.functions";
 import { setSlotDayType } from "@/lib/slot-day-type.functions";
+import { listMinTotalDays, minTotalDayKey } from "@/lib/calendar-min-total-days.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatEuro, latexSurchargeLine, parseEuroInput } from "@/lib/latex-surcharge";
@@ -259,6 +260,21 @@ function WhatsAppLink({ b, number }: { b: Booking; number: string }) {
   );
 }
 
+/** Hinweis bei Anfragen: Der Tag findet erst ab insgesamt 3 Stunden statt und steht noch nicht fest. */
+function MinTotalDayNote({ b }: { b: Booking }) {
+  const load = useServerFn(listMinTotalDays);
+  const waiting = Boolean(b.requested_start) && (b.status === "pending" || b.status === "waiting_deposit");
+  const { data } = useQuery({ queryKey: ["calendar-min-total-days"], queryFn: () => load(), enabled: waiting });
+  if (!waiting || !b.requested_start) return null;
+  const key = minTotalDayKey(b.requested_start);
+  if (!data?.some((day) => day.date === key && !day.reached)) return null;
+  return (
+    <div className="mb-3 border border-champagne/50 bg-champagne/10 p-3 text-xs text-vanilla/85">
+      Dieser Tag findet erst ab 3 Stunden statt. Fest gebucht sind noch keine 3 Stunden.
+    </div>
+  );
+}
+
 export function BookingCard({
   b,
   slot,
@@ -314,6 +330,7 @@ export function BookingCard({
         <BookingStatusBadge status={b.status} />
       </div>
 
+      <MinTotalDayNote b={b} />
       <div className="mb-3 empty:hidden">
         <PrepBanner message={b.message} adminNote={b.admin_note} start={b.requested_start ?? slot?.starts_at} />
       </div>

@@ -6,6 +6,7 @@ import { formatMinHours, listSlotMinDurations, minMinutesForDay, setSlotMinDurat
 import { listCalendarSpecials } from "@/lib/calendar-special.functions";
 import { listManualBookedSlotIds, setSlotManualBooked } from "@/lib/slot-manual-booked.functions";
 import { listTentativeDays, setTentativeDay } from "@/lib/calendar-tentative-days.functions";
+import { listMinTotalDays, setMinTotalDay } from "@/lib/calendar-min-total-days.functions";
 import { isPrivateLocation, markPrivateLocation, PRIVATE_LOCATION_PUBLIC_TEXT, realLocation } from "@/lib/slot-location";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -258,6 +259,20 @@ function AdminKalenderPage() {
   const tentativeMut = useMutation({
     mutationFn: (v: { date: string; tentative: boolean }) => setTentativeFn({ data: v }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar-tentative-days"] }),
+  });
+
+  const listMinTotalFn = useServerFn(listMinTotalDays);
+  const minTotalQ = useQuery({
+    queryKey: ["calendar-min-total-days"],
+    queryFn: () => listMinTotalFn(),
+  });
+  const minTotalDays = new Map((minTotalQ.data ?? []).map((d) => [d.date, d.reached]));
+  const setMinTotalFn = useServerFn(setMinTotalDay);
+  const minTotalMut = useMutation({
+    mutationFn: (v: { date: string; on: boolean }) => setMinTotalFn({ data: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["calendar-min-total-days"] }),
+    onError: (error) =>
+      alert(error instanceof Error ? error.message : "„Erst ab 3 Std.“ konnte nicht gespeichert werden."),
   });
 
   const listMinDurationsFn = useServerFn(listSlotMinDurations);
@@ -627,7 +642,34 @@ function AdminKalenderPage() {
                     >
                       {tentativeDays.has(group.dayKey) ? "Vorläufig ✓" : "Vorläufig"}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        minTotalMut.mutate({ date: group.dayKey, on: !minTotalDays.has(group.dayKey) })
+                      }
+                      disabled={minTotalMut.isPending || minTotalQ.isLoading}
+                      aria-pressed={minTotalDays.has(group.dayKey)}
+                      title={
+                        minTotalDays.has(group.dayKey)
+                          ? "Tag findet wieder normal statt, Hinweis entfernen"
+                          : "Öffentlich anzeigen: Dieser Tag findet erst ab insgesamt 3 Stunden Buchung statt"
+                      }
+                      className={`border px-2.5 py-1.5 text-[0.6rem] uppercase tracking-[0.18em] transition disabled:opacity-40 ${
+                        minTotalDays.has(group.dayKey)
+                          ? "border-champagne bg-champagne/25 text-vanilla"
+                          : "border-champagne/40 text-champagne hover:bg-champagne/10"
+                      }`}
+                    >
+                      {minTotalDays.has(group.dayKey) ? "Erst ab 3 Std. ✓" : "Erst ab 3 Std."}
+                    </button>
                     </div>
+                    {minTotalDays.has(group.dayKey) && (
+                      <p className="text-right text-xs text-champagne">
+                        {minTotalDays.get(group.dayKey)
+                          ? "3 Stunden sind gebucht, der Tag findet statt. Kunden sehen keinen Hinweis mehr."
+                          : "Noch keine 3 Stunden fest gebucht. Kunden sehen den Hinweis."}
+                      </p>
+                    )}
                     <p className="text-xs text-vanilla/55">
                       {group.slots.length}{" "}
                       {group.slots.length === 1 ? "Zeitfenster" : "Zeitfenster"}{" "}

@@ -24,6 +24,7 @@ import { duoTermineFrom } from "@/components/site/duo-termine";
 import { getTimelineLabelTicks } from "@/lib/calendar-timeline";
 import { formatSpecialCondition, listCalendarSpecials, specialHiddenReason, type CalendarSpecialWithStatus } from "@/lib/calendar-special.functions";
 import { listTentativeDays } from "@/lib/calendar-tentative-days.functions";
+import { MIN_TOTAL_MINUTES, listMinTotalDays } from "@/lib/calendar-min-total-days.functions";
 import { joinCalendarWaitlist } from "@/lib/calendar-waitlist.functions";
 import { getSiteContent } from "@/lib/site-content.functions";
 import { PREP_MIN_DAYS, PREP_PACKAGES, PREP_PRICES_SLUG, daysBetween, parsePrepPrices, prepDates, prepMessageBlock, prepMessagesLabel, prepPrice, type PrepPaket } from "@/lib/preparation";
@@ -193,6 +194,18 @@ function KalenderPage() {
   });
   const tentativeDays = useMemo(() => new Set(tentativeQ.data ?? []), [tentativeQ.data]);
 
+  // Tage, die erst ab 3 Stunden Buchung stattfinden und noch nicht feststehen.
+  const listMinTotal = useServerFn(listMinTotalDays);
+  const minTotalQ = useQuery({
+    queryKey: ["calendar-min-total-days"],
+    queryFn: () => listMinTotal(),
+    staleTime: 30_000,
+  });
+  const openMinTotalDays = useMemo(
+    () => new Set((minTotalQ.data ?? []).filter((d) => !d.reached).map((d) => d.date)),
+    [minTotalQ.data],
+  );
+
   const listCamTimes = useServerFn(listCalendarCamTimes);
   const camQ = useQuery({
     queryKey: ["calendar-cam-times"],
@@ -275,6 +288,7 @@ function KalenderPage() {
       : null;
   const selectedSpecial = selectedKey ? specialByDay.get(selectedKey) ?? null : null;
   const selectedCams = selectedKey ? camByDay.get(selectedKey) ?? [] : [];
+  const selectedNeedsMinTotal = Boolean(selectedKey && selectedSlot && (selectedMinMinutes ?? 0) < MIN_TOTAL_MINUTES && openMinTotalDays.has(selectedKey));
   const selectedIsTentative = Boolean(selectedKey && tentativeDays.has(selectedKey));
 
   return (
@@ -434,6 +448,11 @@ function KalenderPage() {
                               {tr(`ab ${(dayMinMinutes / 60).toLocaleString("de-DE", { maximumFractionDigits: 1 })}h`, `${(dayMinMinutes / 60).toLocaleString("en-US", { maximumFractionDigits: 1 })}h+`)}
                             </span>
                           )}
+                          {has && !isFullyBooked && dayMinMinutes == null && openMinTotalDays.has(key) && (
+                            <span className="text-[0.5rem] font-semibold leading-none text-champagne">
+                              {tr("ab 3h", "3h+")}
+                            </span>
+                          )}
                           {cams && <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_6px_rgba(192,132,252,0.8)]" />}
                         </span>
                       )}
@@ -486,6 +505,18 @@ function KalenderPage() {
                   <div className="eyebrow mb-1 !text-amber-300">{tr("Vorläufige Termine", "Tentative dates")}</div>
                   <p className="text-sm leading-relaxed text-vanilla/85">
                     {tr("Die Termine an diesem Tag sind noch nicht fix. Anfragen sind trotzdem erwünscht!", "The dates on this day are not final yet. Requests are still welcome!")}
+                  </p>
+                </div>
+              )}
+
+              {selectedNeedsMinTotal && (
+                <div className="mb-5 border border-champagne bg-champagne/10 p-4">
+                  <div className="eyebrow mb-1 text-champagne">{tr("Findet ab 3 Stunden statt", "Takes place from 3 hours")}</div>
+                  <p className="text-sm leading-relaxed text-vanilla/85">
+                    {tr(
+                      "Dieser Tag findet ab einer Buchung von insgesamt 3 Stunden statt. Kürzere Sessions kannst du gerne schon anfragen. Ich bestätige sie dir, sobald der Tag fix ist.",
+                      "This day takes place once at least 3 hours in total are booked. You are welcome to request a shorter session already. I will confirm it as soon as the day is final.",
+                    )}
                   </p>
                 </div>
               )}
